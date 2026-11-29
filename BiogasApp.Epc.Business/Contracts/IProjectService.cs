@@ -1,4 +1,6 @@
-﻿using BiogasApp.Epc.Model.DTOs;
+﻿
+
+using EPCApp.Model.DTOs;
 
 public interface IProjectService
 {

@@ -1,3 +1,4 @@
+using BiogasApp.Epc.Model.DTOs;
 using EPCApp.Model.DTOs;
 
 namespace EPCApp.Model.ViewModel;

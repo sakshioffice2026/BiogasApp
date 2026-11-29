@@ -1,3 +1,5 @@
+using BiogasApp.Epc.Model.DTOs;
+
 namespace EPCApp.Model.DTOs;
 
 public class ProposalDto

@@ -1,5 +1,7 @@
 using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Repositories.Contracts;
 
 
 
