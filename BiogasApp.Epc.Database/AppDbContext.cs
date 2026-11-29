@@ -29,6 +29,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Enquiry>(e =>
         {
+            e.ToTable("epc_enquiries");
             e.HasIndex(x => x.EnquiryNo).IsUnique();
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.PlantType);
@@ -50,6 +51,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<EnquiryStream>(e =>
         {
+            e.ToTable("epc_enquiry_streams");
             e.Property(x => x.StreamName).HasMaxLength(150);
             e.Property(x => x.FlowM3PerDay).HasColumnName("flow_m3_per_day").HasPrecision(12, 2);
             e.Property(x => x.CodMgL).HasPrecision(12, 2);
@@ -68,6 +70,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Project>(e =>
         {
+            e.ToTable("epc_projects");
             e.HasIndex(x => x.ProjectCode).IsUnique();
             e.Property(x => x.ProjectCode).HasMaxLength(30);
             e.Property(x => x.Name).HasMaxLength(200);
@@ -89,6 +92,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<WastewaterStream>(e =>
         {
+            e.ToTable("epc_wastewater_streams");
             e.Property(x => x.StreamName).HasMaxLength(150);
             e.Property(x => x.FlowM3PerDay).HasColumnName("flow_m3_per_day").HasPrecision(12, 2);
             e.Property(x => x.CodMgL).HasPrecision(12, 2);
@@ -107,6 +111,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Proposal>(e =>
         {
+            e.ToTable("epc_proposals");
             e.HasIndex(x => new { x.ProposalNo, x.VersionNo }).IsUnique();
             e.Property(x => x.ProposalNo).HasMaxLength(40);
             e.Property(x => x.CurrencyCode).HasMaxLength(3).IsFixedLength();
@@ -125,7 +130,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<ProposalLineItem>(e =>
         {
-            e.ToTable("proposal_line_items");
+            e.ToTable("epc_proposal_line_items");
             e.HasIndex(x => x.ProposalId);
             e.HasIndex(x => x.Category);
             e.Property(x => x.Category).HasConversion<byte>();
@@ -142,7 +147,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<ProposalStatusHistory>(e =>
         {
-            e.ToTable("proposal_status_history");
+            e.ToTable("epc_proposal_status_history");
             e.HasIndex(x => x.ProposalId);
             e.Property(x => x.FromStatus).HasConversion<byte?>();
             e.Property(x => x.ToStatus).HasConversion<byte>();
@@ -156,6 +161,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<TreatmentTrain>(e =>
         {
+            e.ToTable("epc_treatment_trains");
             e.Property(x => x.TrainName).HasMaxLength(150);
             e.HasOne(x => x.Proposal)
                 .WithMany(p => p.Trains)
@@ -165,6 +171,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<UnitOperation>(e =>
         {
+            e.ToTable("epc_unit_operations");
             e.HasIndex(x => new { x.TrainId, x.SequenceNo }).IsUnique();
             e.Property(x => x.UnitType).HasConversion<byte>();
             e.HasOne(x => x.Train)
@@ -175,6 +182,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<EquipmentItem>(e =>
         {
+            e.ToTable("epc_equipment_items");
             e.Property(x => x.TagNo).HasMaxLength(30);
             e.Property(x => x.Description).HasMaxLength(300);
             e.Property(x => x.Material).HasConversion<byte>();
@@ -187,6 +195,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<BoqLine>(e =>
         {
+            e.ToTable("epc_boq_lines");
             e.HasIndex(x => x.Category);
             e.Property(x => x.Category).HasConversion<byte>();
             e.Property(x => x.TagNo).HasMaxLength(30);
@@ -207,6 +216,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<DrawingRecord>(e =>
         {
+            e.ToTable("epc_drawing_records");
             e.Property(x => x.DrawingNo).HasMaxLength(50);
             e.Property(x => x.FileName).HasMaxLength(250);
             e.Property(x => x.FilePath).HasMaxLength(500);
@@ -219,6 +229,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<DesignRule>(e =>
         {
+            e.ToTable("epc_design_rules");
             e.HasIndex(x => x.RuleCode).IsUnique();
             e.HasIndex(x => new { x.PlantType, x.Category });
             e.Property(x => x.PlantType).HasConversion<byte>();
@@ -236,6 +247,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<RateCard>(e =>
         {
+            e.ToTable("epc_rate_cards");
             e.HasIndex(x => new { x.ItemCode, x.EffectiveFrom }).IsUnique();
             e.Property(x => x.ItemCode).HasMaxLength(40);
             e.Property(x => x.Description).HasMaxLength(250);

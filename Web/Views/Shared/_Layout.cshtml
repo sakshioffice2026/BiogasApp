@@ -1,6 +1,7 @@
 ﻿@using System.Security.Claims
 @{
-    var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var isEpc = string.Equals(ViewContext.RouteData.Values["area"]?.ToString(), "Epc", StringComparison.OrdinalIgnoreCase);
+    var ctrl = isEpc ? "epc" : (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
     var isAuth = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
 
@@ -58,7 +59,7 @@
     <header class="bp-topbar bp-glass">
 
         <a class="bp-brand"
-           asp-controller="@(isAuth ? "Dashboard" : "Home")"
+           asp-area="" asp-controller="@(isAuth ? "Dashboard" : "Home")"
            asp-action="Index"
            aria-label="BiogasApp home">
 
@@ -136,7 +137,7 @@
 
                     <li>
                         <a class="dropdown-item"
-                           asp-controller="Account"
+                           asp-area="" asp-controller="Account"
                            asp-action="Profile">
                             My profile
                         </a>
@@ -144,7 +145,7 @@
 
                     <li>
                         <a class="dropdown-item"
-                           asp-controller="Account"
+                           asp-area="" asp-controller="Account"
                            asp-action="ChangePassword">
                             Change password
                         </a>
@@ -153,7 +154,7 @@
                     <li><hr class="dropdown-divider" /></li>
 
                     <li>
-                        <form asp-controller="Account"
+                        <form asp-area="" asp-controller="Account"
                               asp-action="Logout"
                               method="post">
                             <button type="submit" class="dropdown-item">
@@ -169,13 +170,13 @@
             <!-- GUEST ACTIONS -->
             <div class="bp-topbar__actions">
                 <a class="bp-btn bp-btn--ghost"
-                   asp-controller="Account"
+                   asp-area="" asp-controller="Account"
                    asp-action="Login">
                     Sign in
                 </a>
 
                 <a class="bp-btn bp-btn--primary"
-                   asp-controller="Account"
+                   asp-area="" asp-controller="Account"
                    asp-action="Register">
                     Create account
                 </a>
@@ -195,7 +196,7 @@
                     <!-- Enquiries -->
                     <li>
                         <a class="bp-node @Active("enquiry")"
-                           asp-controller="Enquiry"
+                           asp-area="" asp-controller="Enquiry"
                            asp-action="Index"
                            aria-current="@Current("enquiry")">
 
@@ -214,7 +215,7 @@
                 <!-- Site assessments -->
                 <li>
                     <a class="bp-node @Active("assessment")"
-                       asp-controller="Assessment"
+                       asp-area="" asp-controller="Assessment"
                        asp-action="Index"
                        aria-current="@Current("assessment")">
 
@@ -232,7 +233,7 @@
                 <!-- Projects -->
                 <li>
                     <a class="bp-node @Active("project")"
-                       asp-controller="Project"
+                       asp-area="" asp-controller="Project"
                        asp-action="Index"
                        aria-current="@Current("project")">
 
@@ -251,7 +252,7 @@
                 <!-- EPC -->
                 <li>
                     <a class="bp-node @Active("epc")"
-                       asp-controller="Epc"
+                       asp-area="Epc" asp-controller="Enquiry"
                        asp-action="Index"
                        aria-current="@Current("epc")">
 
@@ -269,7 +270,7 @@
                 <!-- Drawings -->
                 <li>
                     <a class="bp-node @Active("cad")"
-                       asp-controller="Cad"
+                       asp-area="" asp-controller="Cad"
                        asp-action="Projects"
                        aria-current="@Current("cad")">
 
@@ -287,7 +288,7 @@
                 <!-- Datasheets -->
                 <li>
                     <a class="bp-node @(ctrl == "pid" && (ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty).StartsWith("Datasheet", StringComparison.OrdinalIgnoreCase) ? "is-active" : string.Empty)"
-                       asp-controller="Pid"
+                       asp-area="" asp-controller="Pid"
                        asp-action="DatasheetProjects">
 
                         <span class="bp-node__dot">
@@ -306,7 +307,7 @@
                 <!-- Feedstock -->
                 <li>
                     <a class="bp-node @Active("feedstock")"
-                       asp-controller="Feedstock"
+                       asp-area="" asp-controller="Feedstock"
                        asp-action="Index"
                        aria-current="@Current("feedstock")">
 
@@ -328,7 +329,7 @@
                     <!-- Admin -->
                     <li>
                         <a class="bp-node @Active("admin")"
-                           asp-controller="Admin"
+                           asp-area="" asp-controller="Admin"
                            asp-action="Index"
                            aria-current="@Current("admin")">
 
@@ -417,7 +418,7 @@
             <!-- Footer -->
             <footer class="bp-footer">
                 <span>&copy; @DateTime.Now.Year BiogasApp</span>
-                <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
             </footer>
 
         </div>

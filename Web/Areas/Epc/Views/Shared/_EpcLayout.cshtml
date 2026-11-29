@@ -1,0 +1,34 @@
+@{
+    Layout = "_Layout";
+
+    var epcController = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var plantFilter = Context.Request.Query["plantType"].ToString();
+
+    string On(bool on) => on ? "btn btn-small btn-primary" : "btn btn-small";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/epc.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+}
+
+<div class="epc-area">
+    <nav class="epc-nav" aria-label="EPC navigation">
+        <a class="@On(epcController == "enquiry")" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">Enquiries</a>
+        <a class="@On(epcController == "proposal")" asp-area="Epc" asp-controller="Proposal" asp-action="Index">Proposals</a>
+        <a class="@On(epcController == "project" && plantFilter == "")" asp-area="Epc" asp-controller="Project" asp-action="Index">Projects</a>
+        <a class="@On(epcController == "etp" || plantFilter == "1")" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1">ETP</a>
+        <a class="@On(epcController == "stp" || plantFilter == "2")" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2">STP</a>
+        <a class="@On(epcController == "zld" || plantFilter == "3")" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3">ZLD</a>
+        <span class="epc-nav__spacer"></span>
+        <a class="btn btn-small" asp-area="Epc" asp-controller="Project" asp-action="Create">New Project</a>
+        <a class="btn btn-small btn-primary" asp-area="Epc" asp-controller="Enquiry" asp-action="Create">New Enquiry</a>
+    </nav>
+
+    @RenderBody()
+</div>
+
+@section Scripts {
+    <script src="~/js/epc.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}

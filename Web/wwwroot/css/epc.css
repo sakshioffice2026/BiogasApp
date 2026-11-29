@@ -1,0 +1,489 @@
+/* EPC area styles, scoped so BiogasApp pages are not affected */
+.epc-area {
+.epc-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+.epc-nav__spacer {
+    flex: 1;
+}
+
+/* Inline alerts (validation summary etc.) */
+.alert {
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    font-weight: 500;
+}
+
+.alert-error {
+    background: linear-gradient(90deg, #FFE3E8, #FFF0D6);
+    color: #7F1230;
+    border-color: #FFB4C2;
+}
+
+.alert-success {
+    background: linear-gradient(90deg, #D7F8EA, #E2F6FF);
+    color: #064E3B;
+    border-color: #9BE7C8;
+}
+
+.alert:empty,
+.validation-summary-valid {
+    display: none;
+}
+
+.alert ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+/* 10. BUTTONS */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .55rem 1.1rem;
+    border: 1.5px solid var(--bp-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--bp-ink);
+    font-family: inherit;
+    font-size: .95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .2s var(--bp-ease), box-shadow .2s var(--bp-ease), filter .2s var(--bp-ease), background .2s ease;
+}
+
+    .btn:hover {
+        background: var(--bp-tint-2);
+        color: var(--bp-ink);
+        transform: translateY(-1px);
+    }
+
+.btn-primary {
+    border: 0;
+    background: var(--bp-grad-deep);
+    color: #fff;
+    box-shadow: 0 10px 22px -10px rgba(67, 56, 202, .45);
+}
+
+    .btn-primary:hover {
+        background: var(--bp-grad-deep);
+        color: #fff;
+        filter: brightness(1.08);
+    }
+
+.btn-danger {
+    border-color: #FFB4C2;
+    background: #FFF1F4;
+    color: #B4173B;
+}
+
+    .btn-danger:hover {
+        background: #FFE3E8;
+        color: #8F1230;
+    }
+
+.btn-small {
+    min-height: 34px;
+    padding: .3rem .85rem;
+    font-size: .85rem;
+}
+
+.bp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: .55rem 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* 11. FORMS */
+label {
+    display: block;
+    margin-bottom: .3rem;
+    font-weight: 600;
+    color: var(--bp-ink);
+}
+
+.form-control {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: .5rem .85rem;
+    border: 1.5px solid var(--bp-line);
+    border-radius: var(--bp-radius-sm);
+    color: var(--bp-ink);
+    background-color: rgba(255, 255, 255, .9);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+textarea.form-control {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.form-control::placeholder {
+    color: var(--bp-ink-mute);
+}
+
+.form-control:focus {
+    outline: 0;
+    border-color: var(--bp-indigo);
+    box-shadow: 0 0 0 4px rgba(91, 91, 240, .18);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem 1.25rem;
+}
+
+.form-group {
+    min-width: 0;
+}
+
+.form-wide {
+    grid-column: 1 / -1;
+}
+
+.form-check {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+    .form-check label {
+        margin: 0;
+    }
+
+    .form-check input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: #0369A1;
+    }
+
+.form-actions,
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+}
+
+.form-actions {
+    margin-top: 1.5rem;
+}
+
+.field-error,
+.field-validation-error {
+    display: block;
+    margin-top: .25rem;
+    color: #B4173B;
+    font-weight: 500;
+    font-size: .875rem;
+}
+
+.input-validation-error {
+    border-color: #D9304F;
+}
+
+.inline-form {
+    display: inline;
+    margin: 0;
+}
+
+/* 12. PAGE HEAD + CARDS */
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+    .page-head h1 {
+        margin: 0;
+    }
+
+.card {
+    margin-bottom: 1.25rem;
+    padding: 1.25rem;
+    background: rgba(255, 255, 255, .88);
+    border: 1px solid var(--bp-row-line);
+    border-radius: var(--bp-radius);
+    box-shadow: var(--bp-shadow);
+}
+
+.empty {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--bp-ink-mute);
+    font-weight: 600;
+}
+
+.card.empty {
+    margin-bottom: 1.25rem;
+}
+
+/* 13. BADGE */
+.badge {
+    display: inline-block;
+    padding: .2rem .7rem;
+    border-radius: 999px;
+    background: var(--bp-grad-soft);
+    border: 1px solid #B9E3EE;
+    color: #06684F;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+/* 14. DETAIL LIST */
+.detail-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .55rem 1.5rem;
+    margin: 0;
+}
+
+    .detail-list dt {
+        color: var(--bp-ink-mute);
+        font-weight: 600;
+    }
+
+    .detail-list dd {
+        margin: 0;
+        color: var(--bp-ink);
+        font-weight: 600;
+    }
+
+/* 15. TABLES */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .93rem;
+}
+
+.card .table {
+    margin: 0;
+}
+
+.table th,
+.table td {
+    padding: .65rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--bp-row-line);
+}
+
+.table thead th {
+    background: var(--bp-tint);
+    color: var(--bp-ink);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    .table thead th:first-child {
+        border-top-left-radius: 10px;
+    }
+
+    .table thead th:last-child {
+        border-top-right-radius: 10px;
+    }
+
+.table tbody tr:hover {
+    background: var(--bp-tint-2);
+}
+
+.table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.table .num,
+.table td.num,
+.table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td.actions {
+    white-space: nowrap;
+}
+
+    td.actions > * {
+        vertical-align: middle;
+    }
+
+/* 15b. ENQUIRY / PROPOSAL */
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table tfoot th {
+    padding: .65rem .75rem;
+    background: var(--bp-tint);
+    color: var(--bp-ink);
+    font-weight: 700;
+    border-top: 2px solid var(--bp-row-line);
+}
+
+.table td .form-control {
+    min-width: 90px;
+    padding: .4rem .55rem;
+}
+
+.table td:first-child .form-control {
+    min-width: 150px;
+}
+
+.filter-form .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .75rem 1.25rem;
+}
+
+.filter-form .form-group {
+    min-width: 160px;
+}
+
+.filter-form .form-group:last-child {
+    display: flex;
+    gap: .6rem;
+}
+
+.page-head h1 small {
+    margin-left: .4rem;
+    color: var(--bp-ink-mute);
+    font-size: .6em;
+    font-weight: 600;
+}
+
+h2 + .table-scroll,
+form > h2 {
+    margin-top: 1.5rem;
+}
+
+/* 16. TREATMENT TRAIN + PARAMS */
+.train-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+    .train-flow li {
+        position: relative;
+        counter-increment: step;
+        padding: .55rem 1rem;
+        border: 1px solid var(--bp-line);
+        border-radius: 12px;
+        background: linear-gradient(180deg, #FFFFFF, var(--bp-tint));
+        color: var(--bp-ink);
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(20, 40, 90, .06);
+    }
+
+        .train-flow li::before {
+            content: counter(step);
+            display: inline-grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            margin-right: .55rem;
+            border-radius: 50%;
+            background: var(--bp-grad-deep);
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 700;
+        }
+
+        .train-flow li:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -1.3rem;
+            width: 1rem;
+            height: 2px;
+            background: var(--bp-grad-flow);
+        }
+
+        .train-flow li.is-active {
+            border-color: transparent;
+            background: var(--bp-grad-deep);
+            box-shadow: 0 4px 12px rgba(20, 40, 90, .22);
+        }
+
+            .train-flow li.is-active a {
+                color: #fff;
+            }
+
+            .train-flow li.is-active::before {
+                background: #fff;
+                color: #0369A1;
+            }
+
+.unit-panel-host {
+    margin-top: 1rem;
+    scroll-margin-top: 80px;
+}
+
+    .unit-panel-host[hidden] {
+        display: none;
+    }
+
+    .unit-panel-host h3 small,
+    .unit-panel-host h2 small {
+        font-weight: 400;
+        color: var(--bp-ink-mute);
+    }
+
+.param {
+    font-size: .85rem;
+    color: var(--bp-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+    .param span {
+        display: inline-block;
+        min-width: 8.5rem;
+        color: var(--bp-ink-mute);
+    }
+
+@media (max-width: 900px) {
+    .detail-list {
+        grid-template-columns: 1fr;
+        gap: .15rem;
+    }
+
+        .detail-list dd {
+            margin-bottom: .6rem;
+        }
+
+    .card {
+        overflow-x: auto;
+    }
+}
+}
