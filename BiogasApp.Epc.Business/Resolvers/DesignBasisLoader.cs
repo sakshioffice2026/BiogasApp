@@ -1,9 +1,9 @@
-using EPCApp.Database.Entities;
-using EPCApp.Database.Enums;
-using EPCApp.Engine.Models;
-using EPCApp.Repositories.Contracts;
+using BiogasApp.Epc.Database.Entities;
+using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Epc.Engine.Models;
+using BiogasApp.Epc.Repositories.Contracts;
 
-namespace EPCApp.Business.Resolvers;
+namespace BiogasApp.Epc.Business.Resolvers;
 
 public interface IDesignBasisLoader
 {

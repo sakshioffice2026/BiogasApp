@@ -1,9 +1,7 @@
 ﻿
-using BiogasApp.Epc.Database.Entities;
 using BiogasApp.Epc.Database.Enums;
 
-
-namespace EPCApp.Database.Entities;
+namespace BiogasApp.Epc.Database.Entities;
 
 public class UnitOperation : BaseEntity
 {

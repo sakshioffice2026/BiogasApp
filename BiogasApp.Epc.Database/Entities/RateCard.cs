@@ -1,4 +1,6 @@
-﻿namespace BiogasApp.Epc.Database.Entities;
+﻿
+
+namespace BiogasApp.Epc.Database.Entities;
 
 public class RateCard : BaseEntity
 {

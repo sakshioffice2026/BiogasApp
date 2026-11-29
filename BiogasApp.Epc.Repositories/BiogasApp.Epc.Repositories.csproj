@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BiogasApp.Epc.Database\BiogasApp.Epc.Database.csproj" />
-    <ProjectReference Include="..\BiogasApp.Repositories\BiogasApp.Repositories.csproj" />
+    <ProjectReference Include="..\BiogasApp.Epc.Model\BiogasApp.Epc.Model.csproj" />
   </ItemGroup>
 
 </Project>

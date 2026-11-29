@@ -1,4 +1,4 @@
-﻿namespace EPCApp.Model.ViewModel;
+﻿namespace BiogasApp.Epc.Model.ViewModel;
 
 public class EnquiryListItemViewModel
 {

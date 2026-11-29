@@ -1,5 +1,4 @@
-﻿
-using BiogasApp.Epc.Engine.Models;
+﻿using BiogasApp.Epc.Engine.Models;
 
 namespace BiogasApp.Epc.Engine.Sizing.Zld;
 

@@ -1,5 +1,5 @@
-﻿
-namespace BiogasApp.Epc.Database.Entities;
+﻿namespace BiogasApp.Epc.Database.Entities;
+
 public abstract class BaseEntity
 {
     public long Id { get; set; }

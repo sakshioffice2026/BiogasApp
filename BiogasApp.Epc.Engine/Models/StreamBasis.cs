@@ -1,5 +1,4 @@
 ﻿
-
 using BiogasApp.Epc.Database.Enums;
 
 namespace BiogasApp.Epc.Engine.Models;

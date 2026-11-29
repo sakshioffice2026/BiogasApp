@@ -1,7 +1,7 @@
-﻿using EPCApp.Database.Enums;
-using EPCApp.Engine.Abstractions;
+﻿using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Epc.Engine.Abstractions;
 
-namespace EPCApp.Business.Resolvers;
+namespace BiogasApp.Epc.Business.Resolvers;
 
 public sealed class RulePackResolver
 {

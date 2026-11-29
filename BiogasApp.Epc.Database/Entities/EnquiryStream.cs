@@ -1,4 +1,5 @@
 ﻿namespace BiogasApp.Epc.Database.Entities;
+
 public class EnquiryStream : BaseEntity
 {
     public long EnquiryId { get; set; }

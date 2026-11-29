@@ -1,8 +1,7 @@
-﻿
-
-
-using BiogasApp.Epc.Database.Enums;
+﻿using BiogasApp.Epc.Database.Enums;
 using BiogasApp.Epc.Engine.Models;
+
+namespace BiogasApp.Epc.Engine.Mechanical;
 
 public static class MechanicalBoq
 {

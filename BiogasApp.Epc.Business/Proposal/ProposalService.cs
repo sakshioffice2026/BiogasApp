@@ -1,11 +1,16 @@
-
-
+using BiogasApp.Epc.Business.Contracts;
+using BiogasApp.Epc.Business.Resolvers;
 using BiogasApp.Epc.Database.Entities;
 using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Epc.Engine.Costing;
 using BiogasApp.Epc.Engine.Models;
-using EPCApp.Business.Resolvers;
+using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Model.ViewModel;
+using BiogasApp.Epc.Repositories.Contracts;
+using System.Numerics;
+using System.Text.Json;
 
-namespace EPCApp.Business.Services;
+namespace BiogasApp.Epc.Business.Services;
 
 public sealed class ProposalService : IProposalService
 {

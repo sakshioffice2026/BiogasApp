@@ -1,4 +1,3 @@
-
 using BiogasApp.Epc.Database.Enums;
 using BiogasApp.Epc.Engine.Models;
 

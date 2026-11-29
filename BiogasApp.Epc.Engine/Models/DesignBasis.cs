@@ -1,4 +1,3 @@
-
 using BiogasApp.Epc.Engine.Costing;
 
 namespace BiogasApp.Epc.Engine.Models;

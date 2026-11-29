@@ -1,7 +1,5 @@
-﻿
+﻿using BiogasApp.Epc.Database.Enums;
 
-using BiogasApp.Epc.Database.Enums;
-using EPCApp.Database.Entities;
 
 namespace BiogasApp.Epc.Database.Entities;
 

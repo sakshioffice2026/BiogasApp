@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using EPCApp.Model.DTOs;
+using BiogasApp.Epc.Model.DTOs;
 
-namespace EPCApp.Model.ViewModel;
+namespace BiogasApp.Epc.Model.ViewModel;
 
 public class EnquiryFormViewModel
 {

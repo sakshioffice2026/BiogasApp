@@ -1,4 +1,4 @@
-﻿namespace EPCApp.Model.DTOs;
+﻿namespace BiogasApp.Epc.Model.DTOs;
 
 public class EquipmentDto
 {

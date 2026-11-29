@@ -1,4 +1,4 @@
-﻿using BiogasApp.Database.Enums;
+﻿using BiogasApp.Epc.Database.Enums;
 
 namespace BiogasApp.Epc.Database.Entities;
 

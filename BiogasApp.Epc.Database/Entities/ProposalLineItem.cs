@@ -1,5 +1,5 @@
-﻿using BiogasApp.Epc.Database.Enums;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using BiogasApp.Epc.Database.Enums;
 
 namespace BiogasApp.Epc.Database.Entities;
 

@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\BiogasApp.Epc.Engine\BiogasApp.Epc.Engine.csproj" />
+  </ItemGroup>
+
 </Project>

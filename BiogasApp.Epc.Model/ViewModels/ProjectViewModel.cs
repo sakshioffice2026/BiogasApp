@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace EPCApp.Model.ViewModel;
+namespace BiogasApp.Epc.Model.ViewModel;
 
 public class ProjectViewModel
 {

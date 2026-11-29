@@ -1,6 +1,4 @@
-﻿
-
-using BiogasApp.Epc.Database.Enums;
+﻿using BiogasApp.Epc.Database.Enums;
 
 public sealed class TrainDefinition
 {
