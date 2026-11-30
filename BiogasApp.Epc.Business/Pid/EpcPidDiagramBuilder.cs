@@ -129,7 +129,7 @@ public static class EpcPidDiagramBuilder
                 incoming = AddLine(prev.Node, u.Entry, medium);
                 prev.OutLine = incoming;
                 Queue(incoming, prev.Template.Valves.Where(v => !v.OnInlet));
-                pumpLineMedium = (decimal)(int)medium;
+                pumpLineMedium = medium;
             }
 
             if (u.Pump is not null)

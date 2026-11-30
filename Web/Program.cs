@@ -71,7 +71,8 @@ builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.ISiteAssessmentR
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.ISiteAssessmentService, BiogasApp.Epc.Business.Site.SiteAssessmentService>();
 builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.ISiteLayoutRepository, BiogasApp.Epc.Repositories.Repositories.SiteLayoutRepository>();
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.ILayoutService, BiogasApp.Epc.Business.Layout.LayoutService>();
-
+builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.IPidRepository, BiogasApp.Epc.Repositories.Repositories.PidRepository>();
+builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.IPidService, BiogasApp.Epc.Business.Pid.PidService>();
 // ---------- CAD generation (built-in layout engine) ----------
 builder.Services.AddScoped<ICadGeneration, CadGenerationRepository>();
 builder.Services.AddHttpClient<IReceptorProvider, OsmReceptorProvider>(client =>

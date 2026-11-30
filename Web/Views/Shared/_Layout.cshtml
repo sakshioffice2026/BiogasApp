@@ -2,6 +2,17 @@
 @{
     var isEpc = string.Equals(ViewContext.RouteData.Values["area"]?.ToString(), "Epc", StringComparison.OrdinalIgnoreCase);
     var ctrl = isEpc ? "epc" : (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var epcCtrl = isEpc ? (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant() : string.Empty;
+    var epcAction = isEpc ? (ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty).ToLowerInvariant() : string.Empty;
+    long epcProjectId = 0;
+    if (isEpc)
+    {
+        long.TryParse(Context.Request.Query["projectId"].ToString(), out epcProjectId);
+        if (epcProjectId == 0 && epcCtrl == "project" && epcAction == "details")
+        {
+            long.TryParse(ViewContext.RouteData.Values["id"]?.ToString(), out epcProjectId);
+        }
+    }
     var isAuth = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
 
@@ -266,6 +277,86 @@
                         <span class="bp-node__label">EPC</span>
                     </a>
                 </li>
+
+                @if (isEpc && epcProjectId > 0)
+                {
+                    <!-- EPC Site assessment -->
+                    <li>
+                        <a class="bp-node @(epcCtrl == "site" ? "is-active" : string.Empty)"
+                           asp-area="Epc" asp-controller="Site"
+                           asp-action="Index" asp-route-projectId="@epcProjectId"
+                           aria-current="@(epcCtrl == "site" ? "page" : null)">
+
+                            <span class="bp-node__dot">
+                                <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11Z" />
+                                    <circle cx="12" cy="10" r="2.5" />
+                                </svg>
+                            </span>
+
+                            <span class="bp-node__label">EPC Site</span>
+                        </a>
+                    </li>
+
+                    <!-- EPC PFD / Drawings -->
+                    <li>
+                        <a class="bp-node @(epcCtrl == "drawing" ? "is-active" : string.Empty)"
+                           asp-area="Epc" asp-controller="Drawing"
+                           asp-action="Index" asp-route-projectId="@epcProjectId"
+                           aria-current="@(epcCtrl == "drawing" ? "page" : null)">
+
+                            <span class="bp-node__dot">
+                                <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3" y="4" width="6" height="5" rx="1" />
+                                    <rect x="15" y="15" width="6" height="5" rx="1" />
+                                    <path d="M9 6.5h3a3 3 0 0 1 3 3V15" />
+                                </svg>
+                            </span>
+
+                            <span class="bp-node__label">EPC PFD</span>
+                        </a>
+                    </li>
+
+                    <!-- EPC Layout -->
+                    <li>
+                        <a class="bp-node @(epcCtrl == "layout" ? "is-active" : string.Empty)"
+                           asp-area="Epc" asp-controller="Layout"
+                           asp-action="Index" asp-route-projectId="@epcProjectId"
+                           aria-current="@(epcCtrl == "layout" ? "page" : null)">
+
+                            <span class="bp-node__dot">
+                                <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                                    <rect x="13" y="3" width="8" height="5" rx="1" />
+                                    <rect x="13" y="11" width="8" height="10" rx="1" />
+                                    <rect x="3" y="14" width="8" height="7" rx="1" />
+                                </svg>
+                            </span>
+
+                            <span class="bp-node__label">EPC Layout</span>
+                        </a>
+                    </li>
+
+                    <!-- EPC P&ID -->
+                    <li>
+                        <a class="bp-node @(epcCtrl == "pid" ? "is-active" : string.Empty)"
+                           asp-area="Epc" asp-controller="Pid"
+                           asp-action="Index" asp-route-projectId="@epcProjectId"
+                           aria-current="@(epcCtrl == "pid" ? "page" : null)">
+
+                            <span class="bp-node__dot">
+                                <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="6" cy="12" r="3" />
+                                    <circle cx="18" cy="12" r="3" />
+                                    <path d="M9 12h6" />
+                                    <path d="M12 12V6" />
+                                </svg>
+                            </span>
+
+                            <span class="bp-node__label">EPC P&amp;ID</span>
+                        </a>
+                    </li>
+                }
 
                 <!-- Drawings -->
                 <li>
