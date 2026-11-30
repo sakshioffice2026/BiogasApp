@@ -11,6 +11,8 @@
     <ProjectReference Include="..\BiogasApp.Epc.Engine\BiogasApp.Epc.Engine.csproj" />
     <ProjectReference Include="..\BiogasApp.Epc.RulePacks\BiogasApp.Epc.RulePacks.csproj" />
     <ProjectReference Include="..\BiogasApp.Epc.Model\BiogasApp.Epc.Model.csproj" />
+	  <ProjectReference Include="..\BiogasApp.Layout\BiogasApp.Layout.csproj" />
+	  <ProjectReference Include="..\BiogasApp.Business\BiogasApp.Business.csproj" />
   </ItemGroup>
 
 </Project>

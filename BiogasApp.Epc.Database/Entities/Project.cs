@@ -33,4 +33,6 @@ public class Project : BaseEntity
     public ICollection<WastewaterStream> Streams { get; set; } = new List<WastewaterStream>();
 
     public ICollection<Proposal> Proposals { get; set; } = new List<Proposal>();
+
+    public ICollection<DrawingRecord> Drawings { get; set; } = new List<DrawingRecord>();
 }

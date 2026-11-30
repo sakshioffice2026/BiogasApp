@@ -26,51 +26,55 @@ public class DrawingService : IDrawingService
         _storage = storage;
     }
 
-    public async Task<IReadOnlyList<DrawingDto>> GetByProposalAsync(
-        long proposalId,
-        DrawingType? type = null,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DrawingDto>> GetByProjectAsync(
+    long projectId,
+    DrawingType? type = null,
+    CancellationToken cancellationToken = default)
     {
-        var records = await _drawings.GetByProposalAsync(proposalId, type, cancellationToken);
+        var records = await _drawings.GetByProjectAsync(projectId, type, cancellationToken);
         return records.Select(ToDto).ToList();
     }
 
     public async Task<DrawingDto> GeneratePfdAsync(
-        long proposalId,
-        string? generatedBy = null,
-        CancellationToken cancellationToken = default)
+    long projectId,
+    string? generatedBy = null,
+    CancellationToken cancellationToken = default)
     {
-        var proposal = await _proposals.GetByIdAsync(proposalId, cancellationToken)
-            ?? throw new InvalidOperationException($"Proposal {proposalId} was not found.");
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException($"Project {projectId} was not found.");
+
+        var calculations = await _proposals.GetByProjectAsync(projectId, cancellationToken);
+        var latest = calculations
+            .OrderByDescending(x => x.VersionNo)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefault()
+            ?? throw new InvalidOperationException("The project has no calculation yet. Calculate it before generating a PFD.");
+
+        var proposal = await _proposals.GetByIdAsync(latest.Id, cancellationToken)
+            ?? throw new InvalidOperationException("The project calculation was not found.");
 
         if (proposal.Equipment.Count == 0)
         {
-            throw new InvalidOperationException("The proposal has no calculated equipment. Calculate it before generating a PFD.");
+            throw new InvalidOperationException("The project has no calculated equipment. Calculate it before generating a PFD.");
         }
 
-        ProjectDto? project = null;
-        if (proposal.ProjectId.HasValue)
-        {
-            project = await _projects.GetByIdAsync(proposal.ProjectId.Value, cancellationToken);
-        }
-
-        var revision = await _drawings.GetNextRevisionNoAsync(proposalId, DrawingType.Pfd, cancellationToken);
+        var revision = await _drawings.GetNextRevisionNoAsync(projectId, DrawingType.Pfd, cancellationToken);
 
         var model = EpcPfdBuilder.Build(proposal, project);
         model.RevisionNo = revision;
 
         var bytes = EpcPfdDxfWriter.Write(model, DateTime.UtcNow);
 
-        var fileName = $"{SafeName(proposal.ProposalNo)}-PFD-R{revision}.dxf";
+        var fileName = $"{SafeName(project.ProjectCode)}-PFD-R{revision}.dxf";
         string filePath;
         using (var stream = new MemoryStream(bytes))
         {
-            filePath = await _storage.SaveAsync(ProposalFolderId(proposalId), fileName, stream, cancellationToken);
+            filePath = await _storage.SaveAsync(ProjectFolderId(projectId), fileName, stream, cancellationToken);
         }
 
         var record = new DrawingRecord
         {
-            ProposalId = proposalId,
+            ProjectId = projectId,
             DrawingType = DrawingType.Pfd,
             DrawingNo = model.DrawingNo,
             Title = model.Title,
@@ -83,7 +87,7 @@ public class DrawingService : IDrawingService
 
         await _drawings.AddAsync(record, cancellationToken);
         await _drawings.SaveChangesAsync(cancellationToken);
-        await _drawings.SupersedePreviousAsync(proposalId, DrawingType.Pfd, record.Id, cancellationToken);
+        await _drawings.SupersedePreviousAsync(projectId, DrawingType.Pfd, record.Id, cancellationToken);
 
         return ToDto(record);
     }
@@ -109,10 +113,10 @@ public class DrawingService : IDrawingService
         };
     }
 
-    private static Guid ProposalFolderId(long proposalId)
+    private static Guid ProjectFolderId(long projectId)
     {
         var bytes = new byte[16];
-        BitConverter.GetBytes(proposalId).CopyTo(bytes, 0);
+        BitConverter.GetBytes(projectId).CopyTo(bytes, 0);
         "EPCDRAW"u8.CopyTo(bytes.AsSpan(8));
         return new Guid(bytes);
     }
@@ -137,7 +141,7 @@ public class DrawingService : IDrawingService
     private static DrawingDto ToDto(DrawingRecord record) => new()
     {
         Id = record.Id,
-        ProposalId = record.ProposalId,
+        ProjectId = record.ProjectId,
         DrawingType = (int)record.DrawingType,
         DrawingTypeName = record.DrawingType.ToString(),
         DrawingNo = record.DrawingNo,

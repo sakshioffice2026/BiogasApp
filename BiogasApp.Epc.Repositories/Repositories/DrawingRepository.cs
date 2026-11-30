@@ -15,14 +15,14 @@ public class DrawingRepository : GenericRepository<DrawingRecord>, IDrawingRepos
     {
     }
 
-    public async Task<IReadOnlyList<DrawingRecord>> GetByProposalAsync(
-        long proposalId,
-        DrawingType? type = null,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DrawingRecord>> GetByProjectAsync(
+    long projectId,
+    DrawingType? type = null,
+    CancellationToken cancellationToken = default)
     {
         var query = DbSet
             .AsNoTracking()
-            .Where(x => x.ProposalId == proposalId);
+            .Where(x => x.ProjectId == projectId);
 
         if (type.HasValue)
         {
@@ -36,35 +36,35 @@ public class DrawingRepository : GenericRepository<DrawingRecord>, IDrawingRepos
     }
 
     public async Task<DrawingRecord?> GetLatestAsync(
-        long proposalId,
-        DrawingType type,
-        CancellationToken cancellationToken = default)
-        => await DbSet
-            .AsNoTracking()
-            .Where(x => x.ProposalId == proposalId && x.DrawingType == type)
-            .OrderByDescending(x => x.RevisionNo)
+    long projectId,
+    DrawingType type,
+    CancellationToken cancellationToken = default)
+    => await DbSet
+        .AsNoTracking()
+        .Where(x => x.ProjectId == projectId && x.DrawingType == type)
+        .OrderByDescending(x => x.RevisionNo)
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<int> GetNextRevisionNoAsync(
-        long proposalId,
-        DrawingType type,
-        CancellationToken cancellationToken = default)
+    long projectId,
+    DrawingType type,
+    CancellationToken cancellationToken = default)
     {
         var max = await DbSet
-            .Where(x => x.ProposalId == proposalId && x.DrawingType == type)
+            .Where(x => x.ProjectId == projectId && x.DrawingType == type)
             .MaxAsync(x => (int?)x.RevisionNo, cancellationToken);
 
         return (max ?? 0) + 1;
     }
 
     public async Task SupersedePreviousAsync(
-        long proposalId,
-        DrawingType type,
-        long exceptDrawingId,
-        CancellationToken cancellationToken = default)
+    long projectId,
+    DrawingType type,
+    long exceptDrawingId,
+    CancellationToken cancellationToken = default)
     {
         var previous = await DbSet
-            .Where(x => x.ProposalId == proposalId
+            .Where(x => x.ProjectId == projectId
                         && x.DrawingType == type
                         && x.Id != exceptDrawingId
                         && x.Status == StatusDraft)

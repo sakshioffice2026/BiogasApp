@@ -5,23 +5,23 @@ namespace BiogasApp.Epc.Repositories.Contracts;
 
 public interface IDrawingRepository : IGenericRepository<DrawingRecord>
 {
-    Task<IReadOnlyList<DrawingRecord>> GetByProposalAsync(
-        long proposalId,
-        DrawingType? type = null,
-        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DrawingRecord>> GetByProjectAsync(
+    long projectId,
+    DrawingType? type = null,
+    CancellationToken cancellationToken = default);
 
     Task<DrawingRecord?> GetLatestAsync(
-        long proposalId,
+        long projectId,
         DrawingType type,
         CancellationToken cancellationToken = default);
 
     Task<int> GetNextRevisionNoAsync(
-        long proposalId,
+        long projectId,
         DrawingType type,
         CancellationToken cancellationToken = default);
 
     Task SupersedePreviousAsync(
-        long proposalId,
+        long projectId,
         DrawingType type,
         long exceptDrawingId,
         CancellationToken cancellationToken = default);

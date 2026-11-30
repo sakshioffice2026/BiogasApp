@@ -53,7 +53,6 @@ public class ProposalRepository : GenericRepository<Proposal>, IProposalReposito
             .Include(x => x.BoqLines)
             .Include(x => x.LineItems)
             .Include(x => x.StatusHistory)
-            .Include(x => x.Drawings)
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 

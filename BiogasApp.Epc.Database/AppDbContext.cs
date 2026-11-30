@@ -223,10 +223,10 @@ public class AppDbContext : DbContext
             e.Property(x => x.DrawingType).HasConversion<byte>();
             e.Property(x => x.Title).HasMaxLength(250);
             e.Property(x => x.GeneratedBy).HasMaxLength(100);
-            e.HasIndex(x => new { x.ProposalId, x.DrawingType });
-            e.HasOne(x => x.Proposal)
+            e.HasIndex(x => new { x.ProjectId, x.DrawingType });
+            e.HasOne(x => x.Project)
                 .WithMany(p => p.Drawings)
-                .HasForeignKey(x => x.ProposalId)
+                .HasForeignKey(x => x.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

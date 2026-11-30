@@ -4,7 +4,7 @@ public class DrawingDto
 {
     public long Id { get; set; }
 
-    public long ProposalId { get; set; }
+    public long ProjectId { get; set; }
 
     public int DrawingType { get; set; }
 

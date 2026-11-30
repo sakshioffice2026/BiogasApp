@@ -5,13 +5,13 @@ namespace BiogasApp.Epc.Business.Contracts;
 
 public interface IDrawingService
 {
-    Task<IReadOnlyList<DrawingDto>> GetByProposalAsync(
-        long proposalId,
-        DrawingType? type = null,
-        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DrawingDto>> GetByProjectAsync(
+    long projectId,
+    DrawingType? type = null,
+    CancellationToken cancellationToken = default);
 
     Task<DrawingDto> GeneratePfdAsync(
-        long proposalId,
+        long projectId,
         string? generatedBy = null,
         CancellationToken cancellationToken = default);
 

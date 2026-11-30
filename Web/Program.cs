@@ -63,6 +63,11 @@ builder.Services.AddScoped<GasTreatmentService>();
 builder.Services.AddScoped<GasHolderService>();
 builder.Services.AddScoped<PumpPipingService>();
 builder.Services.AddScoped<UtilitiesService>();
+
+// ---------- EPC drawings ----------
+builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.IDrawingRepository, BiogasApp.Epc.Repositories.Repositories.DrawingRepository>();
+builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.IDrawingService, BiogasApp.Epc.Business.Drawing.DrawingService>();
+
 // ---------- CAD generation (built-in layout engine) ----------
 builder.Services.AddScoped<ICadGeneration, CadGenerationRepository>();
 builder.Services.AddHttpClient<IReceptorProvider, OsmReceptorProvider>(client =>

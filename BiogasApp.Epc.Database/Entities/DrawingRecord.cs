@@ -5,7 +5,7 @@ namespace BiogasApp.Epc.Database.Entities;
 
 public class DrawingRecord : BaseEntity
 {
-    public long ProposalId { get; set; }
+    public long ProjectId { get; set; }
 
     public DrawingType DrawingType { get; set; }
 
@@ -23,5 +23,5 @@ public class DrawingRecord : BaseEntity
 
     public string FilePath { get; set; } = string.Empty;
 
-    public Proposal Proposal { get; set; } = null!;
+    public Project Project { get; set; } = null!;
 }

@@ -28,8 +28,6 @@ public class Proposal : BaseEntity
 
     public ICollection<BoqLine> BoqLines { get; set; } = new List<BoqLine>();
 
-    public ICollection<DrawingRecord> Drawings { get; set; } = new List<DrawingRecord>();
-
     public ICollection<ProposalLineItem> LineItems { get; set; } = new List<ProposalLineItem>();
 
     public ICollection<ProposalStatusHistory> StatusHistory { get; set; } = new List<ProposalStatusHistory>();
