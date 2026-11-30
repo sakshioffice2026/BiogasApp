@@ -1,0 +1,175 @@
+@model SiteLayoutDto?
+@{
+    ViewData["Title"] = "Layout";
+    var projectId = (long)ViewBag.ProjectId;
+    var projectName = ViewBag.ProjectName as string;
+    var versions = ViewBag.Versions as IReadOnlyList<SiteLayoutSummaryDto> ?? new List<SiteLayoutSummaryDto>();
+    var error = TempData["Error"] as string;
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <h1>Layout - @projectName</h1>
+    <div>
+        <a class="btn" asp-controller="Project" asp-action="Details" asp-route-id="@projectId">Back to Project</a>
+        <a class="btn" asp-controller="Site" asp-action="Index" asp-route-projectId="@projectId">Site</a>
+        <form method="post" asp-action="Generate" asp-route-projectId="@projectId" style="display:inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">Generate Layout</button>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="card" style="border-left:4px solid #c0392b;color:#c0392b;">@error</div>
+}
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="card" style="border-left:4px solid #2e7d32;color:#2e7d32;">@success</div>
+}
+
+@if (versions.Count > 0)
+{
+    <div class="card">
+        <h2>Versions</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Origin</th>
+                    <th>Created By</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in versions)
+                {
+                    <tr>
+                        <td>v@(v.VersionNo)@(Model is not null && Model.Id == v.Id ? " (open)" : "")</td>
+                        <td><span class="badge">@v.OriginName</span></td>
+                        <td>@(v.CreatedBy ?? "-")</td>
+                        <td>@v.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                        <td><a class="btn" asp-action="Index" asp-route-projectId="@projectId" asp-route-layoutId="@v.Id">Open</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model is null)
+{
+    <div class="card empty">No layout generated yet. Add the site details, then click Generate Layout.</div>
+}
+else
+{
+    <div class="card">
+        <h2>Layout v@(Model.VersionNo) <span class="badge">@Model.OriginName</span></h2>
+        @if (!string.IsNullOrWhiteSpace(Model.PreviewSvg))
+        {
+            <div style="overflow:auto;border:1px solid #ddd;background:#fff;">
+                @Html.Raw(Model.PreviewSvg)
+            </div>
+        }
+        else
+        {
+            <p>No preview available.</p>
+        }
+        <div style="margin-top:12px;">
+            <form method="post" asp-action="ExportDxf" asp-route-projectId="@projectId" asp-route-layoutId="@Model.Id" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn">Export DXF</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Warnings</h2>
+        @if (Model.Warnings.Count == 0)
+        {
+            <p>No clearance warnings.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Message</th>
+                        <th>Actual (m)</th>
+                        <th>Required (m)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in Model.Warnings)
+                    {
+                        <tr>
+                            <td><span class="badge">@w.Code</span></td>
+                            <td>@w.Message</td>
+                            <td>@(w.ActualDistanceM?.ToString("N2") ?? "-")</td>
+                            <td>@(w.RequiredDistanceM?.ToString("N2") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="card">
+        <h2>Equipment Positions</h2>
+        @if (Model.Items.Count == 0)
+        {
+            <p>No equipment placed.</p>
+        }
+        else
+        {
+            <form method="post" asp-action="Save" asp-route-projectId="@projectId" asp-route-layoutId="@Model.Id">
+                @Html.AntiForgeryToken()
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tag</th>
+                            <th>Name</th>
+                            <th>Size (m)</th>
+                            <th>X (m)</th>
+                            <th>Y (m)</th>
+                            <th>Rotation (deg)</th>
+                            <th>Locked</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            var item = Model.Items[i];
+                            <tr>
+                                <td>
+                                    @item.TagNo
+                                    <input type="hidden" name="items[@i].Id" value="@item.Id" />
+                                    <input type="hidden" name="items[@i].EquipmentItemId" value="@item.EquipmentItemId" />
+                                    <input type="hidden" name="items[@i].TagNo" value="@item.TagNo" />
+                                    <input type="hidden" name="items[@i].Name" value="@item.Name" />
+                                    <input type="hidden" name="items[@i].InstanceNo" value="@item.InstanceNo" />
+                                    <input type="hidden" name="items[@i].WidthM" value="@item.WidthM" />
+                                    <input type="hidden" name="items[@i].LengthM" value="@item.LengthM" />
+                                    <input type="hidden" name="items[@i].IsCircle" value="@(item.IsCircle ? "true" : "false")" />
+                                </td>
+                                <td>@item.Name@(item.InstanceNo > 1 ? $" #{item.InstanceNo}" : "")</td>
+                                <td>@(item.IsCircle ? $"Dia {item.WidthM:N2}" : $"{item.WidthM:N2} x {item.LengthM:N2}")</td>
+                                <td><input type="number" step="0.01" name="items[@i].X" value="@item.X" style="width:110px;" /></td>
+                                <td><input type="number" step="0.01" name="items[@i].Y" value="@item.Y" style="width:110px;" /></td>
+                                <td><input type="number" step="0.1" name="items[@i].RotationDeg" value="@item.RotationDeg" style="width:90px;" /></td>
+                                <td>
+                                    <input type="checkbox" name="items[@i].IsLocked" value="true" @(item.IsLocked ? "checked" : "") />
+                                    <input type="hidden" name="items[@i].IsLocked" value="false" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <button type="submit" class="btn btn-primary">Save as New Version</button>
+            </form>
+        }
+    </div>
+}

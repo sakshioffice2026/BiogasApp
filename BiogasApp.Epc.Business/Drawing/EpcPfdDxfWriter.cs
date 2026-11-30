@@ -1,5 +1,4 @@
 using System.Globalization;
-using BiogasApp.Epc.Engine.Drawing;
 using netDxf;
 using netDxf.Entities;
 using netDxf.Tables;

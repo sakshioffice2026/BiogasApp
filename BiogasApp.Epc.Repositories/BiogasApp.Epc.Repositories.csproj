@@ -11,4 +11,11 @@
     <ProjectReference Include="..\BiogasApp.Epc.Model\BiogasApp.Epc.Model.csproj" />
   </ItemGroup>
 
+
+	<ItemGroup>
+		<Compile Remove="Repositories - Copy\**" />
+		<EmbeddedResource Remove="Repositories - Copy\**" />
+		<None Remove="Repositories - Copy\**" />
+	</ItemGroup>
+	
 </Project>

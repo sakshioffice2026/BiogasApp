@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using BiogasApp.Epc.Database.Enums;
-using BiogasApp.Epc.Engine.Drawing;
 using BiogasApp.Epc.Model.DTOs;
 
 

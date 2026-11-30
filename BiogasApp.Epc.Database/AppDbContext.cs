@@ -28,6 +28,13 @@ public class AppDbContext : DbContext
 
     public DbSet<SiteLayout> SiteLayouts => Set<SiteLayout>();
     public DbSet<SiteLayoutItem> SiteLayoutItems => Set<SiteLayoutItem>();
+
+    public DbSet<PidDiagram> PidDiagrams => Set<PidDiagram>();
+    public DbSet<PidNode> PidNodes => Set<PidNode>();
+    public DbSet<PidLine> PidLines => Set<PidLine>();
+    public DbSet<PidValve> PidValves => Set<PidValve>();
+    public DbSet<PidInstrument> PidInstruments => Set<PidInstrument>();
+    public DbSet<PidRevision> PidRevisions => Set<PidRevision>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -313,7 +320,121 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.SiteLayoutId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<PidDiagram>(e =>
+        {
+            e.ToTable("epc_pid_diagrams");
+            e.HasIndex(x => new { x.ProjectId, x.RevisionNo }).IsUnique();
+            e.Property(x => x.DrawingNo).HasMaxLength(50);
+            e.Property(x => x.Title).HasMaxLength(250);
+            e.Property(x => x.ApprovedBy).HasMaxLength(150);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.HasOne(x => x.Project)
+                .WithMany()
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
+        modelBuilder.Entity<PidNode>(e =>
+        {
+            e.ToTable("epc_pid_nodes");
+            e.HasIndex(x => x.PidDiagramId);
+            e.Property(x => x.TagNo).HasMaxLength(50);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.X).HasColumnName("x").HasPrecision(12, 3);
+            e.Property(x => x.Y).HasColumnName("y").HasPrecision(12, 3);
+            e.Property(x => x.RotationDeg).HasPrecision(6, 2);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany(p => p.Nodes)
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.EquipmentItem)
+                .WithMany()
+                .HasForeignKey(x => x.EquipmentItemId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<PidLine>(e =>
+        {
+            e.ToTable("epc_pid_lines");
+            e.HasIndex(x => x.PidDiagramId);
+            e.Property(x => x.LineNo).HasMaxLength(50);
+            e.Property(x => x.NominalSizeMm).HasPrecision(10, 2);
+            e.Property(x => x.Material).HasMaxLength(50);
+            e.Property(x => x.PointsJson).HasColumnType("longtext");
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany(p => p.Lines)
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.FromNode)
+                .WithMany()
+                .HasForeignKey(x => x.FromNodeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ToNode)
+                .WithMany()
+                .HasForeignKey(x => x.ToNodeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PidValve>(e =>
+        {
+            e.ToTable("epc_pid_valves");
+            e.HasIndex(x => x.PidDiagramId);
+            e.Property(x => x.TagNo).HasMaxLength(50);
+            e.Property(x => x.NominalSizeMm).HasPrecision(10, 2);
+            e.Property(x => x.PositionOnLine).HasPrecision(5, 4);
+            e.Property(x => x.X).HasColumnName("x").HasPrecision(12, 3);
+            e.Property(x => x.Y).HasColumnName("y").HasPrecision(12, 3);
+            e.Property(x => x.RotationDeg).HasPrecision(6, 2);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany(p => p.Valves)
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.PidLine)
+                .WithMany()
+                .HasForeignKey(x => x.PidLineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PidInstrument>(e =>
+        {
+            e.ToTable("epc_pid_instruments");
+            e.HasIndex(x => x.PidDiagramId);
+            e.Property(x => x.TagNo).HasMaxLength(50);
+            e.Property(x => x.Service).HasMaxLength(200);
+            e.Property(x => x.RangeMin).HasPrecision(14, 3);
+            e.Property(x => x.RangeMax).HasPrecision(14, 3);
+            e.Property(x => x.Unit).HasMaxLength(20);
+            e.Property(x => x.X).HasColumnName("x").HasPrecision(12, 3);
+            e.Property(x => x.Y).HasColumnName("y").HasPrecision(12, 3);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany(p => p.Instruments)
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.PidLine)
+                .WithMany()
+                .HasForeignKey(x => x.PidLineId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.PidNode)
+                .WithMany()
+                .HasForeignKey(x => x.PidNodeId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<PidRevision>(e =>
+        {
+            e.ToTable("epc_pid_revisions");
+            e.HasIndex(x => x.PidDiagramId);
+            e.Property(x => x.Remarks).HasMaxLength(1000);
+            e.Property(x => x.SnapshotJson).HasColumnType("longtext");
+            e.Property(x => x.ChangedBy).HasMaxLength(150);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany(p => p.Revisions)
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<DesignRule>(e =>
         {
