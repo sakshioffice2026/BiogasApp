@@ -13,6 +13,7 @@
     <div>
         <a class="btn" asp-controller="Project" asp-action="Details" asp-route-id="@projectId">Back to Project</a>
         <a class="btn" asp-controller="Site" asp-action="Index" asp-route-projectId="@projectId">Site</a>
+        <a class="btn btn-primary" asp-action="Editor" asp-route-projectId="@projectId" asp-route-layoutId="@Model?.Id">Open Editor</a>
         <form method="post" asp-action="Generate" asp-route-projectId="@projectId" style="display:inline;">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-primary">Generate Layout</button>

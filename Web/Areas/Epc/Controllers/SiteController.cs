@@ -1,9 +1,16 @@
+using BiogasApp.Epc.Business;
 using BiogasApp.Epc.Business.Contracts;
+using BiogasApp.Epc.Business.Layout;
 using BiogasApp.Epc.Database.Enums;
 using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Model.ViewModel;
+using BiogasApp.Layout.Output;
+using BiogasApp.Model.DTOs;
+using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Text.Json;
 
 namespace Web.Areas.Epc.Controllers;
 
@@ -11,13 +18,24 @@ namespace Web.Areas.Epc.Controllers;
 [Authorize]
 public class SiteController : Controller
 {
+    private const double DefaultReceptorRadiusM = 500;
+    private const double MaxReceptorRadiusM = 1000;
+    private const long MaxDxfBytes = 20 * 1024 * 1024;
+
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     private readonly ISiteAssessmentService _sites;
     private readonly IProjectService _projects;
+    private readonly IReceptorProvider _receptors;
 
-    public SiteController(ISiteAssessmentService sites, IProjectService projects)
+    public SiteController(
+        ISiteAssessmentService sites,
+        IProjectService projects,
+        IReceptorProvider receptors)
     {
         _sites = sites;
         _projects = projects;
+        _receptors = receptors;
     }
 
     [HttpGet]
@@ -40,55 +58,95 @@ public class SiteController : Controller
         var project = await _projects.GetByIdAsync(projectId, cancellationToken);
         if (project is null) return NotFound();
 
-        var model = await _sites.GetByProjectAsync(projectId, cancellationToken)
-            ?? new SiteAssessmentDto
-            {
-                ProjectId = projectId,
-                Name = $"{project.Name} Site"
-            };
+        var site = await _sites.GetByProjectAsync(projectId, cancellationToken);
+        var dto = site is null
+            ? new SiteDto { ProjectId = EpcIdCodec.Encode(projectId) }
+            : EpcLayoutEditorMapper.ToSiteDto(site);
 
-        ViewBag.ProjectName = project.Name;
-        LoadLookups();
-
-        return View(model);
+        return View(new EpcSiteEditorViewModel
+        {
+            ProjectId = projectId,
+            ProjectKey = EpcIdCodec.Encode(projectId),
+            ProjectName = project.Name,
+            HasSavedSite = site is not null,
+            SiteJson = JsonSerializer.Serialize(dto, WebJson)
+        });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(SiteAssessmentDto model, CancellationToken cancellationToken)
+    public async Task<IActionResult> SaveSite([FromBody] SiteDto dto, CancellationToken cancellationToken)
     {
-        var project = await _projects.GetByIdAsync(model.ProjectId, cancellationToken);
+        var projectId = dto is null ? 0 : EpcIdCodec.Decode(dto.ProjectId);
+        if (projectId == 0) return BadRequest(new { success = false, message = "Project is missing." });
+
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
         if (project is null) return NotFound();
 
-        var displayOnlyKeys = ModelState.Keys
-            .Where(k => k.EndsWith(nameof(SiteReceptorDto.ReceptorTypeName))
-                        || k.EndsWith(nameof(SiteNoBuildZoneDto.ReasonName)))
-            .ToList();
-
-        foreach (var key in displayOnlyKeys)
+        try
         {
-            ModelState.Remove(key);
-        }
+            var existing = await _sites.GetByProjectAsync(projectId, cancellationToken);
+            var name = existing?.Name ?? $"{project.Name} Site";
 
-        if (ModelState.IsValid)
+            var assessment = EpcLayoutEditorMapper.ToSiteAssessment(dto!, projectId, name);
+            var saved = await _sites.SaveAsync(assessment, User.Identity?.Name, cancellationToken);
+
+            return Json(new
+            {
+                success = true,
+                site = EpcLayoutEditorMapper.ToSiteDto(saved),
+                errors = Array.Empty<string>()
+            });
+        }
+        catch (InvalidOperationException ex)
         {
-            try
-            {
-                await _sites.SaveAsync(model, User.Identity?.Name, cancellationToken);
-                TempData["Success"] = "Site saved.";
-                return RedirectToAction(nameof(Index), new { projectId = model.ProjectId });
-            }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError(string.Empty, ex.Message);
-            }
+            return BadRequest(new { success = false, message = ex.Message });
         }
-
-        ViewBag.ProjectName = project.Name;
-        LoadLookups();
-
-        return View(model);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> FindReceptors(
+        double lat,
+        double lon,
+        double radius = DefaultReceptorRadiusM,
+        CancellationToken cancellationToken = default)
+    {
+        if (lat is < -90 or > 90 || lon is < -180 or > 180)
+            return BadRequest(new { success = false, message = "Location is not valid." });
+
+        radius = Math.Clamp(radius, 50, MaxReceptorRadiusM);
+
+        var list = await _receptors.FindNearbyAsync(lat, lon, radius, cancellationToken);
+        return Json(new { success = true, receptors = list });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ImportDxf(IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { success = false, message = "Choose a DXF file." });
+
+        if (file.Length > MaxDxfBytes)
+            return BadRequest(new { success = false, message = "DXF file is larger than 20 MB." });
+
+        if (!Path.GetExtension(file.FileName).Equals(".dxf", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { success = false, message = "Only .dxf files are supported." });
+
+        using var stream = file.OpenReadStream();
+        var result = DxfPlotImporter.ImportBoundary(stream);
+
+        return Json(new
+        {
+            success = result.Success,
+            message = result.Message,
+            scaleApplied = result.ScaleApplied,
+            latitude = result.Latitude,
+            longitude = result.Longitude,
+            corners = result.Corners.Select(c => new PointDto { X = c.X, Y = c.Y })
+        });
+    }
+    
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -108,14 +166,5 @@ public class SiteController : Controller
         return RedirectToAction(nameof(Index), new { projectId });
     }
 
-    private void LoadLookups()
-    {
-        ViewBag.ReceptorTypes = ToSelectList<EpcReceptorType>();
-        ViewBag.NoBuildReasons = ToSelectList<EpcNoBuildReason>();
-    }
-
-    private static List<SelectListItem> ToSelectList<TEnum>() where TEnum : struct, Enum
-        => Enum.GetValues<TEnum>()
-            .Select(v => new SelectListItem(v.ToString(), Convert.ToInt32(v).ToString()))
-            .ToList();
+    
 }

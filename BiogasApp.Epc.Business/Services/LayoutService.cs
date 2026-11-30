@@ -1,13 +1,15 @@
-using System.Text.Json;
 using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Database.Entities;
 using BiogasApp.Epc.Database.Enums;
 using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Model.ViewModel;
 using BiogasApp.Epc.Repositories.Contracts;
 using BiogasApp.Layout.Models;
 using BiogasApp.Layout.Output;
 using BiogasApp.Layout.Placement;
 using BiogasApp.Layout.Sizing;
+using BiogasApp.Model.DTOs;
+using System.Text.Json;
 using EquipmentShape = BiogasApp.Database.Enums.EquipmentShape;
 using IArtifactStorage = BiogasApp.Repositories.Contracts.IArtifactStorage;
 
@@ -206,6 +208,199 @@ public class LayoutService : ILayoutService
         };
     }
 
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
+    public async Task<EpcLayoutEditorViewModel?> GetEditorAsync(
+        long projectId,
+        long? layoutId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+        if (project is null) return null;
+
+        var rules = new EpcClearanceRuleProvider();
+        var model = new EpcLayoutEditorViewModel
+        {
+            ProjectId = projectId,
+            ProjectKey = EpcIdCodec.Encode(projectId),
+            ProjectName = project.Name,
+            RuleSetName = "EPC assumed clearances",
+            RuleSetVersion = rules.RuleSetVersion
+        };
+
+        var versions = await _layouts.GetByProjectAsync(projectId, cancellationToken);
+        model.Versions = versions.Select(v => new EpcLayoutVersionItem
+        {
+            Key = EpcIdCodec.Encode(v.Id),
+            Id = v.Id,
+            VersionNo = v.VersionNo,
+            Origin = v.Origin == OriginManual ? "Manual" : "Auto",
+            RuleSetVersion = v.RuleSetVersion
+        }).ToList();
+
+        var site = await _sites.GetByProjectAsync(projectId, cancellationToken);
+        if (site is not null)
+        {
+            model.IsPlotReady = site.PlotCorners.Count >= 3;
+            model.SiteJson = JsonSerializer.Serialize(EpcLayoutEditorMapper.ToSiteDto(site), WebJson);
+        }
+
+        LayoutContext? context = null;
+        try
+        {
+            context = await LoadContextAsync(projectId, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
+        if (context is not null)
+        {
+            model.EquipmentJson = JsonSerializer.Serialize(
+                EpcLayoutEditorMapper.ToEquipmentDtos(projectId, context.Input), WebJson);
+
+            var selected = layoutId.HasValue
+                ? await _layouts.GetWithItemsAsync(layoutId.Value, cancellationToken)
+                : await _layouts.GetLatestAsync(projectId, cancellationToken);
+
+            if (selected is not null && selected.ProjectId == projectId)
+            {
+                var dto = BuildVersionDto(context, selected);
+                model.ActiveLayoutKey = dto.Id;
+                model.LayoutJson = JsonSerializer.Serialize(dto, WebJson);
+            }
+        }
+
+        model.RunJson = JsonSerializer.Serialize(
+            new { runId = model.ProjectKey, plotReady = model.IsPlotReady }, WebJson);
+
+        return model;
+    }
+
+    public async Task<LayoutDto> GenerateDraftAsync(
+        long projectId,
+        IReadOnlyList<LayoutItemDto> lockedItems,
+        CancellationToken cancellationToken = default)
+    {
+        var context = await LoadContextAsync(projectId, cancellationToken);
+
+        context.Input.LockedItems = lockedItems
+            .Where(i => i.IsLocked && context.EquipmentIds.ContainsKey(i.EquipmentItemId))
+            .Select(i => new LockedPlacement(i.EquipmentItemId, i.InstanceNo, i.X, i.Y, i.RotationDeg))
+            .ToList();
+
+        var rules = new EpcClearanceRuleProvider();
+        var result = new PlacementEngine(rules).Generate(context.Input);
+
+        return BuildDraftDto(projectId, context, result, rules, "Auto");
+    }
+
+    public async Task<LayoutDto> EvaluateAsync(
+        long projectId,
+        LayoutDto layout,
+        CancellationToken cancellationToken = default)
+    {
+        var context = await LoadContextAsync(projectId, cancellationToken);
+        var placed = PlacedFromDto(context, layout);
+
+        var rules = new EpcClearanceRuleProvider();
+        var result = new PlacementEngine(rules).Evaluate(context.Input, placed);
+
+        return BuildDraftDto(projectId, context, result, rules, "Manual");
+    }
+
+    public async Task<LayoutDto> SaveVersionAsync(
+        long projectId,
+        LayoutDto layout,
+        string? savedBy = null,
+        CancellationToken cancellationToken = default)
+    {
+        var context = await LoadContextAsync(projectId, cancellationToken);
+        var placed = PlacedFromDto(context, layout);
+
+        var rules = new EpcClearanceRuleProvider();
+        var result = new PlacementEngine(rules).Evaluate(context.Input, placed);
+
+        var origin = string.Equals(layout.Origin, "Auto", StringComparison.OrdinalIgnoreCase)
+            ? OriginAuto
+            : OriginManual;
+
+        var saved = await SaveAsync(projectId, origin, context, result, rules, savedBy, cancellationToken);
+
+        return BuildVersionDto(context, saved);
+    }
+
+    public async Task<LayoutDto?> GetVersionAsync(
+        long layoutId,
+        CancellationToken cancellationToken = default)
+    {
+        var layout = await _layouts.GetWithItemsAsync(layoutId, cancellationToken);
+        if (layout is null) return null;
+
+        var context = await LoadContextAsync(layout.ProjectId, cancellationToken);
+
+        return BuildVersionDto(context, layout);
+    }
+
+    public async Task<bool> DeleteVersionAsync(
+        long layoutId,
+        CancellationToken cancellationToken = default)
+    {
+        var layout = await _layouts.GetForUpdateAsync(layoutId, cancellationToken);
+        if (layout is null) return false;
+
+        _layouts.Remove(layout);
+        await _layouts.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    private static List<PlacedItem> PlacedFromDto(LayoutContext context, LayoutDto layout)
+    {
+        var items = layout.Items.Where(i => context.EquipmentIds.ContainsKey(i.EquipmentItemId)).ToList();
+        var placed = EpcLayoutEditorMapper.ToPlaced(items, context.Input);
+
+        if (placed.Count == 0)
+        {
+            throw new InvalidOperationException("The layout no longer matches the project equipment. Generate a new layout.");
+        }
+
+        return placed;
+    }
+
+    private static LayoutDto BuildDraftDto(
+        long projectId,
+        LayoutContext context,
+        LayoutResult result,
+        EpcClearanceRuleProvider rules,
+        string origin)
+    {
+        var roads = RoadPlanner.Plan(context.Input, ZoneAssigner.Assign(context.Input), rules).Roads;
+
+        return EpcLayoutEditorMapper.ToLayoutDto(
+            projectId, 0, 0, origin, rules.RuleSetVersion, null, DateTime.UtcNow,
+            context.Input, result, roads);
+    }
+
+    private static LayoutDto BuildVersionDto(LayoutContext context, SiteLayout layout)
+    {
+        var rules = new EpcClearanceRuleProvider();
+        var placed = ToPlaced(context, layout.Items);
+        var result = new PlacementEngine(rules).Evaluate(context.Input, placed);
+        var roads = RoadPlanner.Plan(context.Input, ZoneAssigner.Assign(context.Input), rules).Roads;
+
+        return EpcLayoutEditorMapper.ToLayoutDto(
+            layout.ProjectId,
+            layout.Id,
+            layout.VersionNo,
+            layout.Origin == OriginManual ? "Manual" : "Auto",
+            layout.RuleSetVersion,
+            layout.CreatedBy,
+            layout.CreatedAt,
+            context.Input,
+            result,
+            roads);
+    }
     private sealed record LayoutContext(
         SiteAssessmentDto Site,
         LayoutInput Input,
