@@ -1,0 +1,275 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model SiteAssessmentDto
+@{
+    ViewData["Title"] = "Edit Site";
+    var projectName = ViewBag.ProjectName as string;
+    var receptorTypes = (List<SelectListItem>)ViewBag.ReceptorTypes;
+    var reasons = (List<SelectListItem>)ViewBag.NoBuildReasons;
+
+    string Num(IFormattable value) => value.ToString(null, CultureInfo.InvariantCulture);
+
+    string Lines(IEnumerable<SitePointDto> points) =>
+        string.Join("\n", points.Select(p => $"{Num(p.X)}, {Num(p.Y)}"));
+}
+
+<div class="page-head">
+    <h1>Edit Site - @projectName</h1>
+    <div>
+        <a class="btn" asp-action="Index" asp-route-projectId="@Model.ProjectId">Back to Site</a>
+    </div>
+</div>
+
+<form method="post" asp-action="Edit" id="siteForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ProjectId" />
+
+    <div asp-validation-summary="All" style="color:#c0392b;"></div>
+    <div class="card" id="siteError" style="display:none;border-left:4px solid #c0392b;color:#c0392b;"></div>
+
+    <div class="card">
+        <h2>Site Details</h2>
+        <p><label asp-for="Name">Name</label><br /><input asp-for="Name" class="form-control" /></p>
+        <p><label asp-for="Latitude">Latitude</label><br /><input asp-for="Latitude" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="Longitude">Longitude</label><br /><input asp-for="Longitude" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="NorthAngleDeg">North Angle (deg)</label><br /><input asp-for="NorthAngleDeg" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="WindFromDeg">Wind From (deg)</label><br /><input asp-for="WindFromDeg" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="SlopeDirectionDeg">Slope Direction (deg)</label><br /><input asp-for="SlopeDirectionDeg" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="PowerSideDeg">Power Side (deg)</label><br /><input asp-for="PowerSideDeg" type="number" step="any" class="form-control" /></p>
+        <p><label asp-for="Notes">Notes</label><br /><textarea asp-for="Notes" rows="3" class="form-control"></textarea></p>
+    </div>
+
+    <div class="card">
+        <h2>Plot</h2>
+        <p>
+            <label for="plotLines">Corner points in metres, one "x, y" per line</label><br />
+            <textarea id="plotLines" rows="6" class="form-control">@Lines(Model.PlotCorners)</textarea>
+        </p>
+        <p>
+            <label for="gateEdgeNo">Gate edge number (1 = corner 1 to corner 2)</label><br />
+            <input id="gateEdgeNo" type="number" min="1" step="1" class="form-control" value="@(Model.GateEdgeIndex + 1)" />
+            <input type="hidden" id="gateEdgeIndex" name="GateEdgeIndex" value="@Model.GateEdgeIndex" />
+        </p>
+        <p><label asp-for="GateOffsetM">Gate Offset (m)</label><br /><input asp-for="GateOffsetM" type="number" step="any" class="form-control" /></p>
+        <div id="plotHidden"></div>
+    </div>
+
+    <div class="card">
+        <h2>Receptors</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Name</th>
+                    <th>Latitude</th>
+                    <th>Longitude</th>
+                    <th>Distance (m)</th>
+                    <th>Confirmed</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="receptorRows">
+                @foreach (var r in Model.Receptors)
+                {
+                    <tr class="receptor-row">
+                        <td>
+                            <input type="hidden" data-field="Source" value="@r.Source" />
+                            <select data-field="ReceptorType" class="form-control">
+                                @foreach (var option in receptorTypes)
+                                {
+                                    <!option value="@option.Value" selected="@(option.Value == r.ReceptorType.ToString())">@option.Text</!option>
+                                }
+                            </select>
+                        </td>
+                        <td><input data-field="Name" maxlength="200" class="form-control" value="@r.Name" /></td>
+                        <td><input data-field="Latitude" type="number" step="any" required class="form-control" value="@Num(r.Latitude)" /></td>
+                        <td><input data-field="Longitude" type="number" step="any" required class="form-control" value="@Num(r.Longitude)" /></td>
+                        <td><input data-field="DistanceFromPlotM" type="number" step="any" min="0" class="form-control" value="@Num(r.DistanceFromPlotM)" /></td>
+                        <td>
+                            <select data-field="IsConfirmed" class="form-control">
+                                <!option value="false" selected="@(!r.IsConfirmed)">No</!option>
+                                <!option value="true" selected="@r.IsConfirmed">Yes</!option>
+                            </select>
+                        </td>
+                        <td><button type="button" class="btn btn-small" data-remove>Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-small" id="addReceptor">Add Receptor</button>
+    </div>
+
+    <div class="card">
+        <h2>No-Build Zones</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Reason</th>
+                    <th>Points, one "x, y" per line</th>
+                    <th>Notes</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="zoneRows">
+                @foreach (var z in Model.NoBuildZones)
+                {
+                    <tr class="zone-row">
+                        <td>
+                            <select data-field="Reason" class="form-control">
+                                @foreach (var option in reasons)
+                                {
+                                    <!option value="@option.Value" selected="@(option.Value == z.Reason.ToString())">@option.Text</!option>
+                                }
+                            </select>
+                        </td>
+                        <td><textarea data-points rows="4" class="form-control">@Lines(z.Polygon)</textarea></td>
+                        <td><input data-field="Notes" maxlength="500" class="form-control" value="@z.Notes" /></td>
+                        <td><button type="button" class="btn btn-small" data-remove>Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-small" id="addZone">Add Zone</button>
+    </div>
+
+    <div class="card">
+        <button type="submit" class="btn btn-primary">Save Site</button>
+    </div>
+</form>
+
+<template id="receptorTemplate">
+    <tr class="receptor-row">
+        <td>
+            <input type="hidden" data-field="Source" value="2" />
+            <select data-field="ReceptorType" class="form-control">
+                @foreach (var option in receptorTypes)
+                {
+                    <!option value="@option.Value">@option.Text</!option>
+                }
+            </select>
+        </td>
+        <td><input data-field="Name" maxlength="200" class="form-control" /></td>
+        <td><input data-field="Latitude" type="number" step="any" required class="form-control" /></td>
+        <td><input data-field="Longitude" type="number" step="any" required class="form-control" /></td>
+        <td><input data-field="DistanceFromPlotM" type="number" step="any" min="0" class="form-control" value="0" /></td>
+        <td>
+            <select data-field="IsConfirmed" class="form-control">
+                <!option value="false">No</!option>
+                <!option value="true">Yes</!option>
+            </select>
+        </td>
+        <td><button type="button" class="btn btn-small" data-remove>Remove</button></td>
+    </tr>
+</template>
+
+<template id="zoneTemplate">
+    <tr class="zone-row">
+        <td>
+            <select data-field="Reason" class="form-control">
+                @foreach (var option in reasons)
+                {
+                    <!option value="@option.Value">@option.Text</!option>
+                }
+            </select>
+        </td>
+        <td><textarea data-points rows="4" class="form-control"></textarea></td>
+        <td><input data-field="Notes" maxlength="500" class="form-control" /></td>
+        <td><button type="button" class="btn btn-small" data-remove>Remove</button></td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script>
+        (function () {
+            const form = document.getElementById('siteForm');
+            const errorBox = document.getElementById('siteError');
+
+            function addRow(templateId, bodyId) {
+                const template = document.getElementById(templateId);
+                document.getElementById(bodyId).appendChild(template.content.cloneNode(true));
+            }
+
+            document.getElementById('addReceptor').addEventListener('click', function () {
+                addRow('receptorTemplate', 'receptorRows');
+            });
+
+            document.getElementById('addZone').addEventListener('click', function () {
+                addRow('zoneTemplate', 'zoneRows');
+            });
+
+            form.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-remove]');
+                if (button) button.closest('tr').remove();
+            });
+
+            function parsePoints(text, label) {
+                return text.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0)
+                    .map(function (line, index) {
+                        const parts = line.split(/[,;\s]+/).filter(p => p.length > 0);
+                        if (parts.length !== 2 || parts.some(p => !Number.isFinite(Number(p)))) {
+                            throw new Error(label + ': line ' + (index + 1) + ' must be "x, y".');
+                        }
+                        return { x: Number(parts[0]), y: Number(parts[1]) };
+                    });
+            }
+
+            function addHidden(container, name, value) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                input.setAttribute('data-generated', '');
+                container.appendChild(input);
+            }
+
+            function addPoints(container, prefix, points) {
+                points.forEach(function (point, i) {
+                    addHidden(container, prefix + '[' + i + '].X', point.x);
+                    addHidden(container, prefix + '[' + i + '].Y', point.y);
+                });
+            }
+
+            function nameFields(row, prefix) {
+                row.querySelectorAll('[data-field]').forEach(function (field) {
+                    field.name = prefix + '.' + field.getAttribute('data-field');
+                });
+            }
+
+            form.addEventListener('submit', function (event) {
+                form.querySelectorAll('[data-generated]').forEach(e => e.remove());
+                errorBox.style.display = 'none';
+
+                try {
+                    addPoints(
+                        document.getElementById('plotHidden'),
+                        'PlotCorners',
+                        parsePoints(document.getElementById('plotLines').value, 'Plot'));
+
+                    const gateNo = Number(document.getElementById('gateEdgeNo').value || 1);
+                    document.getElementById('gateEdgeIndex').value = Math.max(gateNo - 1, 0);
+
+                    document.querySelectorAll('#receptorRows .receptor-row').forEach(function (row, i) {
+                        nameFields(row, 'Receptors[' + i + ']');
+                    });
+
+                    document.querySelectorAll('#zoneRows .zone-row').forEach(function (row, i) {
+                        const prefix = 'NoBuildZones[' + i + ']';
+                        nameFields(row, prefix);
+                        addPoints(
+                            row.cells[1],
+                            prefix + '.Polygon',
+                            parsePoints(row.querySelector('[data-points]').value, 'Zone ' + (i + 1)));
+                    });
+                } catch (error) {
+                    event.preventDefault();
+                    errorBox.textContent = error.message;
+                    errorBox.style.display = 'block';
+                    errorBox.scrollIntoView({ block: 'center' });
+                }
+            });
+        })();
+    </script>
+}

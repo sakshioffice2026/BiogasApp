@@ -22,7 +22,12 @@ public class AppDbContext : DbContext
     public DbSet<DrawingRecord> DrawingRecords => Set<DrawingRecord>();
     public DbSet<DesignRule> DesignRules => Set<DesignRule>();
     public DbSet<RateCard> RateCards => Set<RateCard>();
+    public DbSet<SiteAssessment> SiteAssessments => Set<SiteAssessment>();
+    public DbSet<SiteReceptor> SiteReceptors => Set<SiteReceptor>();
+    public DbSet<SiteNoBuildZone> SiteNoBuildZones => Set<SiteNoBuildZone>();
 
+    public DbSet<SiteLayout> SiteLayouts => Set<SiteLayout>();
+    public DbSet<SiteLayoutItem> SiteLayoutItems => Set<SiteLayoutItem>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -229,6 +234,86 @@ public class AppDbContext : DbContext
                 .HasForeignKey(x => x.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<SiteAssessment>(e =>
+        {
+            e.ToTable("epc_site_assessments");
+            e.HasIndex(x => x.ProjectId).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Latitude).HasPrecision(10, 7);
+            e.Property(x => x.Longitude).HasPrecision(10, 7);
+            e.Property(x => x.PlotCornersJson).HasColumnType("longtext");
+            e.Property(x => x.PlotAreaM2).HasColumnName("plot_area_m2").HasPrecision(14, 2);
+            e.Property(x => x.GateOffsetM).HasPrecision(10, 2);
+            e.Property(x => x.NorthAngleDeg).HasPrecision(6, 2);
+            e.Property(x => x.WindFromDeg).HasPrecision(6, 2);
+            e.Property(x => x.SlopeDirectionDeg).HasPrecision(6, 2);
+            e.Property(x => x.PowerSideDeg).HasPrecision(6, 2);
+            e.Property(x => x.Notes).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.HasOne(x => x.Project)
+                .WithMany()
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SiteReceptor>(e =>
+        {
+            e.ToTable("epc_site_receptors");
+            e.HasIndex(x => x.SiteAssessmentId);
+            e.Property(x => x.ReceptorType).HasConversion<byte>();
+            e.Property(x => x.Source).HasConversion<byte>();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Latitude).HasPrecision(10, 7);
+            e.Property(x => x.Longitude).HasPrecision(10, 7);
+            e.Property(x => x.DistanceFromPlotM).HasPrecision(10, 2);
+            e.HasOne(x => x.SiteAssessment)
+                .WithMany(p => p.Receptors)
+                .HasForeignKey(x => x.SiteAssessmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SiteNoBuildZone>(e =>
+        {
+            e.ToTable("epc_site_no_build_zones");
+            e.HasIndex(x => x.SiteAssessmentId);
+            e.Property(x => x.Reason).HasConversion<byte>();
+            e.Property(x => x.PolygonJson).HasColumnType("longtext");
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.SiteAssessment)
+                .WithMany(p => p.NoBuildZones)
+                .HasForeignKey(x => x.SiteAssessmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+
+        modelBuilder.Entity<SiteLayout>(e =>
+        {
+            e.ToTable("epc_site_layouts");
+            e.HasIndex(x => new { x.ProjectId, x.VersionNo }).IsUnique();
+            e.Property(x => x.RoadsJson).HasColumnType("longtext");
+            e.Property(x => x.WarningsJson).HasColumnType("longtext");
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.HasOne(x => x.Project)
+                .WithMany()
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SiteLayoutItem>(e =>
+        {
+            e.ToTable("epc_site_layout_items");
+            e.HasIndex(x => x.SiteLayoutId);
+            e.Property(x => x.TagNo).HasMaxLength(50);
+            e.Property(x => x.X).HasColumnName("x").HasPrecision(12, 3);
+            e.Property(x => x.Y).HasColumnName("y").HasPrecision(12, 3);
+            e.Property(x => x.RotationDeg).HasPrecision(6, 2);
+            e.HasOne(x => x.SiteLayout)
+                .WithMany(p => p.Items)
+                .HasForeignKey(x => x.SiteLayoutId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
 
         modelBuilder.Entity<DesignRule>(e =>
         {

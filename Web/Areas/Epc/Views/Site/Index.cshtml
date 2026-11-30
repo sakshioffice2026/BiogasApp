@@ -1,0 +1,145 @@
+@model SiteAssessmentDto?
+@{
+    ViewData["Title"] = "Site";
+    var projectId = (long)ViewBag.ProjectId;
+    var projectName = ViewBag.ProjectName as string;
+    var error = TempData["Error"] as string;
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <h1>Site - @projectName</h1>
+    <div>
+        <a class="btn" asp-controller="Project" asp-action="Details" asp-route-id="@projectId">Back to Project</a>
+        <a class="btn btn-primary" asp-action="Edit" asp-route-projectId="@projectId">@(Model is null ? "Add Site" : "Edit Site")</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="card" style="border-left:4px solid #c0392b;color:#c0392b;">@error</div>
+}
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="card" style="border-left:4px solid #2e7d32;color:#2e7d32;">@success</div>
+}
+
+@if (Model is null)
+{
+    <div class="card empty">No site details added yet.</div>
+}
+else
+{
+    <div class="card">
+        <h2>@Model.Name</h2>
+        <table class="table">
+            <tbody>
+                <tr><th>Latitude</th><td>@Model.Latitude</td></tr>
+                <tr><th>Longitude</th><td>@Model.Longitude</td></tr>
+                <tr><th>Plot Area (sq m)</th><td>@Model.PlotAreaM2.ToString("N2")</td></tr>
+                <tr><th>Gate Edge</th><td>@(Model.PlotCorners.Count > 0 ? (Model.GateEdgeIndex + 1).ToString() : "-")</td></tr>
+                <tr><th>Gate Offset (m)</th><td>@Model.GateOffsetM</td></tr>
+                <tr><th>North Angle (deg)</th><td>@Model.NorthAngleDeg</td></tr>
+                <tr><th>Wind From (deg)</th><td>@(Model.WindFromDeg?.ToString() ?? "-")</td></tr>
+                <tr><th>Slope Direction (deg)</th><td>@(Model.SlopeDirectionDeg?.ToString() ?? "-")</td></tr>
+                <tr><th>Power Side (deg)</th><td>@(Model.PowerSideDeg?.ToString() ?? "-")</td></tr>
+                <tr><th>Notes</th><td>@(Model.Notes ?? "-")</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Plot Corners</h2>
+        @if (Model.PlotCorners.Count == 0)
+        {
+            <p>No plot corners added.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr><th>#</th><th>X (m)</th><th>Y (m)</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.PlotCorners.Count; i++)
+                    {
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td>@Model.PlotCorners[i].X</td>
+                            <td>@Model.PlotCorners[i].Y</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="card">
+        <h2>Receptors</h2>
+        @if (Model.Receptors.Count == 0)
+        {
+            <p>No receptors added.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Name</th>
+                        <th>Latitude</th>
+                        <th>Longitude</th>
+                        <th>Distance (m)</th>
+                        <th>Confirmed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var receptor in Model.Receptors)
+                    {
+                        <tr>
+                            <td><span class="badge">@receptor.ReceptorTypeName</span></td>
+                            <td>@receptor.Name</td>
+                            <td>@receptor.Latitude</td>
+                            <td>@receptor.Longitude</td>
+                            <td>@receptor.DistanceFromPlotM</td>
+                            <td>@(receptor.IsConfirmed ? "Yes" : "No")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="card">
+        <h2>No-Build Zones</h2>
+        @if (Model.NoBuildZones.Count == 0)
+        {
+            <p>No no-build zones added.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr><th>Reason</th><th>Points (x, y)</th><th>Notes</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var zone in Model.NoBuildZones)
+                    {
+                        <tr>
+                            <td><span class="badge">@zone.ReasonName</span></td>
+                            <td>@string.Join(" | ", zone.Polygon.Select(p => $"{p.X}, {p.Y}"))</td>
+                            <td>@zone.Notes</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="card">
+        <form method="post" asp-action="Delete" asp-route-projectId="@projectId" onsubmit="return confirm('Delete this site?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn">Delete Site</button>
+        </form>
+    </div>
+}

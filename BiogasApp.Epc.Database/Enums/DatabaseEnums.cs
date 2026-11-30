@@ -101,3 +101,30 @@ public enum MaterialOfConstruction
     Ss304 = 4,
     Ss316 = 5
 }
+
+public enum EpcReceptorType
+{
+    School = 1,
+    Hospital = 2,
+    House = 3,
+    Road = 4,
+    Canal = 5,
+    PowerLine = 6,
+    Other = 7
+}
+
+public enum EpcReceptorSource
+{
+    MapData = 1,
+    UserAdded = 2
+}
+
+public enum EpcNoBuildReason
+{
+    HighTensionLine = 1,
+    Canal = 2,
+    Pipeline = 3,
+    Easement = 4,
+    RoadSetback = 5,
+    Other = 6
+}
