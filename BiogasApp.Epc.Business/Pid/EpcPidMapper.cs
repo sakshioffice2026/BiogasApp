@@ -22,9 +22,26 @@ public sealed class EpcPidIdMap
 
     public Dictionary<Guid, EpcPidInstrument> Instruments { get; } = new();
 
+    public const int NodeKind = 0;
+
+    public const int LineKind = 1;
+
+    public const int ValveKind = 2;
+
+    public const int InstrumentKind = 3;
+
+    public static Guid IdFor(long id, int kind) =>
+        id > 0 ? EpcIdCodec.Encode(id * 4 + kind) : Guid.NewGuid();
+
+    public static long Decode(Guid value, int kind)
+    {
+        if (!EpcIdCodec.TryDecode(value, out var raw)) return 0;
+        return (raw & 3) == kind ? raw >> 2 : 0;
+    }
+
     internal Guid Register(EpcPidNode node)
     {
-        var id = Guid.NewGuid();
+        var id = IdFor(node.Id, NodeKind);
         _ids[node] = id;
         Nodes[id] = node;
         return id;
@@ -32,7 +49,7 @@ public sealed class EpcPidIdMap
 
     internal Guid Register(EpcPidLine line)
     {
-        var id = Guid.NewGuid();
+        var id = IdFor(line.Id, LineKind);
         _ids[line] = id;
         Lines[id] = line;
         return id;
@@ -40,7 +57,7 @@ public sealed class EpcPidIdMap
 
     internal Guid Register(EpcPidValve valve)
     {
-        var id = Guid.NewGuid();
+        var id = IdFor(valve.Id, ValveKind);
         _ids[valve] = id;
         Valves[id] = valve;
         return id;
@@ -48,7 +65,7 @@ public sealed class EpcPidIdMap
 
     internal Guid Register(EpcPidInstrument instrument)
     {
-        var id = Guid.NewGuid();
+        var id = IdFor(instrument.Id, InstrumentKind);
         _ids[instrument] = id;
         Instruments[id] = instrument;
         return id;
@@ -214,8 +231,8 @@ public static class EpcPidMapper
     {
         var dto = new PidDiagramDto
         {
-            Id = Guid.Empty,
-            ProjectId = Guid.Empty,
+            Id = EpcIdCodec.Encode(epc.Id),
+            ProjectId = EpcIdCodec.Encode(epc.ProjectId),
             SimulationRunId = Guid.Empty,
             DrawingNo = epc.DrawingNo,
             Title = epc.Title,

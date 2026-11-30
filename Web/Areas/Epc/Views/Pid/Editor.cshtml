@@ -1,0 +1,270 @@
+@model BiogasApp.Epc.Model.ViewModel.EpcPidEditorViewModel
+@using BiogasApp.Database.Enums
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "P&ID editor";
+    var statuses = Enum.GetNames(typeof(PidApprovalStatus));
+}
+
+@section Styles {
+    <style>
+        .pe-shell {
+            display: flex;
+            gap: .75rem;
+            height: calc(100vh - 230px);
+            min-height: 480px;
+        }
+
+        .pe-left {
+            flex: 0 0 200px;
+            width: 200px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .pe-main {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pe-right {
+            flex: 0 0 300px;
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+            .pe-right .tab-content {
+                flex: 1 1 auto;
+                overflow-y: auto;
+                min-height: 0;
+            }
+
+        #pidCanvas {
+            flex: 1 1 auto;
+            height: auto;
+            min-height: 0;
+            border: 1px solid var(--bp-line, #C9D6F2);
+            border-radius: 14px;
+            box-shadow: var(--bp-shadow);
+            background: #fff;
+            overflow: hidden;
+        }
+
+            #pidCanvas .pid-node,
+            #pidCanvas .pid-valve,
+            #pidCanvas .pid-instrument,
+            #pidCanvas .pid-line {
+                cursor: pointer;
+            }
+
+        #pidEditor.is-busy {
+            opacity: .7;
+            pointer-events: none;
+        }
+
+        #pidLegend {
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: none;
+            overflow-y: auto;
+        }
+
+        #pidProps {
+            max-height: none;
+        }
+
+        @@media (max-width: 991.98px) {
+            .pe-shell {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .pe-left,
+            .pe-right {
+                flex: 0 0 auto;
+                width: 100%;
+            }
+
+                .pe-left #pidLegend {
+                    max-height: 220px;
+                }
+
+            #pidCanvas {
+                flex: 0 0 auto;
+                height: 60vh;
+            }
+        }
+    </style>
+}
+
+<div id="pidEditor"
+     data-diagram-id="@Model.DiagramKey"
+     data-readonly="@(Model.IsReadOnly ? "true" : "false")"
+     data-data-url="@Url.Action("Data", "Pid", new { area = "Epc" })"
+     data-save-url="@Url.Action("Save", "Pid", new { area = "Epc" })"
+     data-status-url="@Url.Action("SetStatus", "Pid", new { area = "Epc" })"
+     data-revision-url="@Url.Action("NewRevision", "Pid", new { area = "Epc" })">
+
+    @Html.AntiForgeryToken()
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="mb-0">P&amp;ID editor</h1>
+            <div class="text-muted">
+                @Model.ProjectName -
+                <span id="drawingNoText">@Model.DrawingNo</span>
+                <span id="revisionText">Rev @Model.RevisionNo</span>
+                <span id="statusBadge" class="badge text-bg-secondary">@Model.StatusName</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a class="btn btn-outline-primary btn-sm" asp-area="Epc" asp-controller="Pid" asp-action="Index"
+               asp-route-projectId="@Model.ProjectId" asp-route-pidDiagramId="@Model.PidDiagramId">Back</a>
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <form method="post" asp-area="Epc" asp-controller="Pid" asp-action="ExportPdf">
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="pidDiagramId" value="@Model.PidDiagramId" />
+                            <button type="submit" class="dropdown-item">Drawing (PDF)</button>
+                        </form>
+                    </li>
+                    <li>
+                        <form method="post" asp-area="Epc" asp-controller="Pid" asp-action="ExportDxf">
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="pidDiagramId" value="@Model.PidDiagramId" />
+                            <button type="submit" class="dropdown-item">Drawing (DXF)</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.IsReadOnly)
+    {
+        <div class="alert alert-info py-2 small">
+            This drawing is approved and read-only. Start a new revision to edit it.
+        </div>
+    }
+
+    <div id="pidMessage" class="d-none"></div>
+
+    <div class="border rounded bg-body-tertiary p-2 mb-2 d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
+
+        <div class="vr"></div>
+
+        <button type="button" class="btn btn-success btn-sm" id="btnSave" disabled>Save</button>
+
+        <div class="vr"></div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Undo and redo">
+            <button type="button" class="btn btn-outline-primary" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button type="button" class="btn btn-outline-primary" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+        </div>
+
+        <div class="vr"></div>
+
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
+
+        <div class="vr"></div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom">
+            <button type="button" class="btn btn-outline-primary" id="btnZoomOut">-</button>
+            <button type="button" class="btn btn-outline-primary" id="btnZoomFit">Fit</button>
+            <button type="button" class="btn btn-outline-primary" id="btnZoomIn">+</button>
+        </div>
+    </div>
+
+    <div class="pe-shell">
+        <div class="pe-left" id="pidLeft">
+            <div class="card h-100">
+                <div class="card-header py-2">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
+                <div class="card-body py-2" id="pidLegend"></div>
+            </div>
+        </div>
+
+        <div class="pe-main">
+            <div id="pidCanvas"></div>
+            <div class="small text-muted mt-1">
+                Drag equipment to move. Select a pipe, then click a valve symbol to add one. Wheel zooms, drag background pans.
+            </div>
+        </div>
+
+        <div class="pe-right">
+            <div class="card h-100">
+                <div class="card-header p-2">
+                    <div class="btn-group btn-group-sm w-100" role="tablist">
+                        <button class="btn btn-outline-primary active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
+                        <button class="btn btn-outline-primary" id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
+                    </div>
+                </div>
+
+                <div class="tab-content p-2">
+                    <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
+                        <div id="pidProps"></div>
+                    </div>
+
+                    <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
+                            <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Title" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
+                            <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
+                                @foreach (var s in statuses)
+                                {
+                                    <option value="@s" selected="@(s == Model.StatusName)">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary btn-sm" id="btnSetStatus">Apply status</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnNewRevision" disabled>New revision</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/undo-redo.js" asp-append-version="true"></script>
+    <script src="~/js/pid-symbols.js" asp-append-version="true"></script>
+    <script src="~/js/pid-editor.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var props = document.getElementById('pidProps');
+            var tabProps = document.getElementById('tabProps');
+            if (props && tabProps && window.bootstrap) {
+                new MutationObserver(function () {
+                    var t = props.textContent || '';
+                    if (t.indexOf('Click an item') < 0 && t.indexOf('Loading') < 0) {
+                        bootstrap.Tab.getOrCreateInstance(tabProps).show();
+                    }
+                }).observe(props, { childList: true });
+            }
+
+            var toggle = document.getElementById('btnTogglePalette');
+            var left = document.getElementById('pidLeft');
+            if (toggle && left) {
+                toggle.addEventListener('click', function () {
+                    left.classList.toggle('d-none');
+                });
+            }
+        })();
+    </script>
+}

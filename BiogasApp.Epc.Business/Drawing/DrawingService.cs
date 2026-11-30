@@ -12,17 +12,20 @@ public class DrawingService : IDrawingService
     private readonly IDrawingRepository _drawings;
     private readonly IProposalService _proposals;
     private readonly IProjectService _projects;
+    private readonly IPidRepository _pids;
     private readonly IArtifactStorage _storage;
 
     public DrawingService(
         IDrawingRepository drawings,
         IProposalService proposals,
         IProjectService projects,
+        IPidRepository pids,
         IArtifactStorage storage)
     {
         _drawings = drawings;
         _proposals = proposals;
         _projects = projects;
+        _pids = pids;
         _storage = storage;
     }
 
@@ -92,6 +95,124 @@ public class DrawingService : IDrawingService
         return ToDto(record);
     }
 
+    public Task<DrawingDto> GenerateEquipmentListAsync(
+        long projectId,
+        string? generatedBy = null,
+        CancellationToken cancellationToken = default)
+        => GenerateWorkbookAsync(
+            projectId, DrawingType.EquipmentList, "EQL", "EQUIPMENT LIST", generatedBy,
+            (proposal, project) => EquipmentListBuilder.Build(proposal, project),
+            cancellationToken);
+
+    public Task<DrawingDto> GenerateHydraulicProfileAsync(
+        long projectId,
+        string? generatedBy = null,
+        CancellationToken cancellationToken = default)
+        => GenerateWorkbookAsync(
+            projectId, DrawingType.HydraulicProfile, "HYD", "HYDRAULIC PROFILE", generatedBy,
+            (proposal, project) => HydraulicProfileBuilder.Build(proposal, project),
+            cancellationToken);
+
+    public Task<DrawingDto> GenerateElectricalLoadListAsync(
+        long projectId,
+        string? generatedBy = null,
+        CancellationToken cancellationToken = default)
+        => GenerateWorkbookAsync(
+            projectId, DrawingType.ElectricalLoadList, "ELL", "ELECTRICAL LOAD LIST", generatedBy,
+            (proposal, project) => ElectricalLoadListBuilder.Build(proposal, project),
+            cancellationToken);
+
+    public async Task<DrawingDto> GenerateInstrumentScheduleAsync(
+        long projectId,
+        string? generatedBy = null,
+        CancellationToken cancellationToken = default)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException($"Project {projectId} was not found.");
+
+        var diagram = await _pids.GetLatestAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException("The project has no P&ID yet. Generate the P&ID before the instrument schedule.");
+
+        var bytes = InstrumentScheduleBuilder.Build(diagram, project);
+
+        return await SaveWorkbookAsync(
+            projectId, project, DrawingType.InstrumentSchedule, "INS", "INSTRUMENT SCHEDULE",
+            $"{diagram.DrawingNo}-INS", bytes, generatedBy, cancellationToken);
+    }
+
+    private async Task<DrawingDto> GenerateWorkbookAsync(
+        long projectId,
+        DrawingType type,
+        string code,
+        string title,
+        string? generatedBy,
+        Func<ProposalDto, ProjectDto, byte[]> build,
+        CancellationToken cancellationToken)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException($"Project {projectId} was not found.");
+
+        var calculations = await _proposals.GetByProjectAsync(projectId, cancellationToken);
+        var latest = calculations
+            .OrderByDescending(x => x.VersionNo)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefault()
+            ?? throw new InvalidOperationException($"The project has no calculation yet. Calculate it before generating the {title.ToLowerInvariant()}.");
+
+        var proposal = await _proposals.GetByIdAsync(latest.Id, cancellationToken)
+            ?? throw new InvalidOperationException("The project calculation was not found.");
+
+        if (proposal.Equipment.Count == 0)
+        {
+            throw new InvalidOperationException($"The project has no calculated equipment. Calculate it before generating the {title.ToLowerInvariant()}.");
+        }
+
+        var bytes = build(proposal, project);
+
+        return await SaveWorkbookAsync(
+            projectId, project, type, code, title,
+            $"{proposal.ProposalNo}-{code}-01", bytes, generatedBy, cancellationToken);
+    }
+
+    private async Task<DrawingDto> SaveWorkbookAsync(
+        long projectId,
+        ProjectDto project,
+        DrawingType type,
+        string code,
+        string title,
+        string drawingNo,
+        byte[] bytes,
+        string? generatedBy,
+        CancellationToken cancellationToken)
+    {
+        var revision = await _drawings.GetNextRevisionNoAsync(projectId, type, cancellationToken);
+
+        var fileName = $"{SafeName(project.ProjectCode)}-{code}-R{revision}.xlsx";
+        string filePath;
+        using (var stream = new MemoryStream(bytes))
+        {
+            filePath = await _storage.SaveAsync(ProjectFolderId(projectId), fileName, stream, cancellationToken);
+        }
+
+        var record = new DrawingRecord
+        {
+            ProjectId = projectId,
+            DrawingType = type,
+            DrawingNo = drawingNo,
+            Title = title,
+            RevisionNo = revision,
+            Status = 1,
+            FileName = fileName,
+            FilePath = filePath,
+            GeneratedBy = generatedBy
+        };
+
+        await _drawings.AddAsync(record, cancellationToken);
+        await _drawings.SaveChangesAsync(cancellationToken);
+        await _drawings.SupersedePreviousAsync(projectId, type, record.Id, cancellationToken);
+
+        return ToDto(record);
+    }
     public async Task<DrawingFileDto?> GetFileAsync(
         long drawingId,
         CancellationToken cancellationToken = default)

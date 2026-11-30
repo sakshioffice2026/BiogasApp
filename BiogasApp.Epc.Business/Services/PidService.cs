@@ -5,6 +5,7 @@ using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Database.Entities;
 using BiogasApp.Epc.Database.Enums;
 using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Model.ViewModel;
 using BiogasApp.Epc.Repositories.Contracts;
 using BiogasApp.Model.DTOs;
 using IArtifactStorage = BiogasApp.Repositories.Contracts.IArtifactStorage;
@@ -239,6 +240,262 @@ public class PidService : IPidService
 
         return (diagram, project, dto);
     }
+
+    public async Task<IReadOnlyList<EpcPidRevisionItem>> GetRevisionsAsync(
+        long pidDiagramId,
+        CancellationToken cancellationToken = default)
+    {
+        var revisions = await _pids.GetRevisionsAsync(pidDiagramId, cancellationToken);
+
+        return revisions
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new EpcPidRevisionItem
+            {
+                Id = x.Id,
+                RevisionNo = x.RevisionNo,
+                StatusName = StatusNameOf(x.Status),
+                Remarks = x.Remarks,
+                ChangedBy = x.ChangedBy,
+                ChangedAt = x.CreatedAt
+            })
+            .ToList();
+    }
+
+    public async Task<PidDiagramDto?> SaveAsync(
+        PidDiagramDto dto,
+        string? changedBy = null,
+        CancellationToken cancellationToken = default)
+    {
+        var diagramId = EpcIdCodec.Decode(dto.Id);
+        if (diagramId == 0) return null;
+
+        var diagram = await _pids.GetForUpdateAsync(diagramId, cancellationToken);
+        if (diagram is null) return null;
+
+        if (diagram.Status == StatusApproved || diagram.Status == StatusSuperseded)
+        {
+            throw new InvalidOperationException("This P&ID is read-only. Create a new revision to edit it.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Title)) diagram.Title = dto.Title.Trim();
+        diagram.UpdatedAt = DateTime.UtcNow;
+
+        var existingNodes = diagram.Nodes.ToDictionary(x => x.Id);
+        var nodes = new Dictionary<Guid, PidNode>();
+        foreach (var nd in dto.Nodes)
+        {
+            var key = nd.Id == Guid.Empty ? Guid.NewGuid() : nd.Id;
+            if (nodes.ContainsKey(key)) continue;
+
+            PidNode? node = null;
+            var rowId = EpcPidIdMap.Decode(nd.Id, EpcPidIdMap.NodeKind);
+            if (rowId > 0) existingNodes.TryGetValue(rowId, out node);
+
+            if (node is null)
+            {
+                node = new PidNode { PidDiagramId = diagram.Id };
+                diagram.Nodes.Add(node);
+            }
+
+            node.TagNo = nd.Tag;
+            node.Name = nd.Name;
+            node.SymbolType = (int)nd.SymbolType;
+            node.StageNo = nd.StageNo;
+            node.InstanceNo = nd.InstanceNo;
+            node.X = nd.X;
+            node.Y = nd.Y;
+            node.RotationDeg = nd.RotationDeg;
+            node.IsLocked = nd.IsLocked;
+            nodes[key] = node;
+        }
+
+        var existingLines = diagram.Lines.ToDictionary(x => x.Id);
+        var lines = new Dictionary<Guid, PidLine>();
+        foreach (var ld in dto.Lines)
+        {
+            if (!nodes.TryGetValue(ld.FromNodeId, out var fromNode)) continue;
+            if (!nodes.TryGetValue(ld.ToNodeId, out var toNode)) continue;
+
+            var key = ld.Id == Guid.Empty ? Guid.NewGuid() : ld.Id;
+            if (lines.ContainsKey(key)) continue;
+
+            PidLine? line = null;
+            var rowId = EpcPidIdMap.Decode(ld.Id, EpcPidIdMap.LineKind);
+            if (rowId > 0) existingLines.TryGetValue(rowId, out line);
+
+            if (line is null)
+            {
+                line = new PidLine { PidDiagramId = diagram.Id };
+                diagram.Lines.Add(line);
+            }
+
+            line.LineNo = ld.LineNo;
+            line.FromNode = fromNode;
+            line.ToNode = toNode;
+            line.Medium = (int)ld.Medium;
+            line.NominalSizeMm = ld.NominalSizeMm;
+            line.Material = ld.Material;
+            line.IsInsulated = ld.IsInsulated;
+            line.PointsJson = JsonSerializer.Serialize(ld.Points ?? new List<PidPointDto>(), JsonOptions);
+            line.Notes = ld.Notes;
+            lines[key] = line;
+        }
+
+        var existingValves = diagram.Valves.ToDictionary(x => x.Id);
+        var valves = new HashSet<PidValve>();
+        foreach (var vd in dto.Valves)
+        {
+            if (!lines.TryGetValue(vd.PidLineId, out var line)) continue;
+
+            PidValve? valve = null;
+            var rowId = EpcPidIdMap.Decode(vd.Id, EpcPidIdMap.ValveKind);
+            if (rowId > 0) existingValves.TryGetValue(rowId, out valve);
+
+            if (valve is null)
+            {
+                valve = new PidValve { PidDiagramId = diagram.Id };
+                diagram.Valves.Add(valve);
+            }
+
+            valve.PidLine = line;
+            valve.TagNo = vd.Tag;
+            valve.ValveType = (int)vd.ValveType;
+            valve.NominalSizeMm = vd.NominalSizeMm;
+            valve.PositionOnLine = vd.PositionOnLine;
+            valve.X = vd.X;
+            valve.Y = vd.Y;
+            valve.RotationDeg = vd.RotationDeg;
+            valve.IsNormallyOpen = vd.IsNormallyOpen;
+            valve.Notes = vd.Notes;
+            valves.Add(valve);
+        }
+
+        var existingInstruments = diagram.Instruments.ToDictionary(x => x.Id);
+        var instruments = new HashSet<PidInstrument>();
+        foreach (var idto in dto.Instruments)
+        {
+            PidInstrument? instrument = null;
+            var rowId = EpcPidIdMap.Decode(idto.Id, EpcPidIdMap.InstrumentKind);
+            if (rowId > 0) existingInstruments.TryGetValue(rowId, out instrument);
+
+            if (instrument is null)
+            {
+                instrument = new PidInstrument { PidDiagramId = diagram.Id };
+                diagram.Instruments.Add(instrument);
+            }
+
+            PidLine? line = null;
+            if (idto.PidLineId.HasValue) lines.TryGetValue(idto.PidLineId.Value, out line);
+
+            PidNode? node = null;
+            if (idto.PidEquipmentNodeId.HasValue) nodes.TryGetValue(idto.PidEquipmentNodeId.Value, out node);
+
+            instrument.PidLine = line;
+            instrument.PidNode = node;
+            instrument.TagNo = idto.Tag;
+            instrument.InstrumentType = (int)idto.InstrumentType;
+            instrument.Service = idto.Service;
+            instrument.RangeMin = idto.RangeMin;
+            instrument.RangeMax = idto.RangeMax;
+            instrument.Unit = idto.Unit;
+            instrument.X = idto.X;
+            instrument.Y = idto.Y;
+            instrument.Notes = idto.Notes;
+            instruments.Add(instrument);
+        }
+
+        var keptNodes = nodes.Values.ToHashSet();
+        var keptLines = lines.Values.ToHashSet();
+
+        foreach (var stale in diagram.Instruments.Where(x => !instruments.Contains(x)).ToList()) diagram.Instruments.Remove(stale);
+        foreach (var stale in diagram.Valves.Where(x => !valves.Contains(x)).ToList()) diagram.Valves.Remove(stale);
+        foreach (var stale in diagram.Lines.Where(x => !keptLines.Contains(x)).ToList()) diagram.Lines.Remove(stale);
+        foreach (var stale in diagram.Nodes.Where(x => !keptNodes.Contains(x)).ToList()) diagram.Nodes.Remove(stale);
+
+        await _pids.SaveChangesAsync(cancellationToken);
+
+        return await GetAsync(diagram.Id, cancellationToken);
+    }
+
+    public async Task<bool> ChangeStatusAsync(
+        long pidDiagramId,
+        byte status,
+        string? changedBy = null,
+        string? remarks = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (status < StatusDraft || status > StatusSuperseded)
+        {
+            throw new InvalidOperationException("Unknown P&ID status.");
+        }
+
+        var diagram = await _pids.GetForUpdateAsync(pidDiagramId, cancellationToken);
+        if (diagram is null) return false;
+
+        var (_, map) = EpcPidMapper.ToBiogas(diagram);
+        var snapshot = EpcPidMapper.ToDto(diagram, map);
+        snapshot.Status = (BiogasApp.Database.Enums.PidApprovalStatus)status;
+
+        diagram.Status = status;
+        diagram.UpdatedAt = DateTime.UtcNow;
+        diagram.ApprovedBy = status == StatusApproved ? changedBy : null;
+        diagram.ApprovedAt = status == StatusApproved ? DateTime.UtcNow : null;
+
+        diagram.Revisions.Add(new PidRevision
+        {
+            PidDiagramId = diagram.Id,
+            RevisionNo = diagram.RevisionNo,
+            Status = status,
+            Remarks = remarks,
+            SnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
+            ChangedBy = changedBy
+        });
+
+        await _pids.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> CreateRevisionAsync(
+        long pidDiagramId,
+        string? changedBy = null,
+        string? remarks = null,
+        CancellationToken cancellationToken = default)
+    {
+        var diagram = await _pids.GetForUpdateAsync(pidDiagramId, cancellationToken);
+        if (diagram is null) return false;
+
+        diagram.RevisionNo += 1;
+        diagram.Status = StatusDraft;
+        diagram.ApprovedBy = null;
+        diagram.ApprovedAt = null;
+        diagram.UpdatedAt = DateTime.UtcNow;
+
+        var (_, map) = EpcPidMapper.ToBiogas(diagram);
+        var snapshot = EpcPidMapper.ToDto(diagram, map);
+
+        diagram.Revisions.Add(new PidRevision
+        {
+            PidDiagramId = diagram.Id,
+            RevisionNo = diagram.RevisionNo,
+            Status = StatusDraft,
+            Remarks = remarks,
+            SnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
+            ChangedBy = changedBy
+        });
+
+        await _pids.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private static string StatusNameOf(byte status) => status switch
+    {
+        1 => "Draft",
+        2 => "In Review",
+        3 => "Approved",
+        4 => "Rejected",
+        5 => "Superseded",
+        _ => "Unknown"
+    };
 
     private sealed class UnitBuild
     {

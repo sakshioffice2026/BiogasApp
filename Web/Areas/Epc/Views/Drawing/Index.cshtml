@@ -4,12 +4,25 @@
     var projectId = (long)ViewBag.ProjectId;
     var error = TempData["Error"] as string;
     var success = TempData["Success"] as string;
+
+    var generators = new (string Action, string Label, string Note)[]
+    {
+        ("GeneratePfd", "Generate PFD", "DXF"),
+        ("GenerateEquipmentList", "Equipment List", "XLSX"),
+        ("GenerateInstrumentSchedule", "Instrument Schedule", "XLSX, needs P&ID"),
+        ("GenerateHydraulicProfile", "Hydraulic Profile", "XLSX"),
+        ("GenerateElectricalLoadList", "Electrical Load List", "XLSX")
+    };
 }
 
 <div class="page-head">
     <h1>Drawings</h1>
-    <div>
-        <a class="btn" asp-controller="Project" asp-action="Details" asp-route-id="@projectId">Back to Project</a>
+    <div class="actions">
+        <a class="btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@projectId">Site Assessment</a>
+        <a class="btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@projectId">Site Layout</a>
+        <a class="btn" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@projectId">P&amp;ID</a>
+        <a class="btn" asp-area="Epc" asp-controller="Drawing" asp-action="Register" asp-route-projectId="@projectId">Register</a>
+        <a class="btn" asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@projectId">Back to Project</a>
     </div>
 </div>
 
@@ -22,13 +35,20 @@
     <div class="card" style="border-left:4px solid #2e7d32;color:#2e7d32;">@success</div>
 }
 
+<h2>Generate</h2>
 <div class="card">
-    <form method="post" asp-action="GeneratePfd" asp-route-projectId="@projectId">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-primary">Generate PFD</button>
-    </form>
+    <div class="actions" style="display:flex;flex-wrap:wrap;gap:12px;">
+        @foreach (var g in generators)
+        {
+            <form method="post" asp-area="Epc" asp-controller="Drawing" asp-action="@g.Action" asp-route-projectId="@projectId">
+                <button type="submit" class="btn btn-primary">@g.Label</button>
+                <div class="muted" style="font-size:12px;margin-top:4px;">@g.Note</div>
+            </form>
+        }
+    </div>
 </div>
 
+<h2>Latest Files</h2>
 @if (Model.Count == 0)
 {
     <div class="card empty">No drawings generated yet.</div>

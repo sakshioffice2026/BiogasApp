@@ -1,7 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BiogasApp.Database.Enums;
 using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Model.DTOs;
+using BiogasApp.Epc.Model.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PidDiagramDto = BiogasApp.Model.DTOs.PidDiagramDto;
 
 namespace Web.Areas.Epc.Controllers;
 
@@ -82,6 +87,114 @@ public class PidController : Controller
         return RedirectToAction(nameof(Index), new { projectId, pidDiagramId });
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Editor(long pidDiagramId, CancellationToken cancellationToken)
+    {
+        var dto = await _pids.GetAsync(pidDiagramId, cancellationToken);
+        if (dto is null) return NotFound();
+
+        var projectId = EpcIdCodec.Decode(dto.ProjectId);
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+        if (project is null) return NotFound();
+
+        var revisions = await _pids.GetRevisionsAsync(pidDiagramId, cancellationToken);
+
+        var model = new EpcPidEditorViewModel
+        {
+            ProjectId = projectId,
+            ProjectName = project.Name,
+            PidDiagramId = pidDiagramId,
+            DiagramKey = dto.Id,
+            DrawingNo = dto.DrawingNo,
+            Title = dto.Title,
+            RevisionNo = dto.RevisionNo,
+            StatusName = dto.Status.ToString(),
+            IsReadOnly = dto.Status == PidApprovalStatus.Approved || dto.Status == PidApprovalStatus.Superseded,
+            Revisions = revisions.ToList()
+        };
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Data(Guid id, CancellationToken cancellationToken)
+    {
+        var diagramId = EpcIdCodec.Decode(id);
+        if (diagramId == 0) return NotFound();
+
+        var dto = await _pids.GetAsync(diagramId, cancellationToken);
+        if (dto is null) return NotFound();
+
+        return Json(dto, PidJson);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(CancellationToken cancellationToken)
+    {
+        var dto = await ReadBodyAsync<PidDiagramDto>(cancellationToken);
+        if (dto is null || dto.Id == Guid.Empty) return BadRequest("Invalid diagram.");
+
+        try
+        {
+            var saved = await _pids.SaveAsync(dto, User.Identity?.Name, cancellationToken);
+            return saved is null ? NotFound() : Json(saved, PidJson);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetStatus(CancellationToken cancellationToken)
+    {
+        var request = await ReadBodyAsync<EpcPidStatusRequest>(cancellationToken);
+        if (request is null || request.Id == Guid.Empty) return BadRequest("Invalid request.");
+
+        var diagramId = EpcIdCodec.Decode(request.Id);
+        if (diagramId == 0) return NotFound();
+
+        try
+        {
+            var ok = await _pids.ChangeStatusAsync(
+                diagramId, (byte)request.Status, User.Identity?.Name, request.Remarks, cancellationToken);
+
+            return ok ? Json(new { ok = true, status = request.Status.ToString() }) : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> NewRevision(CancellationToken cancellationToken)
+    {
+        var request = await ReadBodyAsync<EpcPidRevisionRequest>(cancellationToken);
+        if (request is null || request.Id == Guid.Empty) return BadRequest("Invalid request.");
+
+        var diagramId = EpcIdCodec.Decode(request.Id);
+        if (diagramId == 0) return NotFound();
+
+        var ok = await _pids.CreateRevisionAsync(diagramId, User.Identity?.Name, request.Remarks, cancellationToken);
+
+        return ok ? Json(new { ok = true }) : NotFound();
+    }
+
+    private async Task<T?> ReadBodyAsync<T>(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await JsonSerializer.DeserializeAsync<T>(Request.Body, PidJson, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ExportDxf(long projectId, long pidDiagramId, CancellationToken cancellationToken)
@@ -122,5 +235,21 @@ public class PidController : Controller
     {
         var versions = await _pids.GetVersionsAsync(projectId, cancellationToken);
         return versions.Any(x => x.Id == pidDiagramId);
+    }
+
+    public class EpcPidStatusRequest
+    {
+        public Guid Id { get; set; }
+
+        public PidApprovalStatus Status { get; set; }
+
+        public string? Remarks { get; set; }
+    }
+
+    public class EpcPidRevisionRequest
+    {
+        public Guid Id { get; set; }
+
+        public string? Remarks { get; set; }
     }
 }

@@ -10,7 +10,12 @@
         Flare: [40, 80],
         GasHolder: [110, 110],
         Vessel: [100, 70],
-        Instrument: [30, 30]
+        Instrument: [30, 30],
+        Clarifier: [110, 80],
+        Filter: [80, 90],
+        Membrane: [100, 60],
+        Evaporator: [90, 110],
+        DosingSkid: [90, 70]
     };
 
     var MEDIUM_COLORS = {
@@ -22,12 +27,16 @@
         Steam: '#78909c',
         Air: '#00acc1',
         Condensate: '#5c6bc0',
-        Other: '#757575'
+        Other: '#757575',
+        Sludge: '#4e342e',
+        Chemical: '#8e24aa',
+        TreatedWater: '#00897b',
+        Brine: '#e65100'
     };
 
-    var SYMBOL_TYPES = ['Tank', 'Pump', 'Blower', 'Flare', 'Digester', 'GasHolder', 'Vessel'];
+    var SYMBOL_TYPES = ['Tank', 'Pump', 'Blower', 'Flare', 'Digester', 'GasHolder', 'Vessel', 'Clarifier', 'Filter', 'Membrane', 'Evaporator', 'DosingSkid'];
     var VALVE_TYPES = ['Gate', 'Ball', 'Butterfly', 'Check', 'Globe', 'Relief', 'Control', 'Solenoid'];
-    var INSTRUMENT_TYPES = ['PT', 'TT', 'FT', 'LT'];
+    var INSTRUMENT_TYPES = ['PT', 'TT', 'FT', 'LT', 'AT', 'LS'];
 
     var STROKE = 'stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"';
 
@@ -106,7 +115,37 @@
             case 'Vessel':
                 return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="' + r2(h / 3) + '"/>' +
                     '<line x1="' + (-hw * 0.4) + '" y1="' + (-hh) + '" x2="' + (-hw * 0.4) + '" y2="' + hh + '"/>';
+            
+            case 'Clarifier':
+                return '<path d="M ' + (-hw) + ' ' + (-hh) + ' L ' + hw + ' ' + (-hh) + ' L ' + hw + ' ' + (-hh * 0.1) +
+                    ' L ' + (hw * 0.12) + ' ' + hh + ' L ' + (-hw * 0.12) + ' ' + hh + ' L ' + (-hw) + ' ' + (-hh * 0.1) + ' Z"/>' +
+                    '<line x1="0" y1="' + (-hh - 8) + '" x2="0" y2="' + (hh * 0.55) + '"/>' +
+                    '<line x1="' + (-hw * 0.8) + '" y1="' + (-hh * 0.1) + '" x2="' + (hw * 0.8) + '" y2="' + (-hh * 0.1) + '"/>';
 
+            case 'Filter':
+                return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="8"/>' +
+                    '<line x1="' + (-hw) + '" y1="' + (hh * 0.15) + '" x2="' + hw + '" y2="' + (hh * 0.15) + '"/>' +
+                    '<line x1="' + (-hw * 0.7) + '" y1="' + (hh * 0.4) + '" x2="' + (hw * 0.7) + '" y2="' + (hh * 0.4) + '" stroke-dasharray="3 3"/>' +
+                    '<line x1="' + (-hw * 0.7) + '" y1="' + (hh * 0.65) + '" x2="' + (hw * 0.7) + '" y2="' + (hh * 0.65) + '" stroke-dasharray="3 3"/>' +
+                    '<path d="M ' + (-hw * 0.3) + ' ' + (-hh * 0.6) + ' L 0 ' + (-hh * 0.15) + ' L ' + (hw * 0.3) + ' ' + (-hh * 0.6) + '"/>';
+
+            case 'Membrane':
+                return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="' + r2(h / 2.5) + '"/>' +
+                    '<line x1="' + (-hw * 0.8) + '" y1="0" x2="' + (hw * 0.8) + '" y2="0" stroke-dasharray="6 3"/>' +
+                    '<path d="M ' + (-hw * 0.5) + ' ' + (-hh * 0.5) + ' L ' + (-hw * 0.5) + ' ' + (-hh * 0.1) + '"/>' +
+                    '<path d="M ' + (hw * 0.5) + ' ' + (hh * 0.1) + ' L ' + (hw * 0.5) + ' ' + (hh * 0.5) + '"/>';
+
+            case 'Evaporator':
+                return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="' + r2(hw * 0.6) + '"/>' +
+                    '<path d="M ' + (-hw * 0.5) + ' ' + (hh * 0.1) + ' L ' + (hw * 0.5) + ' ' + (hh * 0.25) + ' L ' + (-hw * 0.5) + ' ' + (hh * 0.4) +
+                    ' L ' + (hw * 0.5) + ' ' + (hh * 0.55) + ' L ' + (-hw * 0.5) + ' ' + (hh * 0.7) + '"/>' +
+                    '<line x1="' + (-hw * 0.6) + '" y1="' + (-hh * 0.35) + '" x2="' + (hw * 0.6) + '" y2="' + (-hh * 0.35) + '" stroke-dasharray="4 3"/>';
+
+            case 'DosingSkid':
+                return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" stroke-dasharray="6 3"/>' +
+                    '<rect x="' + (-hw * 0.8) + '" y="' + (-hh * 0.7) + '" width="' + r2(hw * 0.7) + '" height="' + r2(h * 0.8) + '" rx="4"/>' +
+                    '<circle cx="' + r2(hw * 0.45) + '" cy="' + r2(hh * 0.15) + '" r="' + r2(Math.min(hw, hh) * 0.38) + '"/>' +
+                    '<path d="M ' + r2(hw * 0.32) + ' ' + r2(-hh * 0.1) + ' L ' + r2(hw * 0.62) + ' ' + r2(hh * 0.15) + ' L ' + r2(hw * 0.32) + ' ' + r2(hh * 0.4) + ' Z"/>';
             default:
                 return '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '"/>';
         }
@@ -233,7 +272,7 @@
             items.push({ kind: 'valve', type: t, label: t + ' valve' });
         });
         INSTRUMENT_TYPES.forEach(function (t) {
-            var names = { PT: 'Pressure transmitter', TT: 'Temperature transmitter', FT: 'Flow transmitter', LT: 'Level transmitter' };
+            var names = { PT: 'Pressure transmitter', TT: 'Temperature transmitter', FT: 'Flow transmitter', LT: 'Level transmitter', AT: 'Analyser transmitter', LS: 'Level switch' };
             items.push({ kind: 'instrument', type: t, label: names[t] });
         });
 

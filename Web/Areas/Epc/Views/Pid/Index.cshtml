@@ -223,6 +223,7 @@ else
         </div>
 
         <div style="margin-top:12px;">
+            <a class="btn btn-primary" asp-action="Editor" asp-route-pidDiagramId="@Model.Id">Open Editor</a>
             <form method="post" asp-action="ExportDxf" asp-route-projectId="@projectId" asp-route-pidDiagramId="@Model.Id" style="display:inline;">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn">Export DXF</button>

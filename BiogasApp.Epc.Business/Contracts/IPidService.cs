@@ -1,6 +1,6 @@
 using BiogasApp.Epc.Model.DTOs;
 using BiogasApp.Model.DTOs;
-
+using BiogasApp.Epc.Model.ViewModel;
 namespace BiogasApp.Epc.Business.Contracts;
 
 public interface IPidService
@@ -36,5 +36,28 @@ public interface IPidService
     Task<DrawingFileDto> ExportPdfAsync(
         long pidDiagramId,
         string? generatedBy = null,
+        CancellationToken cancellationToken = default);
+
+
+    Task<IReadOnlyList<EpcPidRevisionItem>> GetRevisionsAsync(
+        long pidDiagramId,
+        CancellationToken cancellationToken = default);
+
+    Task<PidDiagramDto?> SaveAsync(
+        PidDiagramDto dto,
+        string? changedBy = null,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ChangeStatusAsync(
+        long pidDiagramId,
+        byte status,
+        string? changedBy = null,
+        string? remarks = null,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> CreateRevisionAsync(
+        long pidDiagramId,
+        string? changedBy = null,
+        string? remarks = null,
         CancellationToken cancellationToken = default);
 }
