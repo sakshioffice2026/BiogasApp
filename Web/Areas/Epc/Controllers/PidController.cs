@@ -24,6 +24,12 @@ public class PidController : Controller
         Converters = { new JsonStringEnumConverter() }
     };
 
+
+    public PidController(IPidService pids, IProjectService projects)
+    {
+        _pids = pids;
+        _projects = projects;
+    }
     [HttpGet]
     public async Task<IActionResult> Index(long projectId, long? pidDiagramId, CancellationToken cancellationToken)
     {
