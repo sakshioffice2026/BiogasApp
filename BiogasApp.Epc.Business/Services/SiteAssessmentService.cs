@@ -103,6 +103,7 @@ public class SiteAssessmentService : ISiteAssessmentService
         entity.WindFromDeg = dto.WindFromDeg;
         entity.SlopeDirectionDeg = dto.SlopeDirectionDeg;
         entity.PowerSideDeg = dto.PowerSideDeg;
+        entity.GasOfftakeSideDeg = dto.GasOfftakeSideDeg;
         entity.Notes = dto.Notes;
         entity.UpdatedAt = isNew ? null : DateTime.UtcNow;
 
@@ -195,6 +196,7 @@ public class SiteAssessmentService : ISiteAssessmentService
         WindFromDeg = entity.WindFromDeg,
         SlopeDirectionDeg = entity.SlopeDirectionDeg,
         PowerSideDeg = entity.PowerSideDeg,
+        GasOfftakeSideDeg = entity.GasOfftakeSideDeg,
         Notes = entity.Notes,
         CreatedBy = entity.CreatedBy,
         Receptors = entity.Receptors.Select(r => new SiteReceptorDto

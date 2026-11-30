@@ -9,6 +9,13 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <style>
+        /* Equipment comes from the project calculation, so include and height are read-only here */
+        #equipmentList .eq-enable,
+        #equipmentList .input-group {
+            display: none !important;
+        }
+    </style>
 }
 
 <div class="layout-editor"

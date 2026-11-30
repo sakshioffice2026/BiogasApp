@@ -155,6 +155,7 @@ public static class EpcLayoutEditorMapper
             SlopeDirectionDeg = (double?)site.SlopeDirectionDeg,
             PowerSideDeg = (double?)site.PowerSideDeg,
             Notes = site.Notes,
+            GasOfftakeSideDeg = (double?)site.GasOfftakeSideDeg,
             NoBuildZones = site.NoBuildZones.Select(z => new NoBuildZoneDto
             {
                 Id = EpcIdCodec.EncodeOrNull(z.Id),
@@ -191,6 +192,7 @@ public static class EpcLayoutEditorMapper
             WindFromDeg = (decimal?)dto.WindFromDeg,
             SlopeDirectionDeg = (decimal?)dto.SlopeDirectionDeg,
             PowerSideDeg = (decimal?)dto.PowerSideDeg,
+            GasOfftakeSideDeg = (decimal?)dto.GasOfftakeSideDeg,
             Notes = dto.Notes,
             Receptors = dto.Receptors.Select(r => new SiteReceptorDto
             {

@@ -40,6 +40,10 @@ public class SiteAssessmentDto
     [Range(0, 360)]
     public decimal? PowerSideDeg { get; set; }
 
+
+    [Range(0, 360)]
+    public decimal? GasOfftakeSideDeg { get; set; }
+
     [StringLength(1000)]
     public string? Notes { get; set; }
 

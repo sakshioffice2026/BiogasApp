@@ -256,6 +256,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.WindFromDeg).HasPrecision(6, 2);
             e.Property(x => x.SlopeDirectionDeg).HasPrecision(6, 2);
             e.Property(x => x.PowerSideDeg).HasPrecision(6, 2);
+            e.Property(x => x.GasOfftakeSideDeg).HasPrecision(6, 2);
             e.Property(x => x.Notes).HasMaxLength(1000);
             e.Property(x => x.CreatedBy).HasMaxLength(150);
             e.HasOne(x => x.Project)

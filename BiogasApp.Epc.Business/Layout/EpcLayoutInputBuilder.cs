@@ -42,7 +42,8 @@ public static class EpcLayoutInputBuilder
             NorthAngleDeg = (double)site.NorthAngleDeg,
             WindFromDeg = (double?)site.WindFromDeg,
             SlopeDirectionDeg = (double?)site.SlopeDirectionDeg,
-            PowerSideDeg = (double?)site.PowerSideDeg
+            PowerSideDeg = (double?)site.PowerSideDeg,
+            GasOfftakeSideDeg = (double?)site.GasOfftakeSideDeg
         };
 
         foreach (var item in proposal.Equipment.OrderBy(e => e.SequenceNo).ThenBy(e => e.TagNo))

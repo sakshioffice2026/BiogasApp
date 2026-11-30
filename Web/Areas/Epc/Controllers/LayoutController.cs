@@ -244,4 +244,15 @@ public class LayoutController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult DeleteEquipment(Guid id)
         => BadRequest(new { success = false, message = "Equipment comes from the project calculation and cannot be edited here." });
+
+
+    public class EpcGenerateLayoutRequest
+    {
+        public Guid ProjectId { get; set; }
+
+        public List<LayoutItemDto> LockedItems { get; set; } = new();
+    }
 }
+
+
+

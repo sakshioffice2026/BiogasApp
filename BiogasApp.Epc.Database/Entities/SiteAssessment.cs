@@ -26,6 +26,9 @@ public class SiteAssessment : BaseEntity
 
     public decimal? PowerSideDeg { get; set; }
 
+
+    public decimal? GasOfftakeSideDeg { get; set; }
+
     public string? Notes { get; set; }
 
     public string? CreatedBy { get; set; }

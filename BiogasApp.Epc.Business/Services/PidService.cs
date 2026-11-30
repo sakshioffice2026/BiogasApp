@@ -464,7 +464,8 @@ public class PidService : IPidService
         var diagram = await _pids.GetForUpdateAsync(pidDiagramId, cancellationToken);
         if (diagram is null) return false;
 
-        diagram.RevisionNo += 1;
+        var siblings = await _pids.GetByProjectAsync(diagram.ProjectId, cancellationToken);
+        diagram.RevisionNo = siblings.Select(x => x.RevisionNo).DefaultIfEmpty(diagram.RevisionNo).Max() + 1;
         diagram.Status = StatusDraft;
         diagram.ApprovedBy = null;
         diagram.ApprovedAt = null;

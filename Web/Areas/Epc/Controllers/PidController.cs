@@ -1,12 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BiogasApp.Database.Enums;
+using BiogasApp.Epc.Business;
 using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Model.DTOs;
 using BiogasApp.Epc.Model.ViewModel;
+using BiogasApp.Model.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PidDiagramDto = BiogasApp.Model.DTOs.PidDiagramDto;
+
 
 namespace Web.Areas.Epc.Controllers;
 
@@ -14,14 +16,13 @@ namespace Web.Areas.Epc.Controllers;
 [Authorize]
 public class PidController : Controller
 {
+
     private readonly IPidService _pids;
     private readonly IProjectService _projects;
-
-    public PidController(IPidService pids, IProjectService projects)
+    private static readonly JsonSerializerOptions PidJson = new(JsonSerializerDefaults.Web)
     {
-        _pids = pids;
-        _projects = projects;
-    }
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     [HttpGet]
     public async Task<IActionResult> Index(long projectId, long? pidDiagramId, CancellationToken cancellationToken)
