@@ -25,6 +25,11 @@ public class PidTagService
         PidSymbolType.GasHolder => "GH",
         PidSymbolType.Vessel => "VS",
         PidSymbolType.Instrument => "I",
+        PidSymbolType.Clarifier => "CL",
+        PidSymbolType.Filter => "F",
+        PidSymbolType.Membrane => "MB",
+        PidSymbolType.Evaporator => "EV",
+        PidSymbolType.DosingSkid => "DS",
         _ => "X"
     };
 
@@ -38,6 +43,11 @@ public class PidTagService
         PidMedium.Steam => "ST",
         PidMedium.Air => "AIR",
         PidMedium.Condensate => "CD",
+        PidMedium.Other => "OT",
+        PidMedium.Sludge => "SD",
+        PidMedium.Chemical => "CH",
+        PidMedium.TreatedWater => "TW",
+        PidMedium.Brine => "BR",
         _ => "OT"
     };
 

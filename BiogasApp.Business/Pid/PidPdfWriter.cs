@@ -62,11 +62,22 @@ public static class PidPdfWriter
         PidMedium.Steam => new Medium(0.525, 0.557, 0.588, new[] { 1.5, 2.5 }),
         PidMedium.Air => new Medium(0.082, 0.667, 0.749, new[] { 5.0, 3.0 }),
         PidMedium.Condensate => new Medium(0.259, 0.388, 0.922, new[] { 6.0, 2.0, 1.5, 2.0 }),
+        PidMedium.Other => new Medium(0.286, 0.314, 0.341),
+        PidMedium.Sludge => new Medium(0.396, 0.263, 0.129, new[] { 6.0, 3.0 }),
+        PidMedium.Chemical => new Medium(0.612, 0.153, 0.690, new[] { 6.0, 2.0, 1.5, 2.0 }),
+        PidMedium.TreatedWater => new Medium(0.0, 0.588, 0.533, new[] { 5.0, 3.0 }),
+        PidMedium.Brine => new Medium(0.0, 0.412, 0.580, new[] { 1.5, 2.5 }),
         _ => new Medium(0.286, 0.314, 0.341)
     };
 
-    private static string MediumLabel(PidMedium m) => m == PidMedium.Cbg ? "CBG" : m.ToString().ToUpperInvariant();
+    private static string MediumLabel(PidMedium m) => m switch
+    {
+        PidMedium.Cbg => "CBG",
+        PidMedium.TreatedWater => "TREATED WATER",
+        _ => m.ToString().ToUpperInvariant()
+    };
 
+   
     /* ---------- canvas ---------- */
 
     private static string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
@@ -412,6 +423,44 @@ public static class PidPdfWriter
                 var ic = p.Pt(0, 0);
                 c.Circle(ic.X, ic.Y, 15 * p.K, true);
                 Ln(p.Pt(-15, 0), p.Pt(15, 0));
+                break;
+
+            case PidSymbolType.Clarifier:
+                var cc = p.Pt(0, 0);
+                c.Circle(cc.X, cc.Y, 45 * p.K, false);
+                Ln(p.Pt(-45, 0), p.Pt(45, 0));
+                Ln(p.Pt(0, -45), p.Pt(0, 45));
+                c.Circle(cc.X, cc.Y, 6 * p.K, false);
+                break;
+
+            case PidSymbolType.Filter:
+                c.Poly(L((-30, -40), (30, -40), (30, 40), (-30, 40)), true, false);
+                for (var y = -20; y <= 20; y += 10)
+                    Ln(p.Pt(-20, y), p.Pt(20, y));
+                break;
+
+            case PidSymbolType.Membrane:
+                c.Poly(L((-40, -30), (40, -30), (40, 30), (-40, 30)), true, false);
+                for (var x = -25; x <= 25; x += 10)
+                    Ln(p.Pt(x, -22), p.Pt(x, 22));
+                break;
+
+            case PidSymbolType.Evaporator:
+                c.Poly(L((-30, -35), (-30, 35), (30, 35), (30, -35)), true, false);
+                c.Poly(Arc(p, 0, -35, 30, 12, 0, Math.PI, 20), false, false);
+                Ln(p.Pt(-18, -15), p.Pt(18, -15));
+                Ln(p.Pt(-18, -5), p.Pt(18, -5));
+                Ln(p.Pt(-18, 5), p.Pt(18, 5));
+                Ln(p.Pt(-18, 15), p.Pt(18, 15));
+                break;
+
+            case PidSymbolType.DosingSkid:
+                c.Poly(L((-45, -35), (45, -35), (45, 35), (-45, 35)), true, false);
+                var dc = p.Pt(-20, 5);
+                c.Circle(dc.X, dc.Y, 14 * p.K, false);
+                var pumpCenter = p.Pt(22, -10);
+                c.Circle(pumpCenter.X, pumpCenter.Y, 10 * p.K, false);
+                Ln(p.Pt(-6, 5), p.Pt(12, -10));
                 break;
 
             default:

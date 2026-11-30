@@ -10,6 +10,9 @@
     <h1>@Model.Name</h1>
     <div class="actions">
         <a class="btn btn-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
+        <a class="btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
+        <a class="btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
+        <a class="btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
         <a class="btn" asp-action="Index">Back</a>
     </div>
 </div>

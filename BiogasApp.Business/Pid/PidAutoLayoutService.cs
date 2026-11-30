@@ -12,9 +12,8 @@ public class PidAutoLayoutService
     public const decimal ColumnGap = 320m;
     public const decimal RowGap = 190m;
     private const decimal Tol = 1m;
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
+    private static readonly JsonSerializerOptions JsonOptions =
+    new(JsonSerializerDefaults.Web);
     public static (decimal W, decimal H) SymbolSize(PidSymbolType type) => type switch
     {
         PidSymbolType.Tank => (80m, 100m),
@@ -26,6 +25,11 @@ public class PidAutoLayoutService
         PidSymbolType.GasHolder => (110m, 110m),
         PidSymbolType.Vessel => (100m, 70m),
         PidSymbolType.Instrument => (30m, 30m),
+        PidSymbolType.Clarifier => (100m, 100m),
+        PidSymbolType.Filter => (80m, 100m),
+        PidSymbolType.Membrane => (100m, 80m),
+        PidSymbolType.Evaporator => (80m, 100m),
+        PidSymbolType.DosingSkid => (110m, 90m),
         _ => (80m, 80m)
     };
 

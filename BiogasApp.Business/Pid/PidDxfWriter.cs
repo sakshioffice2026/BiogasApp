@@ -151,6 +151,11 @@ public static class PidDxfWriter
         PidMedium.Steam => new AciColor(134, 142, 150),
         PidMedium.Air => new AciColor(21, 170, 191),
         PidMedium.Condensate => new AciColor(66, 99, 235),
+        PidMedium.Other => new AciColor(73, 80, 87),
+        PidMedium.Sludge => new AciColor(101, 67, 33),
+        PidMedium.Chemical => new AciColor(156, 39, 176),
+        PidMedium.TreatedWater => new AciColor(0, 150, 136),
+        PidMedium.Brine => new AciColor(0, 105, 148),
         _ => new AciColor(73, 80, 87)
     };
 
@@ -160,6 +165,10 @@ public static class PidDxfWriter
         PidMedium.Steam => Linetype.Dot,
         PidMedium.Air => Linetype.Dashed,
         PidMedium.Condensate => Linetype.DashDot,
+        PidMedium.Sludge => Linetype.Dashed,
+        PidMedium.Chemical => Linetype.DashDot,
+        PidMedium.TreatedWater => Linetype.Dashed,
+        PidMedium.Brine => Linetype.Dot,
         _ => Linetype.Continuous
     };
 
@@ -309,6 +318,67 @@ public static class PidDxfWriter
             case PidSymbolType.Instrument:
                 Circ(doc, LayerInstr, p.Pt(0, 0), 15);
                 Ln(doc, LayerInstr, p.Pt(-15, 0), p.Pt(15, 0));
+                break;
+
+            case PidSymbolType.Clarifier:
+                // Circular clarifier basin with central bridge.
+                Circ(doc, LayerBox, p.Pt(0, 0), 45);
+                Ln(doc, LayerBox, p.Pt(-45, 0), p.Pt(45, 0));
+                Ln(doc, LayerBox, p.Pt(0, -45), p.Pt(0, 45));
+                Circ(doc, LayerBox, p.Pt(0, 0), 6);
+                break;
+
+            case PidSymbolType.Filter:
+                // Filter housing with internal filter element.
+                Poly(doc, LayerBox, new List<Vector2>
+                {
+                    p.Pt(-30, -40), p.Pt(30, -40),
+                    p.Pt(30, 40), p.Pt(-30, 40)
+                }, false);
+                Ln(doc, LayerBox, p.Pt(-20, -20), p.Pt(20, -20));
+                Ln(doc, LayerBox, p.Pt(-20, -10), p.Pt(20, -10));
+                Ln(doc, LayerBox, p.Pt(-20, 0), p.Pt(20, 0));
+                Ln(doc, LayerBox, p.Pt(-20, 10), p.Pt(20, 10));
+                Ln(doc, LayerBox, p.Pt(-20, 20), p.Pt(20, 20));
+                break;
+
+            case PidSymbolType.Membrane:
+                // Membrane module with parallel membrane elements.
+                Poly(doc, LayerBox, new List<Vector2>
+                {
+                    p.Pt(-40, -30), p.Pt(40, -30),
+                    p.Pt(40, 30), p.Pt(-40, 30)
+                }, false);
+                for (var x = -25; x <= 25; x += 10)
+                    Ln(doc, LayerBox, p.Pt(x, -22), p.Pt(x, 22));
+                break;
+
+            case PidSymbolType.Evaporator:
+                // Evaporator vessel with heating coil.
+                Poly(doc, LayerBox, new List<Vector2>
+                {
+                    p.Pt(-30, -35), p.Pt(-30, 35),
+                    p.Pt(30, 35), p.Pt(30, -35)
+                }, false);
+                Poly(doc, LayerBox,
+                    Arc(p, 0, -35, 30, 12, 0, Math.PI, 20), false);
+                Ln(doc, LayerBox, p.Pt(-18, -15), p.Pt(18, -15));
+                Ln(doc, LayerBox, p.Pt(-18, -5), p.Pt(18, -5));
+                Ln(doc, LayerBox, p.Pt(-18, 5), p.Pt(18, 5));
+                Ln(doc, LayerBox, p.Pt(-18, 15), p.Pt(18, 15));
+                break;
+
+            case PidSymbolType.DosingSkid:
+                // Skid base, dosing tank and metering pump.
+                Poly(doc, LayerBox, new List<Vector2>
+                {
+                    p.Pt(-45, -35), p.Pt(45, -35),
+                    p.Pt(45, 35), p.Pt(-45, 35)
+                }, false);
+                Circ(doc, LayerBox, p.Pt(-20, 5), 14);
+                Circ(doc, LayerBox, p.Pt(22, -10), 10);
+                Ln(doc, LayerBox, p.Pt(-6, 5), p.Pt(12, -10));
+                Ln(doc, LayerBox, p.Pt(-45, -35), p.Pt(45, -35));
                 break;
 
             default:
