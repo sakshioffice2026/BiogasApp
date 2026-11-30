@@ -11,6 +11,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.11" />
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2" />
     <PackageReference Include="EFCore.NamingConventions" Version="8.0.3" />
+	  <ProjectReference Include="..\BiogasApp.Layout\BiogasApp.Layout.csproj" />
+	  <ProjectReference Include="..\BiogasApp.Business\BiogasApp.Business.csproj" />
   </ItemGroup>
 
 </Project>

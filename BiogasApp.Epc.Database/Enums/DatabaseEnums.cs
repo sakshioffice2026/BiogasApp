@@ -38,7 +38,13 @@ public enum DrawingType
 {
     GeneralArrangement = 1,
     PandId = 2,
-    CivilLayout = 3
+    CivilLayout = 3,
+    Pfd = 4,
+    SiteLayout = 5,
+    EquipmentList = 6,
+    InstrumentSchedule = 7,
+    HydraulicProfile = 8,
+    ElectricalLoadList = 9
 }
 
 public enum RuleCategory

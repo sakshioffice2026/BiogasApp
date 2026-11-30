@@ -11,6 +11,14 @@ public class DrawingRecord : BaseEntity
 
     public string? DrawingNo { get; set; }
 
+    public string? Title { get; set; }
+
+    public int RevisionNo { get; set; } = 1;
+
+    public byte Status { get; set; } = 1;
+
+    public string? GeneratedBy { get; set; }
+
     public string FileName { get; set; } = string.Empty;
 
     public string FilePath { get; set; } = string.Empty;

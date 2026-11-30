@@ -10,7 +10,11 @@ public enum PidMedium
     Steam = 6,
     Air = 7,
     Condensate = 8,
-    Other = 9
+    Other = 9,
+    Sludge = 10,
+    Chemical = 11,
+    TreatedWater = 12,
+    Brine = 13
 }
 
 public enum PidValveType
@@ -30,7 +34,9 @@ public enum PidInstrumentType
     PT = 1,
     TT = 2,
     FT = 3,
-    LT = 4
+    LT = 4,
+    AT = 5,
+    LS = 6
 }
 
 public enum PidSymbolType
@@ -43,7 +49,12 @@ public enum PidSymbolType
     Digester = 6,
     GasHolder = 7,
     Vessel = 8,
-    Instrument = 9
+    Instrument = 9,
+    Clarifier = 10,
+    Filter = 11,
+    Membrane = 12,
+    Evaporator = 13,
+    DosingSkid = 14
 }
 
 public enum PidApprovalStatus
