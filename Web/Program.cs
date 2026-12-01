@@ -7,6 +7,7 @@ using BiogasApp.Repositories.Repositories;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Web.Areas.Epc;
+using Web.Workspace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -98,6 +99,10 @@ builder.Services.AddScoped<DigestateBomService>();
 builder.Services.AddScoped<PreTreatmentService>();
 builder.Services.AddScoped<CbgDispatchService>();
 builder.Services.AddScoped<ICalculationEngine, CalculationEngine>();
+
+builder.Services.AddScoped<IProjectContextAdapter, BiogasProjectContextAdapter>();
+builder.Services.AddScoped<IProjectContextAdapter, EpcProjectContextAdapter>();
+builder.Services.AddScoped<IProjectContextProvider, ProjectContextProvider>();
 
 var app = builder.Build();
 

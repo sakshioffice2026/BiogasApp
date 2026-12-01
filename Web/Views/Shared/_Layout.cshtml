@@ -1,6 +1,8 @@
 ﻿@using System.Globalization
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Html
+@using Web.Workspace
+@inject IProjectContextProvider ProjectWorkspaces
 @{
     /* ======================================================================
        Unified application shell for BiogasApp.
@@ -72,15 +74,36 @@
     else if (isEpc && ctrl == "zld") { plantLabel = "ZLD"; }
     plantLabel ??= ViewData["PlantType"] as string;
 
-    var systemLabel = projectSystem == "Biogas" ? "Biogas" : (plantLabel ?? "EPC");
-    var projectCaption = string.Empty;
+    /* ---------- workspace lookup: one adapter per project system ---------- */
+    ProjectWorkspace workspace = null;
     if (hasProject)
     {
-        var givenName = ViewData["ProjectName"] as string;
-        projectCaption = !string.IsNullOrWhiteSpace(givenName)
-            ? givenName
-            : (projectSystem == "Biogas" ? "Project " + projectId.Substring(0, 8) : "Project #" + projectId);
+        workspace = await ProjectWorkspaces.GetAsync(
+            projectSystem == "Epc" ? ProjectSystem.Epc : ProjectSystem.Biogas,
+            projectId,
+            Context.RequestAborted);
+        hasProject = workspace != null;
     }
+
+    var projectCaption = string.Empty;
+    var projectCode = string.Empty;
+    var projectStatus = string.Empty;
+    if (workspace != null)
+    {
+        switch (workspace.Context.PlantType)
+        {
+            case WorkspacePlantType.Etp: plantLabel = "ETP"; break;
+            case WorkspacePlantType.Stp: plantLabel = "STP"; break;
+            case WorkspacePlantType.Zld: plantLabel = "ZLD"; break;
+        }
+
+        var givenName = ViewData["ProjectName"] as string;
+        projectCaption = !string.IsNullOrWhiteSpace(givenName) ? givenName : workspace.Context.Name;
+        projectCode = workspace.Context.Code ?? string.Empty;
+        projectStatus = workspace.Context.Status ?? string.Empty;
+    }
+
+    var systemLabel = projectSystem == "Biogas" ? "Biogas" : (plantLabel ?? "EPC");
 
     /* ---------- user ---------- */
     var fullName = User.FindFirstValue(ClaimTypes.Name) ?? "User";
@@ -597,6 +620,12 @@
             max-width: 260px;
         }
 
+        .ent-context__code {
+            font-size: 12px;
+            color: var(--ent-muted);
+            white-space: nowrap;
+        }
+
         .ent-badge {
             display: inline-flex;
             align-items: center;
@@ -981,44 +1010,47 @@
                 <div class="ent-context__id">
                     <span class="ent-badge @(projectSystem == "Biogas" ? "is-biogas" : string.Empty)">@systemLabel</span>
                     <span class="ent-context__name" title="@projectCaption">@projectCaption</span>
+                    @if (projectCode.Length > 0)
+                    {
+                        <span class="ent-context__code">@projectCode</span>
+                    }
+                    @if (projectStatus.Length > 0)
+                    {
+                        <span class="ent-badge">@projectStatus</span>
+                    }
                 </div>
 
                 <nav class="ent-tabs" aria-label="Project navigation">
+                    @foreach (var m in workspace.Modules)
+                    {
+                        var mArea = (m.Area ?? string.Empty).ToLowerInvariant();
+                        var mCtrl = m.Controller.ToLowerInvariant();
+                        var mOn = area == mArea && ctrl == mCtrl
+                        && !(m.Module == WorkspaceModule.Pfd && action == "register");
+                        var mRoute = new Microsoft.AspNetCore.Routing.RouteValueDictionary(m.RouteValues)
+                        {
+                            ["area"] = m.Area ?? string.Empty
+                        };
+                        <a class="ent-tab @Act(mOn)" aria-current="@Cur(mOn)"
+                           href="@Url.Action(m.Action, m.Controller, mRoute)">@m.Label</a>
+                    }
+
+                    @* System-specific tabs that are not common modules yet *@
                     @if (projectSystem == "Epc")
                     {
-                        <a class="ent-tab @Act(On("epc", "project"))" aria-current="@Cur(On("epc", "project"))"
-                           asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@epcProjectId">Overview</a>
-
-                        @if (ctrl == "etp" || ctrl == "stp" || ctrl == "zld")
+                        if (ctrl == "etp" || ctrl == "stp" || ctrl == "zld")
                         {
                             <a class="ent-tab is-active" aria-current="page"
                                asp-area="Epc" asp-controller="@(ctrl == "stp" ? "Stp" : ctrl == "zld" ? "Zld" : "Etp")"
                                asp-action="Intake" asp-route-projectId="@epcProjectId">Stream intake</a>
                         }
-
-                        <a class="ent-tab @Act(On("epc", "site"))" aria-current="@Cur(On("epc", "site"))"
-                           asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@epcProjectId">Site assessment</a>
-                        <a class="ent-tab @Act(On("epc", "drawing") && action != "register")" aria-current="@Cur(On("epc", "drawing") && action != "register")"
-                           asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@epcProjectId">PFD</a>
-                        <a class="ent-tab @Act(On("epc", "layout"))" aria-current="@Cur(On("epc", "layout"))"
-                           asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@epcProjectId">Site layout</a>
-                        <a class="ent-tab @Act(On("epc", "pid"))" aria-current="@Cur(On("epc", "pid"))"
-                           asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@epcProjectId">P&amp;ID</a>
                         <a class="ent-tab @Act(On("epc", "drawing") && action == "register")" aria-current="@Cur(On("epc", "drawing") && action == "register")"
                            asp-area="Epc" asp-controller="Drawing" asp-action="Register" asp-route-projectId="@epcProjectId">Drawing register</a>
                     }
                     else
                     {
-                        <a class="ent-tab @Act(On("", "project"))" aria-current="@Cur(On("", "project"))"
-                           asp-area="" asp-controller="Project" asp-action="Detail" asp-route-id="@bioProjectId">Overview</a>
                         <a class="ent-tab @Act(On("", "simulation"))" aria-current="@Cur(On("", "simulation"))"
                            asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Simulation</a>
-                        <a class="ent-tab @Act(On("", "site"))" aria-current="@Cur(On("", "site"))"
-                           asp-area="" asp-controller="Site" asp-action="Edit" asp-route-projectId="@bioProjectId">Site</a>
-                        <a class="ent-tab @Act(On("", "layout"))" aria-current="@Cur(On("", "layout"))"
-                           asp-area="" asp-controller="Layout" asp-action="Editor" asp-route-projectId="@bioProjectId">Site layout</a>
-                        <a class="ent-tab @Act(On("", "pid"))" aria-current="@Cur(On("", "pid"))"
-                           asp-area="" asp-controller="Pid" asp-action="Index" asp-route-projectId="@bioProjectId">P&amp;ID</a>
                         <a class="ent-tab @Act(On("", "workflow"))" aria-current="@Cur(On("", "workflow"))"
                            asp-area="" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@bioProjectId">Checklist</a>
                         <a class="ent-tab @Act(On("", "dashboard"))" aria-current="@Cur(On("", "dashboard"))"

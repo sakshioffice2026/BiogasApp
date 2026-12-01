@@ -50,6 +50,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<PidInstrument> PidInstruments => Set<PidInstrument>();
     public DbSet<PidRevision> PidRevisions => Set<PidRevision>();
     public DbSet<PidEquipmentVendorData> PidEquipmentVendorData => Set<PidEquipmentVendorData>();
+
+
+
+    // ---------- common datasheets (Biogas + EPC) ----------
+    public DbSet<Datasheet> Datasheets => Set<Datasheet>();
+    public DbSet<DatasheetRevision> DatasheetRevisions => Set<DatasheetRevision>();
+    public DbSet<DatasheetFieldValue> DatasheetFieldValues => Set<DatasheetFieldValue>();
+    public DbSet<DatasheetApproval> DatasheetApprovals => Set<DatasheetApproval>();
+    public DbSet<DatasheetVendorData> DatasheetVendorData => Set<DatasheetVendorData>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -1021,6 +1030,104 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.Price).HasColumnType("decimal(14,2)");
             e.Property(x => x.Currency).HasMaxLength(10);
             e.Property(x => x.Remarks).HasMaxLength(500);
+
+            // ---------- ds_datasheets ----------
+            modelBuilder.Entity<Datasheet>(e =>
+            {
+                e.ToTable("ds_datasheets");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.SourceSystem).HasConversion<string>().HasMaxLength(10).IsRequired();
+                e.Property(x => x.SourceProjectId).HasMaxLength(40).IsRequired();
+                e.Property(x => x.SourceEquipmentId).HasMaxLength(64).IsRequired();
+                e.Property(x => x.Tag).HasMaxLength(50).IsRequired();
+                e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+                e.Property(x => x.EquipmentType).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.CreatedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.Property(x => x.UpdatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => new { x.SourceSystem, x.SourceProjectId, x.SourceEquipmentId }).IsUnique();
+                e.HasIndex(x => new { x.SourceSystem, x.SourceProjectId, x.Tag });
+            });
+
+            // ---------- ds_datasheet_revisions ----------
+            modelBuilder.Entity<DatasheetRevision>(e =>
+            {
+                e.ToTable("ds_datasheet_revisions");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Remarks).HasMaxLength(500);
+                e.Property(x => x.CreatedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => new { x.DatasheetId, x.RevisionNo }).IsUnique();
+
+                e.HasOne(x => x.Datasheet)
+                    .WithMany(d => d.Revisions)
+                    .HasForeignKey(x => x.DatasheetId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ---------- ds_field_values ----------
+            modelBuilder.Entity<DatasheetFieldValue>(e =>
+            {
+                e.ToTable("ds_field_values");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Group).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Key).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Label).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Value).HasMaxLength(1000);
+                e.Property(x => x.Unit).HasMaxLength(30);
+                e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.BasisRef).HasMaxLength(300);
+                e.HasIndex(x => new { x.DatasheetRevisionId, x.Group, x.SortOrder });
+
+                e.HasOne(x => x.DatasheetRevision)
+                    .WithMany(r => r.Fields)
+                    .HasForeignKey(x => x.DatasheetRevisionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ---------- ds_approvals ----------
+            modelBuilder.Entity<DatasheetApproval>(e =>
+            {
+                e.ToTable("ds_approvals");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Decision).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Comments).HasMaxLength(1000);
+                e.Property(x => x.DecidedBy).HasMaxLength(150);
+                e.Property(x => x.DecidedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => x.DatasheetRevisionId);
+
+                e.HasOne(x => x.DatasheetRevision)
+                    .WithMany(r => r.Approvals)
+                    .HasForeignKey(x => x.DatasheetRevisionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ---------- ds_vendor_data ----------
+            modelBuilder.Entity<DatasheetVendorData>(e =>
+            {
+                e.ToTable("ds_vendor_data");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.VendorName).HasMaxLength(150);
+                e.Property(x => x.QuoteRef).HasMaxLength(100);
+                e.Property(x => x.Make).HasMaxLength(150);
+                e.Property(x => x.Model).HasMaxLength(150);
+                e.Property(x => x.Material).HasMaxLength(150);
+                e.Property(x => x.WeightKg).HasColumnType("decimal(12,2)");
+                e.Property(x => x.Price).HasColumnType("decimal(14,2)");
+                e.Property(x => x.Currency).HasMaxLength(10);
+                e.Property(x => x.Remarks).HasMaxLength(500);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => x.DatasheetId).IsUnique();
+
+                e.HasOne(x => x.Datasheet)
+                    .WithOne(d => d.VendorData)
+                    .HasForeignKey<DatasheetVendorData>(x => x.DatasheetId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            }); 
             e.Property(x => x.UpdatedBy).HasMaxLength(150);
             e.Property(x => x.UpdatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
             e.HasIndex(x => new { x.PidDiagramId, x.Tag }).IsUnique();
