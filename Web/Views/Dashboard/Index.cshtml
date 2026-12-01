@@ -14,165 +14,176 @@
     <style>
         .db-wrap {
             display: grid;
-            gap: 22px;
+            gap: 20px;
         }
 
-        .db-hero {
-            padding: 28px;
-            border-radius: 24px;
-            background: var(--bp-grad-deep);
-            color: #fff;
+        /* ---------- banner ---------- */
+        .db-banner {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 20px;
             flex-wrap: wrap;
+            gap: 16px;
+            padding: 20px 22px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            background: #FFFFFF;
         }
 
-            .db-hero h1 {
-                font-size: clamp(1.6rem,3vw,2.4rem);
-                font-weight: 800;
-                margin: 0 0 8px;
-            }
-
-            .db-hero p {
-                margin: 0;
-                opacity: 1;
-            }
-
-        .db-hero-latest {
-            margin-top: 10px;
-            font-size: .88rem;
-            opacity: 1;
-        }
-
-            .db-hero-latest strong {
+            .db-banner h1 {
+                margin: 0 0 4px;
+                font-size: 1.35rem;
                 font-weight: 700;
+                letter-spacing: -.01em;
+                color: #0F172A;
             }
 
-        .db-hero-actions {
+            .db-banner p {
+                margin: 0;
+                max-width: 62ch;
+                color: #475569;
+                font-size: .9rem;
+            }
+
+        .db-latest {
+            margin-top: 8px;
+            font-size: .82rem;
+            color: #64748B;
+        }
+
+            .db-latest strong {
+                color: #0F172A;
+                font-weight: 600;
+            }
+
+        .db-actions {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
-        .db-hero .bp-btn {
-            text-decoration: none;
-        }
+            .db-actions .bp-btn,
+            .db-links .bp-btn {
+                text-decoration: none;
+            }
 
+        /* ---------- KPI cards ---------- */
         .db-grid {
             display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px;
         }
 
         .db-stat {
-            padding: 20px;
-            border: 1px solid var(--bp-line);
-            border-radius: 18px;
-            background: rgba(255,255,255,.8);
-            box-shadow: var(--bp-shadow-sm);
+            padding: 16px 18px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            background: #FFFFFF;
         }
 
         .db-stat-label {
-            color: var(--bp-ink-mute);
-            font-size: .86rem;
+            color: #64748B;
+            font-size: .8rem;
             font-weight: 600;
         }
 
         .db-stat-value {
-            font-size: 1.8rem;
-            font-weight: 800;
-            margin: 8px 0;
-            color: var(--bp-ink);
+            margin: 6px 0 4px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #0F172A;
         }
 
             .db-stat-value small {
-                font-size: .8rem;
-                font-weight: 600;
-                color: var(--bp-ink-mute);
                 margin-left: 4px;
+                font-size: .78rem;
+                font-weight: 600;
+                color: #64748B;
             }
 
         .db-stat-note {
-            color: var(--bp-ink-mute);
-            font-size: .8rem;
+            color: #64748B;
+            font-size: .78rem;
         }
 
+        /* ---------- sections ---------- */
         .db-section {
-            padding: 22px;
-            border: 1px solid var(--bp-line);
-            border-radius: 20px;
-            background: rgba(255,255,255,.8);
+            padding: 18px 20px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            background: #FFFFFF;
         }
 
             .db-section h2 {
-                font-size: 1.15rem;
-                font-weight: 750;
-                margin: 0 0 16px;
+                margin: 0 0 4px;
+                font-size: 1rem;
+                font-weight: 700;
+                color: #0F172A;
             }
 
         .db-sub {
-            color: var(--bp-ink-mute);
-            font-size: .85rem;
-            margin: -10px 0 14px;
+            margin: 0 0 14px;
+            color: #64748B;
+            font-size: .82rem;
         }
 
         .db-cols-even {
             display: grid;
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 22px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
         }
 
         .db-pills {
             display: grid;
-            grid-template-columns: repeat(4,minmax(0,1fr));
-            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
         }
 
         .db-pill {
-            padding: 14px 16px;
-            border-radius: 14px;
-            background: rgba(248,250,252,.9);
-            border: 1px solid var(--bp-line);
-            border-left-width: 4px;
+            padding: 12px 14px;
+            border: 1px solid #E2E8F0;
+            border-left-width: 3px;
+            border-radius: 8px;
+            background: #F8FAFC;
         }
 
             .db-pill span {
                 display: block;
-                font-size: .8rem;
-                color: var(--bp-ink-mute);
+                font-size: .78rem;
+                color: #64748B;
             }
 
             .db-pill strong {
                 display: block;
-                font-size: 1.4rem;
-                font-weight: 800;
-                margin-top: 4px;
+                margin-top: 2px;
+                font-size: 1.3rem;
+                font-weight: 700;
+                color: #0F172A;
             }
 
         .db-pill--draft {
-            border-left-color: #64748b;
+            border-left-color: #64748B;
         }
 
         .db-pill--simulated {
-            border-left-color: #0ea5e9;
+            border-left-color: #2563EB;
         }
 
         .db-pill--approved {
-            border-left-color: #16a34a;
+            border-left-color: #059669;
         }
 
         .db-pill--archived {
-            border-left-color: #a16207;
+            border-left-color: #B45309;
         }
 
         .db-pill--violet {
-            border-left-color: #8b5cf6;
+            border-left-color: #7C3AED;
         }
 
         .db-pill--red {
-            border-left-color: #e11d48;
+            border-left-color: #DC2626;
         }
 
         .db-list {
@@ -180,7 +191,7 @@
             margin: 0;
             padding: 0;
             display: grid;
-            gap: 12px;
+            gap: 10px;
         }
 
         .db-links {
@@ -190,7 +201,6 @@
         }
 
             .db-links .bp-btn {
-                text-decoration: none;
                 padding: 5px 12px;
                 font-size: .8rem;
             }
@@ -200,62 +210,80 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
-            padding: 12px 14px;
-            border-radius: 14px;
-            background: #fffbeb;
-            border: 1px solid #fde68a;
+            padding: 10px 14px;
+            border: 1px solid #FDE68A;
+            border-radius: 8px;
+            background: #FFFBEB;
         }
 
             .db-approve strong {
                 display: block;
-                font-size: .92rem;
+                font-size: .88rem;
+                color: #0F172A;
             }
 
             .db-approve span {
                 font-size: .78rem;
-                color: var(--bp-ink-mute);
+                color: #64748B;
             }
 
         .db-empty-note {
-            color: var(--bp-ink-mute);
-            font-size: .9rem;
             padding: 14px;
-            border: 1px dashed var(--bp-line);
-            border-radius: 14px;
+            border: 1px dashed #CBD5E1;
+            border-radius: 8px;
             text-align: center;
+            color: #64748B;
+            font-size: .88rem;
         }
 
+        /* ---------- ETP / STP / ZLD entry ---------- */
+        .db-plants {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .db-plant {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 14px 16px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            background: #FFFFFF;
+            color: #0F172A;
+            text-decoration: none;
+            transition: border-color .12s ease, background-color .12s ease;
+        }
+
+            .db-plant:hover {
+                border-color: #2563EB;
+                background: #EFF6FF;
+                color: #0F172A;
+            }
+
+            .db-plant strong {
+                font-size: .95rem;
+                font-weight: 700;
+            }
+
+            .db-plant span {
+                font-size: .78rem;
+                color: #64748B;
+            }
+
+        /* ---------- P&ID studio ---------- */
         .db-pid {
             display: grid;
-            gap: 16px;
-            position: relative;
-            overflow: hidden;
+            gap: 14px;
         }
-
-            .db-pid::before {
-                content: "";
-                position: absolute;
-                inset: 0 0 auto 0;
-                height: 4px;
-                background: var(--bp-grad-flow);
-            }
-
-            .db-pid h2 {
-                margin-bottom: 6px;
-            }
 
             .db-pid p {
                 margin: 0;
-                color: var(--bp-ink-mute);
+                max-width: 70ch;
+                color: #64748B;
+                font-size: .88rem;
             }
-
-        .db-pid-eyebrow {
-            font-size: .72rem;
-            font-weight: 700;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-            color: var(--bp-indigo);
-        }
 
         .db-pid-flow {
             list-style: none;
@@ -263,77 +291,68 @@
             padding: 0;
             display: flex;
             flex-wrap: wrap;
-            gap: 10px 0;
             align-items: center;
+            gap: 8px 0;
         }
 
             .db-pid-flow li {
-                position: relative;
-                margin-right: 28px;
-                padding: 8px 16px;
+                display: inline-flex;
+                align-items: center;
+                padding: 6px 14px;
+                border: 1px solid #E2E8F0;
                 border-radius: 999px;
-                border: 1px solid var(--bp-line);
-                background: #fff;
-                color: var(--bp-ink-soft);
-                font-size: .86rem;
+                background: #F8FAFC;
+                color: #334155;
+                font-size: .82rem;
                 font-weight: 600;
-                box-shadow: var(--bp-shadow);
             }
 
                 .db-pid-flow li:not(:last-child)::after {
                     content: "";
-                    position: absolute;
-                    left: 100%;
-                    top: 50%;
-                    width: 28px;
+                    width: 22px;
                     height: 2px;
-                    background: var(--bp-grad-flow);
-                    transform: translateY(-50%);
+                    margin: 0 -22px 0 0;
+                    background: #CBD5E1;
+                    transform: translateX(100%);
                 }
 
-                .db-pid-flow li:not(:last-child)::before {
-                    content: "";
-                    position: absolute;
-                    left: calc(100% + 19px);
-                    top: 50%;
-                    width: 7px;
-                    height: 7px;
-                    border-top: 2px solid var(--bp-cyan);
-                    border-right: 2px solid var(--bp-cyan);
-                    transform: translateY(-50%) rotate(45deg);
-                    z-index: 1;
+                .db-pid-flow li:not(:last-child) {
+                    margin-right: 30px;
                 }
 
                 .db-pid-flow li:last-child {
-                    margin-right: 0;
-                    background: var(--bp-grad-flow);
-                    border-color: transparent;
-                    color: #fff;
+                    border-color: #059669;
+                    background: #ECFDF5;
+                    color: #065F46;
                 }
 
-        @@media(max-width:1000px) {
+        @@media (max-width: 1000px) {
             .db-cols-even {
                 grid-template-columns: 1fr;
             }
         }
 
-        @@media(max-width:900px) {
+        @@media (max-width: 900px) {
             .db-grid, .db-pills {
-                grid-template-columns: repeat(2,minmax(0,1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .db-plants {
+                grid-template-columns: 1fr;
             }
         }
 
-        @@media(max-width:560px) {
+        @@media (max-width: 560px) {
             .db-grid, .db-pills {
                 grid-template-columns: 1fr;
             }
 
-            .db-hero {
-                padding: 22px;
+            .db-banner {
+                padding: 16px;
             }
 
             .db-section {
-                padding: 16px;
+                padding: 14px;
             }
         }
     </style>
@@ -341,16 +360,16 @@
 
 <div class="db-wrap">
 
-    <section class="db-hero">
+    <section class="db-banner">
         <div>
             <h1>Plant engineering overview</h1>
             <p>Manage projects, run biogas simulations and move toward plant design.</p>
             @if (Model.FeaturedProjectId.HasValue && !string.IsNullOrEmpty(Model.FeaturedProjectName))
             {
-                <div class="db-hero-latest">Latest project: <strong>@Model.FeaturedProjectName</strong></div>
+                <div class="db-latest">Latest project: <strong>@Model.FeaturedProjectName</strong></div>
             }
         </div>
-        <div class="db-hero-actions">
+        <div class="db-actions">
             <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Create">+ New project</a>
             <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Index">View projects</a>
             @if (Model.FeaturedRunId.HasValue)
@@ -383,39 +402,42 @@
         </article>
     </section>
 
-    <section class="db-section">
-        <h2>Project pipeline</h2>
-        <div class="db-pills">
-            <article class="db-pill db-pill--draft"><span>Draft</span><strong>@Count(ProjectStatus.Draft)</strong></article>
-            <article class="db-pill db-pill--simulated"><span>Simulated</span><strong>@Count(ProjectStatus.Simulated)</strong></article>
-            <article class="db-pill db-pill--approved"><span>Approved</span><strong>@Count(ProjectStatus.Approved)</strong></article>
-            <article class="db-pill db-pill--archived"><span>Archived</span><strong>@Count(ProjectStatus.Archived)</strong></article>
-        </div>
-    </section>
+    <div class="db-cols-even">
+        <section class="db-section">
+            <h2>Project pipeline</h2>
+            <p class="db-sub">Biogas projects by status.</p>
+            <div class="db-pills">
+                <article class="db-pill db-pill--draft"><span>Draft</span><strong>@Count(ProjectStatus.Draft)</strong></article>
+                <article class="db-pill db-pill--simulated"><span>Simulated</span><strong>@Count(ProjectStatus.Simulated)</strong></article>
+                <article class="db-pill db-pill--approved"><span>Approved</span><strong>@Count(ProjectStatus.Approved)</strong></article>
+                <article class="db-pill db-pill--archived"><span>Archived</span><strong>@Count(ProjectStatus.Archived)</strong></article>
+            </div>
+        </section>
 
-    <section class="db-section">
-        <h2>Waiting for approval</h2>
-        <p class="db-sub">P&amp;ID drawings submitted for review.</p>
-        @if (Model.PendingPids.Count == 0)
-        {
-            <div class="db-empty-note">Nothing is waiting for review.</div>
-        }
-        else
-        {
-            <ul class="db-list">
-                @foreach (var x in Model.PendingPids)
-                {
-                    <li class="db-approve">
-                        <div>
-                            <strong>@x.DrawingNo &middot; Rev @x.RevisionNo</strong>
-                            <span>@x.ProjectName @(x.UpdatedAt.HasValue ? "- " + x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</span>
-                        </div>
-                        <a class="bp-btn bp-btn--ghost" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a>
-                    </li>
-                }
-            </ul>
-        }
-    </section>
+        <section class="db-section">
+            <h2>Waiting for approval</h2>
+            <p class="db-sub">P&amp;ID drawings submitted for review.</p>
+            @if (Model.PendingPids.Count == 0)
+            {
+                <div class="db-empty-note">Nothing is waiting for review.</div>
+            }
+            else
+            {
+                <ul class="db-list">
+                    @foreach (var x in Model.PendingPids)
+                    {
+                        <li class="db-approve">
+                            <div>
+                                <strong>@x.DrawingNo &middot; Rev @x.RevisionNo</strong>
+                                <span>@x.ProjectName @(x.UpdatedAt.HasValue ? "- " + x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</span>
+                            </div>
+                            <a class="bp-btn bp-btn--ghost" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
 
     <div class="db-cols-even">
         <section class="db-section">
@@ -450,9 +472,32 @@
         </section>
     </div>
 
+    <section class="db-section" aria-labelledby="db-plants-title">
+        <h2 id="db-plants-title">ETP, STP and ZLD projects</h2>
+        <p class="db-sub">Wastewater EPC projects are managed in their own workspace.</p>
+        <div class="db-plants">
+            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1">
+                <strong>ETP</strong>
+                <span>Effluent treatment projects</span>
+            </a>
+            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2">
+                <strong>STP</strong>
+                <span>Sewage treatment projects</span>
+            </a>
+            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3">
+                <strong>ZLD</strong>
+                <span>Zero liquid discharge projects</span>
+            </a>
+        </div>
+        <div class="db-links mt-3">
+            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects</a>
+            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">EPC enquiries</a>
+            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Proposal" asp-action="Index">EPC proposals</a>
+        </div>
+    </section>
+
     <section class="db-section db-pid" aria-labelledby="db-pid-title">
         <div>
-            <span class="db-pid-eyebrow">Process drawing</span>
             <h2 id="db-pid-title">P&amp;ID studio</h2>
             <p>Piping and instrumentation diagram: pipes, valves and sensors between your sized equipment, drawn automatically from a simulation run.</p>
         </div>
@@ -464,7 +509,7 @@
             <li>Upgrading</li>
             <li>CBG</li>
         </ol>
-        <div class="db-hero-actions">
+        <div class="db-actions">
             @if (Model.FeaturedProjectId.HasValue)
             {
                 <a class="bp-btn bp-btn--primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID for @Model.FeaturedProjectName</a>
@@ -478,7 +523,7 @@
 
     <section class="db-section">
         <h2>Quick actions</h2>
-        <div class="db-hero-actions">
+        <div class="db-actions mt-2">
             <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Create">Create project</a>
             <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Index">Project library</a>
             <a class="bp-btn bp-btn--ghost" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>

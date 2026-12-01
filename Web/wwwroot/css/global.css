@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
+/* Inter is loaded by Views/Shared/_Layout.cshtml */
 
 /* ==========================================================================
    BIOGASAPP - GLOBAL DESIGN SYSTEM
@@ -9,50 +9,50 @@
    ========================================================================== */
 
 :root {
-    --bp-ink: #08143A;
-    --bp-text: #142A5C;
-    --bp-ink-soft: #2C4380;
-    --bp-ink-mute: #4A5F96;
-    --bp-line: #C9D6F2;
-    --bp-link: #2F3FD0;
-    --bp-focus: #4338CA;
-    --bp-emerald: #00C48C;
-    --bp-cyan: #10B5E8;
-    --bp-indigo: #5B5BF0;
-    --bp-amber: #FFB020;
-    --bp-coral: #FF5E7E;
-    --bp-grad-flow: linear-gradient( 135deg, var(--bp-emerald), var(--bp-cyan) 55%, var(--bp-indigo) );
-    --bp-grad-deep: linear-gradient( 135deg, #047857, #0369A1 55%, #4338CA );
-    --bp-grad-flame: linear-gradient( 135deg, #7DD3FC, #0EA5E9 );
-    --bp-surface: rgba(255, 255, 255, .94);
-    --bp-radius: 18px;
-    --bp-radius-sm: 12px;
-    --bp-shadow: 0 5px 20px rgba(20, 40, 90, .06);
-    --bp-shadow-lg: 0 12px 32px rgba(15, 30, 70, .12);
+    --bp-ink: #0F172A;
+    --bp-text: #1E293B;
+    --bp-ink-soft: #334155;
+    --bp-ink-mute: #64748B;
+    --bp-line: #E2E8F0;
+    --bp-link: #1D4ED8;
+    --bp-focus: #2563EB;
+    --bp-emerald: #059669;
+    --bp-cyan: #0EA5E9;
+    --bp-indigo: #2563EB;
+    --bp-amber: #F59E0B;
+    --bp-coral: #E11D48;
+    --bp-grad-flow: linear-gradient(#2563EB, #2563EB);
+    --bp-grad-deep: linear-gradient(#1D4ED8, #1D4ED8);
+    --bp-grad-flame: linear-gradient(#2563EB, #2563EB);
+    --bp-surface: #FFFFFF;
+    --bp-radius: 12px;
+    --bp-radius-sm: 8px;
+    --bp-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+    --bp-shadow-lg: 0 8px 24px rgba(15, 23, 42, .10);
     --bp-gap: 12px;
     --bp-top-h: 70px;
     --bp-rail-w: 94px;
     --bp-ease: cubic-bezier(.2, .7, .2, 1);
-    --bp-font: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-    --bp-font-display: "Space Grotesk", Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    --bp-tint: #EAF1FF;
-    --bp-tint-2: #F5F9FF;
-    --bp-row-line: #E1EAFA;
-    --bp-grad-soft: linear-gradient(90deg, rgba(0, 196, 140, .14), rgba(16, 181, 232, .12) 55%, rgba(91, 91, 240, .10));
-    --bs-body-color: #142A5C;
-    --bs-heading-color: #08143A;
-    --bs-secondary-color: #2C4380;
-    --bs-secondary-color-rgb: 44, 67, 128;
-    --bs-tertiary-bg: #EAF1FF;
-    --bs-tertiary-bg-rgb: 234, 241, 255;
-    --bs-light: #EAF1FF;
-    --bs-light-rgb: 234, 241, 255;
-    --bs-border-color: #C9D6F2;
-    --bs-border-color-translucent: rgba(201, 214, 242, .6);
-    --bs-card-cap-bg: #EAF1FF;
-    --bs-list-group-border-color: #E1EAFA;
-    --bs-list-group-action-hover-bg: #F5F9FF;
-    --bs-table-border-color: #E1EAFA;
+    --bp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bp-font-display: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bp-tint: #EFF6FF;
+    --bp-tint-2: #F8FAFC;
+    --bp-row-line: #E2E8F0;
+    --bp-grad-soft: linear-gradient(#EFF6FF, #EFF6FF);
+    --bs-body-color: #1E293B;
+    --bs-heading-color: #0F172A;
+    --bs-secondary-color: #334155;
+    --bs-secondary-color-rgb: 51, 65, 85;
+    --bs-tertiary-bg: #F1F5F9;
+    --bs-tertiary-bg-rgb: 241, 245, 249;
+    --bs-light: #F1F5F9;
+    --bs-light-rgb: 241, 245, 249;
+    --bs-border-color: #E2E8F0;
+    --bs-border-color-translucent: rgba(226, 232, 240, .6);
+    --bs-card-cap-bg: #F8FAFC;
+    --bs-list-group-border-color: #E2E8F0;
+    --bs-list-group-action-hover-bg: #F8FAFC;
+    --bs-table-border-color: #E2E8F0;
 }
 
 /* ==========================================================================
@@ -69,11 +69,12 @@ body {
     margin: 0;
     min-height: 100vh;
     font-family: var(--bp-font);
-    font-weight: 500;
-    font-size: 15.5px;
+    font-weight: 400;
+    font-size: 14px;
     color: var(--bp-text);
-    background: #EEF7FF;
+    background: #F8FAFC;
     line-height: 1.55;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -109,7 +110,7 @@ a {
 }
 
     a:hover {
-        color: #1E2A9A;
+        color: #1E40AF;
     }
 
 :focus-visible {

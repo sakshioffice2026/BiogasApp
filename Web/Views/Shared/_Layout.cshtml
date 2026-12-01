@@ -29,6 +29,9 @@
     var fullBleed = isAuth && ViewData["FullBleed"] is true;
 
     var plantFilter = Context.Request.Query["plantType"].ToString();
+    var dsSystem = (Context.Request.Query["system"].ToString() ?? string.Empty).ToLowerInvariant();
+    if (dsSystem.Length == 0) { dsSystem = (rv["system"]?.ToString() ?? string.Empty).ToLowerInvariant(); }
+    var ctxEpc = isEpc || (ctrl == "datasheets" && dsSystem == "epc");
 
     /* ---------- common project context: ProjectSystem + string ProjectId + PlantType ---------- */
     var projectSystem = string.Empty;   // "Biogas" | "Epc"
@@ -49,7 +52,7 @@
 
     if (isAuth)
     {
-        if (isEpc)
+        if (ctxEpc)
         {
             if (long.TryParse(rawProjectId, NumberStyles.None, CultureInfo.InvariantCulture, out var epcParsed) && epcParsed > 0)
             {
@@ -150,9 +153,10 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#EEF7FF" />
+    <meta name="theme-color" content="#0F172A" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>@ViewData["Title"] - BiogasApp</title>
 
     <script type="importmap"></script>
@@ -178,44 +182,54 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                   Scoped to new class names so existing bp-* page styles keep working. */
+                   Navy sidebar, white compact header, slate canvas.
+                   Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
-            --ent-bg: var(--bp-tint-2);
-            --ent-surface: var(--bp-surface);
-            --ent-border: var(--bp-row-line);
-            --ent-navy: var(--bp-ink);
-            --ent-navy-2: var(--bp-tint);
-            --ent-blue: var(--bp-link);
-            --ent-blue-2: var(--bp-focus);
-            --ent-blue-tint: var(--bp-tint);
-            --ent-emerald: #047857;
-            --ent-emerald-2: var(--bp-emerald);
-            --ent-emerald-tint: rgba(0, 196, 140, .14);
-            --ent-text: var(--bp-text);
-            --ent-muted: var(--bp-ink-mute);
+            --ent-bg: #F8FAFC;
+            --ent-surface: #FFFFFF;
+            --ent-border: #E2E8F0;
+            --ent-navy: #0F172A;
+            --ent-navy-2: #1E293B;
+            --ent-blue: #1D4ED8;
+            --ent-blue-2: #2563EB;
+            --ent-blue-tint: #EFF6FF;
+            --ent-emerald: #059669;
+            --ent-emerald-2: #16A34A;
+            --ent-emerald-tint: #ECFDF5;
+            --ent-text: #0F172A;
+            --ent-text-2: #334155;
+            --ent-muted: #64748B;
+            --ent-side-text: #CBD5E1;
+            --ent-side-muted: #64748B;
             --ent-header-h: 56px;
             --ent-ctx-h: 0px;
-            --ent-side-w: 248px;
+            --ent-side-w: 240px;
             --ent-side-w-collapsed: 64px;
-            --ent-font: var(--bp-font);
+            --ent-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             /* keep legacy tokens in step with the new header height */
             --bp-top-h: 56px;
         }
 
-        body.ent-body {
+        html body.ent-body {
+            background: var(--ent-bg);
             color: var(--ent-text);
             font-family: var(--ent-font);
             line-height: 1.5;
             font-variant-numeric: tabular-nums;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body.ent-body .bp-aurora {
+            display: none;
         }
 
         .ent-ico {
-            width: 20px;
-            height: 20px;
-            flex: 0 0 20px;
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
             fill: none;
             stroke: currentColor;
-            stroke-width: 1.7;
+            stroke-width: 1.8;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
@@ -246,33 +260,35 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 0 16px 0 8px;
-            background: var(--bp-surface);
+            padding: 0 16px 0 10px;
+            background: var(--ent-surface);
             border-bottom: 1px solid var(--ent-border);
-            color: var(--bp-text);
+            color: var(--ent-text);
         }
 
         .ent-iconbtn {
             display: inline-grid;
             place-items: center;
-            width: 40px;
-            height: 40px;
-            border: 0;
+            width: 36px;
+            height: 36px;
+            border: 1px solid transparent;
             border-radius: 8px;
             background: transparent;
-            color: var(--bp-ink-soft);
+            color: var(--ent-muted);
             cursor: pointer;
+            transition: background-color .12s ease, color .12s ease;
         }
 
             .ent-iconbtn:hover {
-                background: var(--ent-navy-2);
-                color: var(--bp-ink);
+                background: #F1F5F9;
+                color: var(--ent-navy);
             }
 
             .ent-iconbtn:focus-visible,
             .ent-user:focus-visible,
-            .ent-newbtn:focus-visible {
-                outline: 2px solid var(--bp-focus);
+            .ent-newbtn:focus-visible,
+            .ent-brand:focus-visible {
+                outline: 2px solid var(--ent-blue-2);
                 outline-offset: 2px;
             }
 
@@ -280,25 +296,26 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            color: var(--bp-ink);
-            font-weight: 600;
-            font-size: 15.5px;
+            color: var(--ent-navy);
+            font-weight: 700;
+            font-size: 16px;
             text-decoration: none;
-            letter-spacing: -.005em;
+            letter-spacing: -.01em;
+            border-radius: 8px;
         }
 
             .ent-brand:hover {
-                color: var(--bp-ink);
+                color: var(--ent-navy);
             }
 
         .ent-brand__mark {
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
         }
 
         .ent-brand__name em {
             font-style: normal;
-            color: var(--bp-link);
+            color: var(--ent-emerald);
         }
 
         .ent-header__spacer {
@@ -310,25 +327,25 @@
             align-items: center;
             gap: 6px;
             height: 34px;
-            padding: 0 12px;
+            padding: 0 13px;
             border: 0;
             border-radius: 8px;
-            background: var(--bp-grad-deep);
+            background: var(--ent-blue);
             color: #fff;
-            font-weight: 500;
-            font-size: 13.5px;
+            font-weight: 600;
+            font-size: 13px;
+            transition: background-color .12s ease;
         }
 
             .ent-newbtn:hover {
-                background: var(--bp-grad-deep);
-                filter: brightness(1.1);
+                background: var(--ent-blue-2);
                 color: #fff;
             }
 
             .ent-newbtn .ent-ico {
-                width: 16px;
-                height: 16px;
-                flex-basis: 16px;
+                width: 15px;
+                height: 15px;
+                flex-basis: 15px;
             }
 
         .ent-guest-actions {
@@ -342,14 +359,14 @@
                 height: 34px;
                 padding: 0 14px;
                 border-radius: 8px;
-                font-size: 13.5px;
-                font-weight: 500;
+                font-size: 13px;
+                font-weight: 600;
                 text-decoration: none;
-                color: var(--bp-text);
+                color: var(--ent-text-2);
             }
 
                 .ent-guest-actions a.is-primary {
-                    background: var(--bp-grad-deep);
+                    background: var(--ent-blue);
                     color: #fff;
                 }
 
@@ -357,16 +374,16 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 4px 8px 4px 4px;
+            padding: 3px 8px 3px 4px;
             border: 0;
             border-radius: 8px;
             background: transparent;
-            color: var(--bp-text);
+            color: var(--ent-text);
             text-align: left;
         }
 
             .ent-user:hover {
-                background: var(--ent-navy-2);
+                background: #F1F5F9;
             }
 
         .ent-user__avatar {
@@ -375,9 +392,9 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: var(--bp-grad-deep);
+            background: var(--ent-navy-2);
             color: #fff;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
         }
 
@@ -388,31 +405,38 @@
         }
 
         .ent-user__name {
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
-            color: var(--bp-ink);
+            color: var(--ent-navy);
         }
 
         .ent-user__role {
             font-size: 11.5px;
-            color: var(--bp-ink-mute);
+            color: var(--ent-muted);
         }
 
         .ent-menu {
             border: 1px solid var(--ent-border);
             border-radius: 10px;
             padding: 6px;
-            font-size: 14px;
+            font-size: 13.5px;
             box-shadow: 0 10px 24px rgba(15, 23, 42, .12);
         }
 
             .ent-menu .dropdown-item {
                 border-radius: 6px;
                 padding: 8px 12px;
+                color: var(--ent-text-2);
             }
+
+                .ent-menu .dropdown-item:hover {
+                    background: #F1F5F9;
+                    color: var(--ent-navy);
+                }
 
                 .ent-menu .dropdown-item:active {
                     background: var(--ent-blue-2);
+                    color: #fff;
                 }
 
         .ent-menu__label {
@@ -421,7 +445,7 @@
             color: var(--ent-muted);
         }
 
-        /* ---------- sidebar ---------- */
+        /* ---------- sidebar (navy) ---------- */
         .ent-sidebar {
             position: fixed;
             z-index: 1030;
@@ -431,10 +455,17 @@
             width: var(--ent-side-w);
             padding: 12px 10px 16px;
             overflow-y: auto;
-            background: var(--ent-surface);
-            border-right: 1px solid var(--ent-border);
+            overflow-x: hidden;
+            background: var(--ent-navy);
+            border-right: 1px solid var(--ent-navy-2);
             transition: width .18s ease;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
+
+            .ent-sidebar::-webkit-scrollbar {
+                display: none;
+            }
 
         .ent-nav {
             list-style: none;
@@ -443,10 +474,11 @@
         }
 
         .ent-nav__group {
-            margin: 14px 10px 4px;
-            font-size: 12px;
+            margin: 16px 10px 4px;
+            font-size: 11.5px;
             font-weight: 600;
-            color: var(--ent-muted);
+            letter-spacing: .01em;
+            color: var(--ent-side-muted);
             white-space: nowrap;
             overflow: hidden;
         }
@@ -460,20 +492,30 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            height: 38px;
+            height: 36px;
             padding: 0 10px;
             border-radius: 8px;
-            color: var(--bp-text);
-            font-size: 14px;
+            color: var(--ent-side-text);
+            font-size: 13px;
             font-weight: 500;
             text-decoration: none;
             white-space: nowrap;
+            transition: background-color .12s ease, color .12s ease;
         }
 
-            .ent-link:hover {
-                background: var(--bp-tint-2);
-                color: var(--ent-navy);
+            .ent-link .ent-ico {
+                color: #94A3B8;
+                transition: color .12s ease;
             }
+
+            .ent-link:hover {
+                background: rgba(30, 41, 59, .9);
+                color: #fff;
+            }
+
+                .ent-link:hover .ent-ico {
+                    color: #34D399;
+                }
 
             .ent-link:focus-visible {
                 outline: 2px solid var(--ent-blue-2);
@@ -481,10 +523,14 @@
             }
 
             .ent-link.is-active {
-                background: var(--bp-grad-soft);
-                color: var(--bp-ink);
+                background: var(--ent-navy-2);
+                color: #fff;
                 font-weight: 600;
             }
+
+                .ent-link.is-active .ent-ico {
+                    color: #34D399;
+                }
 
                 .ent-link.is-active::before {
                     content: "";
@@ -494,7 +540,7 @@
                     bottom: 8px;
                     width: 3px;
                     border-radius: 0 3px 3px 0;
-                    background: var(--bp-grad-flow);
+                    background: var(--ent-blue-2);
                 }
 
         .ent-link__label {
@@ -515,7 +561,7 @@
             margin: 10px 8px;
             padding: 0;
             font-size: 0;
-            background: var(--ent-border);
+            background: var(--ent-navy-2);
         }
 
         html.ent-collapsed .ent-link {
@@ -576,7 +622,7 @@
             margin-top: 32px;
             padding-top: 14px;
             border-top: 1px solid var(--ent-border);
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--ent-muted);
         }
 
@@ -612,7 +658,7 @@
 
         .ent-context__name {
             font-weight: 600;
-            font-size: 14px;
+            font-size: 13.5px;
             color: var(--ent-navy);
             white-space: nowrap;
             overflow: hidden;
@@ -632,7 +678,7 @@
             height: 22px;
             padding: 0 8px;
             border-radius: 999px;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 600;
             white-space: nowrap;
             background: var(--ent-blue-tint);
@@ -663,16 +709,17 @@
             align-items: center;
             padding: 0 12px;
             border-bottom: 2px solid transparent;
-            color: var(--bp-ink-soft);
-            font-size: 13.5px;
+            color: var(--ent-muted);
+            font-size: 13px;
             font-weight: 500;
             white-space: nowrap;
             text-decoration: none;
+            transition: color .12s ease, background-color .12s ease;
         }
 
             .ent-tab:hover {
                 color: var(--ent-navy);
-                background: var(--bp-tint-2);
+                background: #F8FAFC;
             }
 
             .ent-tab:focus-visible {
@@ -710,14 +757,14 @@
 
             html.ent-collapsed .ent-nav__group {
                 height: auto;
-                margin: 14px 10px 4px;
-                font-size: 12px;
+                margin: 16px 10px 4px;
+                font-size: 11.5px;
                 background: transparent;
             }
 
             body.ent-nav-open .ent-sidebar {
                 transform: none;
-                box-shadow: 0 0 40px rgba(15, 23, 42, .25);
+                box-shadow: 0 0 40px rgba(15, 23, 42, .35);
             }
 
             body.ent-nav-open .ent-backdrop {
@@ -725,7 +772,7 @@
                 position: fixed;
                 inset: var(--ent-header-h) 0 0 0;
                 z-index: 1025;
-                background: rgba(15, 23, 42, .45);
+                background: rgba(15, 23, 42, .5);
             }
 
             body.bp-has-rail .ent-shell,
@@ -764,7 +811,9 @@
         @@media (prefers-reduced-motion: reduce) {
             .ent-sidebar,
             .ent-shell,
-            .ent-skip {
+            .ent-skip,
+            .ent-link,
+            .ent-tab {
                 transition: none;
             }
         }
@@ -799,11 +848,11 @@
            asp-action="Index"
            aria-label="BiogasApp home">
             <svg class="ent-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0D9488" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
+                <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
                 <rect width="48" height="48" rx="11" fill="url(#bioLogo)" />
                 <path d="M24 6C17.5 13.5 15.5 18.5 18.2 23c1.4 2.3 10.2 2.3 11.6 0C32.5 18.5 30.5 13.5 24 6Z" fill="#34D399" />
                 <rect x="9" y="29" width="30" height="13" rx="4" fill="#FFFFFF" />
-                <path d="M13 36c3-2.4 5 2.4 8 0s5-2.4 8 0 4 1.6 6 0" stroke="#0D9488" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M13 36c3-2.4 5 2.4 8 0s5-2.4 8 0 4 1.6 6 0" stroke="#059669" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <span class="ent-brand__name">Biogas<em>App</em></span>
         </a>
@@ -972,9 +1021,9 @@
                         </a>
                     </li>
                     <li>
-                        <a class="ent-link @Act(On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal))" title="Datasheets"
-                           asp-area="" asp-controller="Pid" asp-action="DatasheetProjects"
-                           aria-current="@Cur(On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal))">
+                        <a class="ent-link @Act(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))" title="Datasheets"
+                           asp-area="" asp-controller="Datasheets" asp-action="Index"
+                           aria-current="@Cur(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))">
                             @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
                         </a>
                     </li>

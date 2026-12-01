@@ -52,7 +52,7 @@ public class DatasheetsController : Controller
             rows.AddRange(epc.Select(p =>
                 new DatasheetProjectRow("Epc", p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Name, PlantLabel(p.PlantType))));
 
-            return View("Projects", rows);
+            return View("~/Views/Datasheet/Projects.cshtml", rows);
         }
 
         var workspace = await _service.GetWorkspaceAsync(src, projectId, cancellationToken);
@@ -61,7 +61,7 @@ public class DatasheetsController : Controller
             return NotFound();
         }
 
-        return View(workspace);
+        return View("~/Views/Datasheet/Index.cshtml", workspace);
     }
 
     // ---------- editor ----------
@@ -80,7 +80,7 @@ public class DatasheetsController : Controller
             return NotFound();
         }
 
-        return View(datasheet);
+        return View("~/Views/Datasheet/Editor.cshtml", datasheet);
     }
 
     [HttpPost]
