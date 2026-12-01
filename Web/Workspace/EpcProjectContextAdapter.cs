@@ -50,7 +50,9 @@ public sealed class EpcProjectContextAdapter : IProjectContextAdapter
             new(WorkspaceModule.SiteAssessment, "Site assessment", "Epc", "Site", "Index", byProject),
             new(WorkspaceModule.Pfd, "PFD", "Epc", "Drawing", "Index", byProject),
             new(WorkspaceModule.SiteLayout, "Site layout", "Epc", "Layout", "Index", byProject),
-            new(WorkspaceModule.Pid, "P&ID", "Epc", "Pid", "Index", byProject)
+                       new(WorkspaceModule.Pid, "P&ID", "Epc", "Pid", "Index", byProject),
+            new(WorkspaceModule.Datasheets, "Datasheets", null, "Datasheets", "Index",
+                new { system = "Epc", projectId = context.ProjectId })
         };
     }
 

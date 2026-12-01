@@ -1,0 +1,55 @@
+@model List<Web.Controllers.DatasheetProjectRow>
+@{
+    ViewData["Title"] = "Datasheets";
+    var groups = new[]
+    {
+        (Key: "Biogas", Title: "Biogas projects"),
+        (Key: "Epc", Title: "ETP, STP and ZLD projects")
+    };
+}
+
+<div class="mb-3">
+    <h1 class="mb-0">Datasheets</h1>
+    <div class="text-muted">Choose a project to open its equipment datasheet register.</div>
+</div>
+
+@foreach (var g in groups)
+{
+    var rows = Model.Where(r => r.System == g.Key).OrderBy(r => r.Name).ToList();
+
+    <div class="card mb-3">
+        <div class="card-header">@g.Title</div>
+        @if (rows.Count == 0)
+        {
+            <div class="card-body text-muted">No projects yet.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Project</th>
+                            <th scope="col">Plant</th>
+                            <th scope="col" class="text-end">Datasheets</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in rows)
+                        {
+                            <tr>
+                                <td>@r.Name</td>
+                                <td><span class="ent-badge @(r.System == "Biogas" ? "is-biogas" : string.Empty)">@r.Plant</span></td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       asp-controller="Datasheets" asp-action="Index"
+                                       asp-route-system="@r.System" asp-route-projectId="@r.ProjectId">Open register</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

@@ -184,7 +184,7 @@ public static class DatasheetPdfWriter
 
     // ------------------------------------------------------------------ PDF
 
-    private sealed class Pdf
+    public sealed class Pdf
     {
         private const double PageW = 595;
         private const double PageH = 842;

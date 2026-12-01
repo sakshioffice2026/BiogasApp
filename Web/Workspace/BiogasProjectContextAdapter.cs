@@ -50,7 +50,9 @@ public sealed class BiogasProjectContextAdapter : IProjectContextAdapter
             new(WorkspaceModule.Overview, "Overview", null, "Project", "Detail", byId),
             new(WorkspaceModule.SiteAssessment, "Site assessment", null, "Site", "Edit", byProject),
             new(WorkspaceModule.SiteLayout, "Site layout", null, "Layout", "Editor", byProject),
-            new(WorkspaceModule.Pid, "P&ID", null, "Pid", "Index", byProject)
+                        new(WorkspaceModule.Pid, "P&ID", null, "Pid", "Index", byProject),
+            new(WorkspaceModule.Datasheets, "Datasheets", null, "Datasheets", "Index",
+                new { system = "Biogas", projectId = context.ProjectId })
         };
     }
 }

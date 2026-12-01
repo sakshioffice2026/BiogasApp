@@ -65,6 +65,11 @@ builder.Services.AddScoped<GasHolderService>();
 builder.Services.AddScoped<PumpPipingService>();
 builder.Services.AddScoped<UtilitiesService>();
 
+// ---------- Common datasheets (Biogas + EPC) ----------
+builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasDatasheetSourceAdapter>();
+builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasApp.Epc.Business.Services.EpcDatasheetSourceAdapter>();
+builder.Services.AddScoped<IDatasheetService, DatasheetService>();
+builder.Services.AddScoped<ICommonDatasheetExport, CommonDatasheetExport>();
 // ---------- EPC drawings ----------
 builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.IDrawingRepository, BiogasApp.Epc.Repositories.Repositories.DrawingRepository>();
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.IDrawingService, BiogasApp.Epc.Business.Drawing.DrawingService>();

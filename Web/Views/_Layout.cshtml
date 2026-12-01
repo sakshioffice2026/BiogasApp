@@ -1,6 +1,8 @@
 @using System.Globalization
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Html
+@using Web.Workspace
+@inject IProjectContextProvider ProjectWorkspaces
 @{
     /* ======================================================================
        Unified application shell for BiogasApp.
@@ -27,6 +29,9 @@
     var fullBleed = isAuth && ViewData["FullBleed"] is true;
 
     var plantFilter = Context.Request.Query["plantType"].ToString();
+    var dsSystem = (Context.Request.Query["system"].ToString() ?? string.Empty).ToLowerInvariant();
+    if (dsSystem.Length == 0) { dsSystem = (rv["system"]?.ToString() ?? string.Empty).ToLowerInvariant(); }
+    var ctxEpc = isEpc || (ctrl == "datasheets" && dsSystem == "epc");
 
     /* ---------- common project context: ProjectSystem + string ProjectId + PlantType ---------- */
     var projectSystem = string.Empty;   // "Biogas" | "Epc"
@@ -47,7 +52,7 @@
 
     if (isAuth)
     {
-        if (isEpc)
+        if (ctxEpc)
         {
             if (long.TryParse(rawProjectId, NumberStyles.None, CultureInfo.InvariantCulture, out var epcParsed) && epcParsed > 0)
             {
@@ -72,15 +77,36 @@
     else if (isEpc && ctrl == "zld") { plantLabel = "ZLD"; }
     plantLabel ??= ViewData["PlantType"] as string;
 
-    var systemLabel = projectSystem == "Biogas" ? "Biogas" : (plantLabel ?? "EPC");
-    var projectCaption = string.Empty;
+    /* ---------- workspace lookup: one adapter per project system ---------- */
+    ProjectWorkspace workspace = null;
     if (hasProject)
     {
-        var givenName = ViewData["ProjectName"] as string;
-        projectCaption = !string.IsNullOrWhiteSpace(givenName)
-            ? givenName
-            : (projectSystem == "Biogas" ? "Project " + projectId.Substring(0, 8) : "Project #" + projectId);
+        workspace = await ProjectWorkspaces.GetAsync(
+            projectSystem == "Epc" ? ProjectSystem.Epc : ProjectSystem.Biogas,
+            projectId,
+            Context.RequestAborted);
+        hasProject = workspace != null;
     }
+
+    var projectCaption = string.Empty;
+    var projectCode = string.Empty;
+    var projectStatus = string.Empty;
+    if (workspace != null)
+    {
+        switch (workspace.Context.PlantType)
+        {
+            case WorkspacePlantType.Etp: plantLabel = "ETP"; break;
+            case WorkspacePlantType.Stp: plantLabel = "STP"; break;
+            case WorkspacePlantType.Zld: plantLabel = "ZLD"; break;
+        }
+
+        var givenName = ViewData["ProjectName"] as string;
+        projectCaption = !string.IsNullOrWhiteSpace(givenName) ? givenName : workspace.Context.Name;
+        projectCode = workspace.Context.Code ?? string.Empty;
+        projectStatus = workspace.Context.Status ?? string.Empty;
+    }
+
+    var systemLabel = projectSystem == "Biogas" ? "Biogas" : (plantLabel ?? "EPC");
 
     /* ---------- user ---------- */
     var fullName = User.FindFirstValue(ClaimTypes.Name) ?? "User";
@@ -153,7 +179,599 @@
         <link rel="stylesheet" href="~/css/epc.css" asp-append-version="true" />
     }
 
-    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+    <style>
+        /* ================= Enterprise shell (ent-*) =================
+                           Scoped to new class names so existing bp-* page styles keep working. */
+        :root {
+            --ent-bg: var(--bp-tint-2);
+            --ent-surface: var(--bp-surface);
+            --ent-border: var(--bp-row-line);
+            --ent-navy: var(--bp-ink);
+            --ent-navy-2: var(--bp-tint);
+            --ent-blue: var(--bp-link);
+            --ent-blue-2: var(--bp-focus);
+            --ent-blue-tint: var(--bp-tint);
+            --ent-emerald: #047857;
+            --ent-emerald-2: var(--bp-emerald);
+            --ent-emerald-tint: rgba(0, 196, 140, .14);
+            --ent-text: var(--bp-text);
+            --ent-muted: var(--bp-ink-mute);
+            --ent-header-h: 56px;
+            --ent-ctx-h: 0px;
+            --ent-side-w: 248px;
+            --ent-side-w-collapsed: 64px;
+            --ent-font: var(--bp-font);
+            /* keep legacy tokens in step with the new header height */
+            --bp-top-h: 56px;
+        }
+
+        body.ent-body {
+            color: var(--ent-text);
+            font-family: var(--ent-font);
+            line-height: 1.5;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ent-ico {
+            width: 20px;
+            height: 20px;
+            flex: 0 0 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .ent-skip {
+            position: fixed;
+            left: 12px;
+            top: -48px;
+            z-index: 2000;
+            padding: 8px 14px;
+            background: var(--ent-blue);
+            color: #fff;
+            border-radius: 6px;
+            transition: top .15s ease;
+        }
+
+            .ent-skip:focus {
+                top: 8px;
+                color: #fff;
+            }
+
+        /* ---------- header ---------- */
+        .ent-header {
+            position: fixed;
+            inset: 0 0 auto 0;
+            z-index: 1040;
+            height: var(--ent-header-h);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 16px 0 8px;
+            background: var(--bp-surface);
+            border-bottom: 1px solid var(--ent-border);
+            color: var(--bp-text);
+        }
+
+        .ent-iconbtn {
+            display: inline-grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--bp-ink-soft);
+            cursor: pointer;
+        }
+
+            .ent-iconbtn:hover {
+                background: var(--ent-navy-2);
+                color: var(--bp-ink);
+            }
+
+            .ent-iconbtn:focus-visible,
+            .ent-user:focus-visible,
+            .ent-newbtn:focus-visible {
+                outline: 2px solid var(--bp-focus);
+                outline-offset: 2px;
+            }
+
+        .ent-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--bp-ink);
+            font-weight: 600;
+            font-size: 15.5px;
+            text-decoration: none;
+            letter-spacing: -.005em;
+        }
+
+            .ent-brand:hover {
+                color: var(--bp-ink);
+            }
+
+        .ent-brand__mark {
+            width: 28px;
+            height: 28px;
+        }
+
+        .ent-brand__name em {
+            font-style: normal;
+            color: var(--bp-link);
+        }
+
+        .ent-header__spacer {
+            flex: 1;
+        }
+
+        .ent-newbtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--bp-grad-deep);
+            color: #fff;
+            font-weight: 500;
+            font-size: 13.5px;
+        }
+
+            .ent-newbtn:hover {
+                background: var(--bp-grad-deep);
+                filter: brightness(1.1);
+                color: #fff;
+            }
+
+            .ent-newbtn .ent-ico {
+                width: 16px;
+                height: 16px;
+                flex-basis: 16px;
+            }
+
+        .ent-guest-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+            .ent-guest-actions a {
+                display: inline-flex;
+                align-items: center;
+                height: 34px;
+                padding: 0 14px;
+                border-radius: 8px;
+                font-size: 13.5px;
+                font-weight: 500;
+                text-decoration: none;
+                color: var(--bp-text);
+            }
+
+                .ent-guest-actions a.is-primary {
+                    background: var(--bp-grad-deep);
+                    color: #fff;
+                }
+
+        .ent-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 8px 4px 4px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--bp-text);
+            text-align: left;
+        }
+
+            .ent-user:hover {
+                background: var(--ent-navy-2);
+            }
+
+        .ent-user__avatar {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bp-grad-deep);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .ent-user__meta {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .ent-user__name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--bp-ink);
+        }
+
+        .ent-user__role {
+            font-size: 11.5px;
+            color: var(--bp-ink-mute);
+        }
+
+        .ent-menu {
+            border: 1px solid var(--ent-border);
+            border-radius: 10px;
+            padding: 6px;
+            font-size: 14px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .12);
+        }
+
+            .ent-menu .dropdown-item {
+                border-radius: 6px;
+                padding: 8px 12px;
+            }
+
+                .ent-menu .dropdown-item:active {
+                    background: var(--ent-blue-2);
+                }
+
+        .ent-menu__label {
+            padding: 6px 12px 2px;
+            font-size: 12px;
+            color: var(--ent-muted);
+        }
+
+        /* ---------- sidebar ---------- */
+        .ent-sidebar {
+            position: fixed;
+            z-index: 1030;
+            top: var(--ent-header-h);
+            bottom: 0;
+            left: 0;
+            width: var(--ent-side-w);
+            padding: 12px 10px 16px;
+            overflow-y: auto;
+            background: var(--ent-surface);
+            border-right: 1px solid var(--ent-border);
+            transition: width .18s ease;
+        }
+
+        .ent-nav {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .ent-nav__group {
+            margin: 14px 10px 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ent-muted);
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+            .ent-nav__group:first-child {
+                margin-top: 2px;
+            }
+
+        .ent-link {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 38px;
+            padding: 0 10px;
+            border-radius: 8px;
+            color: var(--bp-text);
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+            .ent-link:hover {
+                background: var(--bp-tint-2);
+                color: var(--ent-navy);
+            }
+
+            .ent-link:focus-visible {
+                outline: 2px solid var(--ent-blue-2);
+                outline-offset: -2px;
+            }
+
+            .ent-link.is-active {
+                background: var(--bp-grad-soft);
+                color: var(--bp-ink);
+                font-weight: 600;
+            }
+
+                .ent-link.is-active::before {
+                    content: "";
+                    position: absolute;
+                    left: -10px;
+                    top: 8px;
+                    bottom: 8px;
+                    width: 3px;
+                    border-radius: 0 3px 3px 0;
+                    background: var(--bp-grad-flow);
+                }
+
+        .ent-link__label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        html.ent-collapsed .ent-sidebar {
+            width: var(--ent-side-w-collapsed);
+        }
+
+        html.ent-collapsed .ent-link__label {
+            display: none;
+        }
+
+        html.ent-collapsed .ent-nav__group {
+            height: 1px;
+            margin: 10px 8px;
+            padding: 0;
+            font-size: 0;
+            background: var(--ent-border);
+        }
+
+        html.ent-collapsed .ent-link {
+            justify-content: center;
+            padding: 0;
+        }
+
+        .ent-backdrop {
+            display: none;
+        }
+
+        /* ---------- shell + content ---------- */
+        .ent-shell {
+            padding-top: var(--ent-header-h);
+            min-height: 100vh;
+            transition: margin-left .18s ease;
+        }
+
+        body.bp-has-rail .ent-shell {
+            margin-left: var(--ent-side-w);
+        }
+
+        html.ent-collapsed body.bp-has-rail .ent-shell {
+            margin-left: var(--ent-side-w-collapsed);
+        }
+
+        .ent-main {
+            outline: none;
+            padding: 24px 28px 32px;
+        }
+
+        .ent-content {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        .ent-main--guest {
+            display: grid;
+            align-items: center;
+            min-height: calc(100vh - var(--ent-header-h));
+        }
+
+        .ent-main--bleed {
+            padding: 0;
+            height: calc(100vh - var(--ent-header-h) - var(--ent-ctx-h));
+            overflow: hidden;
+        }
+
+            .ent-main--bleed .ent-content {
+                max-width: none;
+                height: 100%;
+                margin: 0;
+            }
+
+        .ent-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 32px;
+            padding-top: 14px;
+            border-top: 1px solid var(--ent-border);
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+            .ent-footer a {
+                color: var(--ent-muted);
+            }
+
+        /* ---------- project context bar ---------- */
+        .ent-context {
+            position: sticky;
+            top: var(--ent-header-h);
+            z-index: 1020;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            height: 44px;
+            padding: 0 28px;
+            background: var(--ent-surface);
+            border-bottom: 1px solid var(--ent-border);
+        }
+
+        .ent-shell.has-context {
+            --ent-ctx-h: 44px;
+        }
+
+        .ent-context__id {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 0 1 auto;
+        }
+
+        .ent-context__name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--ent-navy);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 260px;
+        }
+
+        .ent-context__code {
+            font-size: 12px;
+            color: var(--ent-muted);
+            white-space: nowrap;
+        }
+
+        .ent-badge {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            background: var(--ent-blue-tint);
+            color: var(--ent-blue);
+        }
+
+            .ent-badge.is-biogas {
+                background: var(--ent-emerald-tint);
+                color: var(--ent-emerald);
+            }
+
+        .ent-tabs {
+            display: flex;
+            align-items: stretch;
+            gap: 2px;
+            height: 100%;
+            margin-left: auto;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+            .ent-tabs::-webkit-scrollbar {
+                display: none;
+            }
+
+        .ent-tab {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 12px;
+            border-bottom: 2px solid transparent;
+            color: var(--bp-ink-soft);
+            font-size: 13.5px;
+            font-weight: 500;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+            .ent-tab:hover {
+                color: var(--ent-navy);
+                background: var(--bp-tint-2);
+            }
+
+            .ent-tab:focus-visible {
+                outline: 2px solid var(--ent-blue-2);
+                outline-offset: -2px;
+            }
+
+            .ent-tab.is-active {
+                color: var(--ent-blue);
+                font-weight: 600;
+                border-bottom-color: var(--ent-blue-2);
+            }
+
+        /* ---------- responsive ---------- */
+        @@media (max-width: 991.98px) {
+            .ent-sidebar {
+                width: min(280px, 86vw);
+                transform: translateX(-100%);
+                transition: transform .2s ease;
+                box-shadow: none;
+            }
+
+            html.ent-collapsed .ent-sidebar {
+                width: min(280px, 86vw);
+            }
+
+            html.ent-collapsed .ent-link__label {
+                display: inline;
+            }
+
+            html.ent-collapsed .ent-link {
+                justify-content: flex-start;
+                padding: 0 10px;
+            }
+
+            html.ent-collapsed .ent-nav__group {
+                height: auto;
+                margin: 14px 10px 4px;
+                font-size: 12px;
+                background: transparent;
+            }
+
+            body.ent-nav-open .ent-sidebar {
+                transform: none;
+                box-shadow: 0 0 40px rgba(15, 23, 42, .25);
+            }
+
+            body.ent-nav-open .ent-backdrop {
+                display: block;
+                position: fixed;
+                inset: var(--ent-header-h) 0 0 0;
+                z-index: 1025;
+                background: rgba(15, 23, 42, .45);
+            }
+
+            body.bp-has-rail .ent-shell,
+            html.ent-collapsed body.bp-has-rail .ent-shell {
+                margin-left: 0;
+            }
+
+            .ent-main {
+                padding: 16px 14px 24px;
+            }
+
+            .ent-context {
+                padding: 0 14px;
+                gap: 10px;
+            }
+
+            .ent-context__name {
+                max-width: 140px;
+            }
+
+            .ent-user__meta {
+                display: none;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .ent-brand__name {
+                display: none;
+            }
+
+            .ent-newbtn span {
+                display: none;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .ent-sidebar,
+            .ent-shell,
+            .ent-skip {
+                transition: none;
+            }
+        }
+    </style>
 
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/simulation-theme.css" asp-append-version="true" />
@@ -357,9 +975,9 @@
                         </a>
                     </li>
                     <li>
-                        <a class="ent-link @Act(On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal))" title="Datasheets"
-                           asp-area="" asp-controller="Pid" asp-action="DatasheetProjects"
-                           aria-current="@Cur(On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal))">
+                        <a class="ent-link @Act(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))" title="Datasheets"
+                           asp-area="" asp-controller="Datasheets" asp-action="Index"
+                           aria-current="@Cur(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))">
                             @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
                         </a>
                     </li>
@@ -395,44 +1013,47 @@
                 <div class="ent-context__id">
                     <span class="ent-badge @(projectSystem == "Biogas" ? "is-biogas" : string.Empty)">@systemLabel</span>
                     <span class="ent-context__name" title="@projectCaption">@projectCaption</span>
+                    @if (projectCode.Length > 0)
+                    {
+                        <span class="ent-context__code">@projectCode</span>
+                    }
+                    @if (projectStatus.Length > 0)
+                    {
+                        <span class="ent-badge">@projectStatus</span>
+                    }
                 </div>
 
                 <nav class="ent-tabs" aria-label="Project navigation">
+                    @foreach (var m in workspace.Modules)
+                    {
+                        var mArea = (m.Area ?? string.Empty).ToLowerInvariant();
+                        var mCtrl = m.Controller.ToLowerInvariant();
+                        var mOn = area == mArea && ctrl == mCtrl
+                        && !(m.Module == WorkspaceModule.Pfd && action == "register");
+                        var mRoute = new Microsoft.AspNetCore.Routing.RouteValueDictionary(m.RouteValues)
+                        {
+                            ["area"] = m.Area ?? string.Empty
+                        };
+                        <a class="ent-tab @Act(mOn)" aria-current="@Cur(mOn)"
+                           href="@Url.Action(m.Action, m.Controller, mRoute)">@m.Label</a>
+                    }
+
+                    @* System-specific tabs that are not common modules yet *@
                     @if (projectSystem == "Epc")
                     {
-                        <a class="ent-tab @Act(On("epc", "project"))" aria-current="@Cur(On("epc", "project"))"
-                           asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@epcProjectId">Overview</a>
-
-                        @if (ctrl == "etp" || ctrl == "stp" || ctrl == "zld")
+                        if (ctrl == "etp" || ctrl == "stp" || ctrl == "zld")
                         {
                             <a class="ent-tab is-active" aria-current="page"
                                asp-area="Epc" asp-controller="@(ctrl == "stp" ? "Stp" : ctrl == "zld" ? "Zld" : "Etp")"
                                asp-action="Intake" asp-route-projectId="@epcProjectId">Stream intake</a>
                         }
-
-                        <a class="ent-tab @Act(On("epc", "site"))" aria-current="@Cur(On("epc", "site"))"
-                           asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@epcProjectId">Site assessment</a>
-                        <a class="ent-tab @Act(On("epc", "drawing") && action != "register")" aria-current="@Cur(On("epc", "drawing") && action != "register")"
-                           asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@epcProjectId">PFD</a>
-                        <a class="ent-tab @Act(On("epc", "layout"))" aria-current="@Cur(On("epc", "layout"))"
-                           asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@epcProjectId">Site layout</a>
-                        <a class="ent-tab @Act(On("epc", "pid"))" aria-current="@Cur(On("epc", "pid"))"
-                           asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@epcProjectId">P&amp;ID</a>
                         <a class="ent-tab @Act(On("epc", "drawing") && action == "register")" aria-current="@Cur(On("epc", "drawing") && action == "register")"
                            asp-area="Epc" asp-controller="Drawing" asp-action="Register" asp-route-projectId="@epcProjectId">Drawing register</a>
                     }
                     else
                     {
-                        <a class="ent-tab @Act(On("", "project"))" aria-current="@Cur(On("", "project"))"
-                           asp-area="" asp-controller="Project" asp-action="Detail" asp-route-id="@bioProjectId">Overview</a>
                         <a class="ent-tab @Act(On("", "simulation"))" aria-current="@Cur(On("", "simulation"))"
                            asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Simulation</a>
-                        <a class="ent-tab @Act(On("", "site"))" aria-current="@Cur(On("", "site"))"
-                           asp-area="" asp-controller="Site" asp-action="Edit" asp-route-projectId="@bioProjectId">Site</a>
-                        <a class="ent-tab @Act(On("", "layout"))" aria-current="@Cur(On("", "layout"))"
-                           asp-area="" asp-controller="Layout" asp-action="Editor" asp-route-projectId="@bioProjectId">Site layout</a>
-                        <a class="ent-tab @Act(On("", "pid"))" aria-current="@Cur(On("", "pid"))"
-                           asp-area="" asp-controller="Pid" asp-action="Index" asp-route-projectId="@bioProjectId">P&amp;ID</a>
                         <a class="ent-tab @Act(On("", "workflow"))" aria-current="@Cur(On("", "workflow"))"
                            asp-area="" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@bioProjectId">Checklist</a>
                         <a class="ent-tab @Act(On("", "dashboard"))" aria-current="@Cur(On("", "dashboard"))"

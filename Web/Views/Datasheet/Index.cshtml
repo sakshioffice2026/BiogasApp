@@ -1,0 +1,112 @@
+@model BiogasApp.Model.DTOs.CommonDatasheetWorkspaceDto
+@using BiogasApp.Database.Enums
+@{
+    ViewData["Title"] = "Datasheets - " + Model.ProjectName;
+    var system = Model.SourceSystem.ToString();
+
+    string BadgeClass(DatasheetStatus s) => s switch
+    {
+        DatasheetStatus.Approved => "text-bg-success",
+        DatasheetStatus.InReview => "text-bg-warning",
+        DatasheetStatus.Rejected => "text-bg-danger",
+        DatasheetStatus.Superseded => "text-bg-light border",
+        _ => "text-bg-secondary"
+    };
+
+    string StatusText(DatasheetStatus s) => s == DatasheetStatus.InReview ? "In review" : s.ToString();
+
+    var total = Model.Items.Count;
+    var saved = Model.Items.Count(i => i.HasSavedRecord);
+    var approved = Model.Items.Count(i => i.HasSavedRecord && i.Status == DatasheetStatus.Approved);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="mb-0">Equipment datasheets</h1>
+        <div class="text-muted">
+            @Model.ProjectName
+            <span class="ent-badge @(Model.SourceSystem == DatasheetSourceSystem.Biogas ? "is-biogas" : string.Empty) ms-1">@Model.PlantType</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm"
+           asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (Excel)</a>
+        <a class="btn btn-outline-primary btn-sm"
+           asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (PDF)</a>
+        <a class="btn btn-sm" asp-action="Index" asp-route-system="" asp-route-projectId="">All projects</a>
+    </div>
+</div>
+
+<div class="alert alert-info" role="note">
+    Values come from the preliminary proposal calculation. They are estimates, not validated engineering designs,
+    until a datasheet revision is approved.
+</div>
+
+<div class="d-flex flex-wrap gap-4 mb-3 text-muted small">
+    <span><strong class="text-body">@total</strong> equipment items</span>
+    <span><strong class="text-body">@saved</strong> with a saved datasheet</span>
+    <span><strong class="text-body">@approved</strong> approved</span>
+</div>
+
+<div class="card">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body text-muted">
+            No equipment found for this project yet. Generate the proposal or equipment list first.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Tag</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Type</th>
+                        <th scope="col" class="text-end">Qty</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Rev</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@i.Tag</td>
+                            <td>@i.Name</td>
+                            <td>@i.EquipmentType</td>
+                            <td class="text-end">@i.Quantity</td>
+                            <td>
+                                @if (i.HasSavedRecord)
+                                {
+                                    <span class="badge @BadgeClass(i.Status)">@StatusText(i.Status)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-light border">Not saved</span>
+                                }
+                            </td>
+                            <td class="text-end">@(i.HasSavedRecord ? i.CurrentRevisionNo.ToString() : "-")</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-primary"
+                                   asp-action="Editor"
+                                   asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+                                   asp-route-equipmentId="@i.SourceEquipmentId">Open</a>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   asp-action="ExportPdf"
+                                   asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+                                   asp-route-equipmentId="@i.SourceEquipmentId">PDF</a>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   asp-action="ExportExcel"
+                                   asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+                                   asp-route-equipmentId="@i.SourceEquipmentId">Excel</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,6 +1,6 @@
 /* EPC area styles, scoped so BiogasApp pages are not affected */
-.epc-area {
-.epc-nav {
+.ent-content {
+    .epc-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
