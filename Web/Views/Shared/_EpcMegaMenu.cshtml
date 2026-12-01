@@ -1,0 +1,423 @@
+@using System.Globalization
+@{
+    /* ======================================================================
+       EPC mega-menu opened from the sidebar "EPC" link.
+       Path: Web/Views/Shared/_EpcMegaMenu.cshtml
+       Items that need a project open the project list when none is selected.
+       ====================================================================== */
+
+    var megaRoute = ViewContext.RouteData.Values;
+    var megaIsEpc = string.Equals(megaRoute["area"]?.ToString(), "Epc", StringComparison.OrdinalIgnoreCase);
+    var megaCtrl = (megaRoute["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var megaAction = (megaRoute["action"]?.ToString() ?? string.Empty).ToLowerInvariant();
+
+    var rawId = Context.Request.Query["projectId"].ToString();
+    if (string.IsNullOrEmpty(rawId))
+    {
+        rawId = megaRoute["projectId"]?.ToString() ?? string.Empty;
+    }
+    if (string.IsNullOrEmpty(rawId) && megaCtrl == "project" && (megaAction == "details" || megaAction == "edit"))
+    {
+        rawId = megaRoute["id"]?.ToString() ?? string.Empty;
+    }
+
+    var isEpcContext = megaIsEpc
+        || string.Equals(Context.Request.Query["system"].ToString(), "Epc", StringComparison.OrdinalIgnoreCase);
+
+    long pid = 0;
+    var hasPid = isEpcContext
+        && long.TryParse(rawId, NumberStyles.None, CultureInfo.InvariantCulture, out pid)
+        && pid > 0;
+
+    var projectList = Url.Action("Index", "Project", new { area = "Epc" });
+
+    string ForProject(string controller, string action) =>
+        hasPid ? Url.Action(action, controller, new { area = "Epc", projectId = pid }) : projectList;
+
+    var overview = hasPid ? Url.Action("Details", "Project", new { area = "Epc", id = pid }) : projectList;
+    var datasheets = hasPid
+        ? Url.Action("Index", "Datasheets", new { area = "", system = "Epc", projectId = pid })
+        : Url.Action("Index", "Datasheets", new { area = "" });
+
+    var pickHint = "Select project";
+    string Hint(string text) => hasPid ? text : pickHint;
+
+    var sections = new (string Key, string Title, (string Label, string Hint, string Url)[] Items)[]
+    {
+        ("A", "Project Engineering", new (string, string, string)[]
+        {
+            ("Enquiries", "Intake", Url.Action("Index", "Enquiry", new { area = "Epc" })),
+            ("Proposals", "BOQ", Url.Action("Index", "Proposal", new { area = "Epc" })),
+            ("Projects", "All", projectList)
+        }),
+        ("B", "Design & Engineering", new (string, string, string)[]
+        {
+            ("Design Basis", Hint("Specs"), overview),
+            ("Process Design", Hint("Sizing"), overview),
+            ("PFD", Hint("Flow"), ForProject("Drawing", "Index")),
+            ("Process Calculations", "Mass", Url.Action("Index", "Proposal", new { area = "Epc" })),
+            ("Hydraulic Calculations", Hint("TDH"), ForProject("Drawing", "Index"))
+        }),
+        ("C", "Documentation", new (string, string, string)[]
+        {
+            ("Drawings", Hint("Register"), ForProject("Drawing", "Register")),
+            ("P&ID", Hint("Editor"), ForProject("Pid", "Index")),
+            ("Equipment Register", Hint("Tags"), ForProject("Drawing", "Index")),
+            ("Equipment Datasheets", "MDS", datasheets),
+            ("Instrument Schedule", Hint("I/O"), ForProject("Drawing", "Index")),
+            ("Reports", "Coming soon", null)
+        }),
+        ("D", "Site & Layout", new (string, string, string)[]
+        {
+            ("Site Assessment", Hint("Survey"), ForProject("Site", "Index")),
+            ("Site Layout", Hint("Zoning"), ForProject("Layout", "Index")),
+            ("Equipment Positioning", Hint("GA"), ForProject("Layout", "Editor")),
+            ("Plot Plan", Hint("Master"), ForProject("Site", "Edit"))
+        })
+    };
+
+    var plants = new (int Type, string Code, string Tag, string Tone)[]
+    {
+        (1, "ETP", "Effluent", "is-etp"),
+        (2, "STP", "Sewage", "is-stp"),
+        (3, "ZLD", "Zero Liquid", "is-zld")
+    };
+}
+
+<style>
+    .ent-mega {
+        position: fixed;
+        z-index: 1052;
+        top: var(--ent-header-h);
+        left: var(--ent-side-w);
+        width: min(1080px, calc(100vw - var(--ent-side-w) - 8px));
+        max-height: calc(100vh - var(--ent-header-h) - 16px);
+        overflow-y: auto;
+        padding: 20px;
+        background: #fff;
+        border: 1px solid var(--ent-border);
+        border-radius: 0 0 12px 0;
+        box-shadow: 0 24px 48px rgba(15, 23, 42, .22);
+    }
+
+        .ent-mega[hidden] {
+            display: none;
+        }
+
+    html.ent-collapsed .ent-mega {
+        left: var(--ent-side-w-collapsed);
+        width: min(1080px, calc(100vw - var(--ent-side-w-collapsed) - 8px));
+    }
+
+    .ent-mega__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #F1F5F9;
+    }
+
+    .ent-mega__title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ent-navy);
+    }
+
+    .ent-mega__badge {
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #1E3A8A;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .ent-mega__sub {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--ent-muted);
+    }
+
+    .ent-mega__views {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ent-mega__view {
+        padding: 4px 10px;
+        border: 1px solid;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .ent-mega__view.is-etp {
+        border-color: #A7F3D0;
+        background: #ECFDF5;
+        color: #065F46;
+    }
+
+    .ent-mega__view.is-stp {
+        border-color: #BFDBFE;
+        background: #EFF6FF;
+        color: #1E40AF;
+    }
+
+    .ent-mega__view.is-zld {
+        border-color: #CBD5E1;
+        background: #F1F5F9;
+        color: #1E293B;
+    }
+
+    .ent-mega__close {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ent-muted);
+        cursor: pointer;
+    }
+
+        .ent-mega__close:hover {
+            background: #F1F5F9;
+            color: var(--ent-navy);
+        }
+
+    .ent-mega__grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .ent-mega__col {
+        padding: 12px;
+        border: 1px solid var(--ent-border);
+        border-radius: 8px;
+        background: #F8FAFC;
+    }
+
+        .ent-mega__col.is-plants {
+            border-color: #A7F3D0;
+            background: #F0FDF8;
+        }
+
+    .ent-mega__coltitle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #1E3A8A;
+    }
+
+        .ent-mega__coltitle b {
+            display: grid;
+            place-items: center;
+            width: 20px;
+            height: 20px;
+            flex: 0 0 20px;
+            border-radius: 4px;
+            background: #1E3A8A;
+            color: #fff;
+            font-size: 10px;
+        }
+
+    .is-plants .ent-mega__coltitle {
+        color: #064E3B;
+    }
+
+        .is-plants .ent-mega__coltitle b {
+            background: #047857;
+        }
+
+    .ent-mega__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .ent-mega__item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        border-radius: 5px;
+        color: var(--ent-text-2);
+        font-size: 12px;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+    a.ent-mega__item:hover {
+        background: #fff;
+        color: var(--ent-blue);
+    }
+
+    .ent-mega__item small {
+        flex: 0 0 auto;
+        font-size: 10px;
+        color: #94A3B8;
+    }
+
+    .ent-mega__item.is-disabled {
+        color: #94A3B8;
+    }
+
+    .ent-mega__plant {
+        margin-bottom: 6px;
+        padding: 8px 10px;
+        border: 1px solid var(--ent-border);
+        background: #fff;
+        font-weight: 600;
+        color: var(--ent-navy);
+    }
+
+        .ent-mega__plant.is-etp {
+            border-color: #A7F3D0;
+        }
+
+        .ent-mega__plant.is-stp {
+            border-color: #BFDBFE;
+        }
+
+    @@media (max-width: 1199.98px) {
+        .ent-mega__grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 991.98px) {
+        .ent-mega,
+        html.ent-collapsed .ent-mega {
+            left: 8px;
+            width: calc(100vw - 16px);
+        }
+
+        .ent-mega__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .ent-mega__grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
+
+<div class="ent-mega" id="entEpcMega" role="dialog" aria-labelledby="entEpcMegaTitle" hidden>
+    <div class="ent-mega__head">
+        <div>
+            <h2 class="ent-mega__title" id="entEpcMegaTitle">
+                <span class="ent-mega__badge">EPC WORKSPACE</span>
+                Engineering, Procurement &amp; Construction Navigation
+            </h2>
+            <p class="ent-mega__sub">Select a process plant view (ETP, STP, ZLD) or jump directly into an engineering discipline.</p>
+        </div>
+        <div class="ent-mega__views">
+            @foreach (var p in plants)
+            {
+                <a class="ent-mega__view @p.Tone" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@p.Type">@p.Code View</a>
+            }
+            <button type="button" class="ent-mega__close" data-ent-mega-close aria-label="Close EPC menu">&#10005;</button>
+        </div>
+    </div>
+
+    <div class="ent-mega__grid">
+        @foreach (var section in sections)
+        {
+            <div class="ent-mega__col">
+                <h3 class="ent-mega__coltitle"><b>@section.Key</b><span>@section.Title</span></h3>
+                <ul class="ent-mega__list">
+                    @foreach (var item in section.Items)
+                    {
+                        <li>
+                            @if (item.Url == null)
+                            {
+                                <span class="ent-mega__item is-disabled" aria-disabled="true"><span>@item.Label</span><small>@item.Hint</small></span>
+                            }
+                            else
+                            {
+                                <a class="ent-mega__item" href="@item.Url"><span>@item.Label</span><small>@item.Hint</small></a>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="ent-mega__col is-plants">
+            <h3 class="ent-mega__coltitle"><b>E</b><span>Process Plants</span></h3>
+            <ul class="ent-mega__list">
+                @foreach (var p in plants)
+                {
+                    <li>
+                        <a class="ent-mega__item ent-mega__plant @p.Tone" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@p.Type">
+                            <span>@p.Code</span><small>@p.Tag</small>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var trigger = document.getElementById('entEpcTrigger');
+        var menu = document.getElementById('entEpcMega');
+        if (!trigger || !menu) return;
+
+        document.documentElement.classList.add('ent-has-mega');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', 'entEpcMega');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        function setOpen(open) {
+            menu.hidden = !open;
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        trigger.addEventListener('click', function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            var open = menu.hidden;
+            setOpen(open);
+            if (open) {
+                var first = menu.querySelector('a');
+                if (first) first.focus();
+            }
+        });
+
+        menu.querySelector('[data-ent-mega-close]').addEventListener('click', function () {
+            setOpen(false);
+            trigger.focus();
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) setOpen(false);
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !menu.hidden) {
+                setOpen(false);
+                trigger.focus();
+            }
+        });
+    })();
+</script>

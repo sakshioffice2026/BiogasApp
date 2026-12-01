@@ -129,6 +129,27 @@
     string Act(bool on) => on ? "is-active" : string.Empty;
     string Cur(bool on) => on ? "page" : null;
 
+    var isPidEditor = ctrl == "pid" && action == "editor";
+    var isDatasheetSection = On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal));
+    var isDrawingSection = On("", "cad") || On("epc", "drawing", "pid")
+        || (On("", "pid") && !action.StartsWith("datasheet", StringComparison.Ordinal));
+    var isEpcSection = isEpc && !isDrawingSection;
+
+    var sectionLabel = isDatasheetSection ? "Datasheets"
+        : isDrawingSection ? "Drawings & P&ID"
+        : isEpc ? (plantLabel == null ? "EPC" : "EPC / " + plantLabel)
+        : ctrl switch
+        {
+            "dashboard" => "Dashboard",
+            "project" or "simulation" or "workflow" => "Projects",
+            "assessment" => "Site assessments",
+            "enquiry" => "Enquiries",
+            "feedstock" => "Feedstock",
+            "admin" => "Administration",
+            "account" => "Account",
+            _ => ViewData["Title"] as string ?? "Home"
+        };
+
     var icons = new Dictionary<string, string>
     {
         ["dashboard"] = "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>",
@@ -141,6 +162,8 @@
         ["datasheet"] = "<path d=\"M6 3h9l4 4v14H6Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h7M9 17h7\"/>",
         ["feedstock"] = "<path d=\"M20 4C10 4 5 9 5 19\"/><path d=\"M5 19c0-7 5-12 15-15\"/><path d=\"M5 19c4-4 7-7 11-9\"/>",
         ["admin"] = "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z\"/><path d=\"m9 12 2 2 4-4\"/>",
+        ["operations"] = "<path d=\"M3 12h4l3-7 4 14 3-7h4\"/>",
+        ["reports"] = "<path d=\"M3 3v18h18\"/><path d=\"m7 14 4-4 3 3 5-6\"/>",
         ["menu"] = "<path d=\"M4 7h16M4 12h16M4 17h16\"/>",
         ["plus"] = "<path d=\"M12 5v14M5 12h14\"/>",
         ["caret"] = "<path d=\"m6 9 6 6 6-6\"/>"
@@ -161,10 +184,12 @@
 
     <script type="importmap"></script>
     <script>
-        /* Restore the sidebar state before first paint to avoid a layout jump */
+        /* Restore the sidebar state before first paint to avoid a layout jump.
+           The P&ID editor always opens collapsed without changing the saved choice. */
         (function () {
+            var forceCollapsed = @(isPidEditor ? "true" : "false");
             try {
-                if (localStorage.getItem('ent.nav') === 'collapsed') {
+                if (forceCollapsed || localStorage.getItem('ent.nav') === 'collapsed') {
                     document.documentElement.classList.add('ent-collapsed');
                 }
             } catch (e) { }
@@ -182,8 +207,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                   Navy sidebar, white compact header, slate canvas.
-                   Scoped to ent-* so existing bp-* page styles keep working. */
+                           Navy sidebar, white compact header, slate canvas.
+                           Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -817,6 +842,176 @@
                 transition: none;
             }
         }
+
+        /* ---------- full-height sidebar, breadcrumb, EPC group ---------- */
+        .ent-sidebar {
+            top: 0;
+            z-index: 1041;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        .ent-side__top {
+            display: flex;
+            flex: 0 0 var(--ent-header-h);
+            align-items: center;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--ent-navy-2);
+        }
+
+        .ent-sidebar .ent-brand,
+        .ent-sidebar .ent-brand:hover {
+            color: #fff;
+        }
+
+        .ent-sidebar .ent-brand__name em {
+            color: #34D399;
+        }
+
+        .ent-side__nav {
+            flex: 1 0 auto;
+            padding: 12px 10px;
+        }
+
+        .ent-side__foot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-top: 1px solid var(--ent-navy-2);
+            font-size: 11.5px;
+            color: #94A3B8;
+            white-space: nowrap;
+        }
+
+        .ent-side__dot {
+            width: 8px;
+            height: 8px;
+            flex: 0 0 8px;
+            border-radius: 50%;
+            background: #10B981;
+        }
+
+        .ent-nav__divider {
+            height: 1px;
+            margin: 10px 4px;
+            background: var(--ent-navy-2);
+        }
+
+        .ent-link--epc {
+            color: #fff;
+            font-weight: 600;
+        }
+
+            .ent-link--epc .ent-ico {
+                color: #34D399;
+            }
+
+        .ent-link__tag {
+            margin-left: auto;
+            padding: 1px 6px;
+            border: 1px solid rgba(16, 185, 129, .3);
+            border-radius: 4px;
+            background: rgba(16, 185, 129, .15);
+            color: #6EE7B7;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .ent-link.is-disabled,
+        .ent-link.is-disabled:hover {
+            background: transparent;
+            color: #64748B;
+            cursor: default;
+        }
+
+            .ent-link.is-disabled:hover .ent-ico {
+                color: #94A3B8;
+            }
+
+        .ent-subnav {
+            list-style: none;
+            margin: 0;
+            padding: 0 0 0 16px;
+        }
+
+        html.ent-has-mega .ent-subnav {
+            display: none;
+        }
+
+        .ent-crumbs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            font-size: 12.5px;
+            color: var(--ent-muted);
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .ent-crumbs__sep {
+            color: #CBD5E1;
+        }
+
+        .ent-crumbs__current {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 600;
+            color: var(--ent-navy);
+        }
+
+        @@media (min-width: 992px) {
+            body.bp-has-rail .ent-header {
+                left: var(--ent-side-w);
+                transition: left .18s ease;
+            }
+
+            html.ent-collapsed body.bp-has-rail .ent-header {
+                left: var(--ent-side-w-collapsed);
+            }
+
+            html.ent-collapsed .ent-side__top {
+                justify-content: center;
+                padding: 0;
+            }
+
+            html.ent-collapsed .ent-sidebar .ent-brand__name,
+            html.ent-collapsed .ent-link__tag,
+            html.ent-collapsed .ent-side__foot .ent-link__label {
+                display: none;
+            }
+
+            html.ent-collapsed .ent-side__foot {
+                justify-content: center;
+                padding: 12px 0;
+            }
+
+            html.ent-collapsed .ent-subnav {
+                padding-left: 0;
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .ent-sidebar {
+                z-index: 1050;
+            }
+
+            body.ent-nav-open .ent-backdrop {
+                inset: 0;
+                z-index: 1049;
+            }
+
+            .ent-sidebar .ent-brand__name {
+                display: inline;
+            }
+
+            .ent-crumbs > span:first-child,
+            .ent-crumbs > span:nth-child(2) {
+                display: none;
+            }
+        }
     </style>
 
     @await RenderSectionAsync("Styles", required: false)
@@ -843,19 +1038,34 @@
             </button>
         }
 
-        <a class="ent-brand"
-           asp-area="" asp-controller="@(isAuth ? "Dashboard" : "Home")"
-           asp-action="Index"
-           aria-label="BiogasApp home">
-            <svg class="ent-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
-                <rect width="48" height="48" rx="11" fill="url(#bioLogo)" />
-                <path d="M24 6C17.5 13.5 15.5 18.5 18.2 23c1.4 2.3 10.2 2.3 11.6 0C32.5 18.5 30.5 13.5 24 6Z" fill="#34D399" />
-                <rect x="9" y="29" width="30" height="13" rx="4" fill="#FFFFFF" />
-                <path d="M13 36c3-2.4 5 2.4 8 0s5-2.4 8 0 4 1.6 6 0" stroke="#059669" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span class="ent-brand__name">Biogas<em>App</em></span>
-        </a>
+        @if (isAuth)
+        {
+            <nav class="ent-crumbs" aria-label="Breadcrumb">
+                <span>BiogasApp</span>
+                <span class="ent-crumbs__sep" aria-hidden="true">/</span>
+                <span class="ent-crumbs__current">@sectionLabel</span>
+                @if (hasProject && projectCaption.Length > 0)
+                {
+                    <span class="ent-crumbs__sep" aria-hidden="true">/</span>
+                    <span class="ent-crumbs__current">@projectCaption</span>
+                }
+            </nav>
+        }
+        else
+        {
+            <a class="ent-brand"
+               asp-area="" asp-controller="Home" asp-action="Index"
+               aria-label="BiogasApp home">
+                <svg class="ent-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                    <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
+                    <rect width="48" height="48" rx="11" fill="url(#bioLogo)" />
+                    <path d="M24 6C17.5 13.5 15.5 18.5 18.2 23c1.4 2.3 10.2 2.3 11.6 0C32.5 18.5 30.5 13.5 24 6Z" fill="#34D399" />
+                    <rect x="9" y="29" width="30" height="13" rx="4" fill="#FFFFFF" />
+                    <path d="M13 36c3-2.4 5 2.4 8 0s5-2.4 8 0 4 1.6 6 0" stroke="#059669" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="ent-brand__name">Biogas<em>App</em></span>
+            </a>
+        }
 
         <span class="ent-header__spacer"></span>
 
@@ -921,7 +1131,22 @@
     {
         <!-- ================= SIDEBAR ================= -->
         <aside class="ent-sidebar" id="entSidebar">
-            <nav aria-label="Main navigation">
+            <div class="ent-side__top">
+                <a class="ent-brand"
+                   asp-area="" asp-controller="Dashboard" asp-action="Index"
+                   aria-label="BiogasApp home">
+                    <svg class="ent-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
+                        <rect width="48" height="48" rx="11" fill="url(#bioLogo)" />
+                        <path d="M24 6C17.5 13.5 15.5 18.5 18.2 23c1.4 2.3 10.2 2.3 11.6 0C32.5 18.5 30.5 13.5 24 6Z" fill="#34D399" />
+                        <rect x="9" y="29" width="30" height="13" rx="4" fill="#FFFFFF" />
+                        <path d="M13 36c3-2.4 5 2.4 8 0s5-2.4 8 0 4 1.6 6 0" stroke="#059669" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span class="ent-brand__name">Biogas<em>App</em></span>
+                </a>
+            </div>
+
+            <nav class="ent-side__nav" aria-label="Main navigation">
                 <ul class="ent-nav">
 
                     <li>
@@ -931,16 +1156,89 @@
                             @Icon("dashboard")<span class="ent-link__label">Dashboard</span>
                         </a>
                     </li>
-
-                    <li class="ent-nav__group" role="presentation">Biogas</li>
-
                     <li>
-                        <a class="ent-link @Act(On("", "project"))" title="Biogas projects"
+                        <a class="ent-link @Act(On("", "project", "simulation", "workflow"))" title="Projects"
                            asp-area="" asp-controller="Project" asp-action="Index"
-                           aria-current="@Cur(On("", "project"))">
+                           aria-current="@Cur(On("", "project", "simulation", "workflow"))">
                             @Icon("projects")<span class="ent-link__label">Projects</span>
                         </a>
                     </li>
+                    <li>
+                        <a class="ent-link ent-link--epc @Act(isEpcSection)" id="entEpcTrigger" title="EPC"
+                           data-ent-mega-toggle
+                           asp-area="Epc" asp-controller="Project" asp-action="Index">
+                            @Icon("plant")<span class="ent-link__label">EPC</span>
+                            <span class="ent-link__tag">ETP·STP·ZLD</span>
+                        </a>
+                        <ul class="ent-subnav">
+                            <li>
+                                <a class="ent-link @Act(On("epc", "project") && plantFilter == "")" title="EPC projects"
+                                   asp-area="Epc" asp-controller="Project" asp-action="Index"
+                                   aria-current="@Cur(On("epc", "project") && plantFilter == "")">
+                                    @Icon("projects")<span class="ent-link__label">EPC projects</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="ent-link @Act(On("epc", "enquiry"))" title="EPC enquiries"
+                                   asp-area="Epc" asp-controller="Enquiry" asp-action="Index"
+                                   aria-current="@Cur(On("epc", "enquiry"))">
+                                    @Icon("enquiry")<span class="ent-link__label">EPC enquiries</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="ent-link @Act(On("epc", "proposal"))" title="Proposals"
+                                   asp-area="Epc" asp-controller="Proposal" asp-action="Index"
+                                   aria-current="@Cur(On("epc", "proposal"))">
+                                    @Icon("proposal")<span class="ent-link__label">Proposals</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="ent-link @Act(On("epc", "etp") || plantFilter == "1")" title="ETP projects"
+                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1"
+                                   aria-current="@Cur(On("epc", "etp") || plantFilter == "1")">
+                                    @Icon("plant")<span class="ent-link__label">ETP</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="ent-link @Act(On("epc", "stp") || plantFilter == "2")" title="STP projects"
+                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2"
+                                   aria-current="@Cur(On("epc", "stp") || plantFilter == "2")">
+                                    @Icon("plant")<span class="ent-link__label">STP</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a class="ent-link @Act(On("epc", "zld") || plantFilter == "3")" title="ZLD projects"
+                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3"
+                                   aria-current="@Cur(On("epc", "zld") || plantFilter == "3")">
+                                    @Icon("plant")<span class="ent-link__label">ZLD</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a class="ent-link @Act(isDrawingSection)" title="Drawings &amp; P&amp;ID"
+                           asp-area="" asp-controller="Cad" asp-action="Projects"
+                           aria-current="@Cur(isDrawingSection)">
+                            @Icon("drawings")<span class="ent-link__label">Drawings &amp; P&amp;ID</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="ent-link @Act(isDatasheetSection)" title="Datasheets"
+                           asp-area="" asp-controller="Datasheets" asp-action="Index"
+                           aria-current="@Cur(isDatasheetSection)">
+                            @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="ent-link @Act(On("", "feedstock"))" title="Feedstock"
+                           asp-area="" asp-controller="Feedstock" asp-action="Index"
+                           aria-current="@Cur(On("", "feedstock"))">
+                            @Icon("feedstock")<span class="ent-link__label">Feedstock</span>
+                        </a>
+                    </li>
+
+                    <li class="ent-nav__group" role="presentation">Biogas</li>
+
                     <li>
                         <a class="ent-link @Act(On("", "assessment"))" title="Site assessments"
                            asp-area="" asp-controller="Assessment" asp-action="Index"
@@ -958,92 +1256,40 @@
                             </a>
                         </li>
                     }
-                    <li>
-                        <a class="ent-link @Act(On("", "feedstock"))" title="Feedstock"
-                           asp-area="" asp-controller="Feedstock" asp-action="Index"
-                           aria-current="@Cur(On("", "feedstock"))">
-                            @Icon("feedstock")<span class="ent-link__label">Feedstock</span>
-                        </a>
-                    </li>
 
-                    <li class="ent-nav__group" role="presentation">ETP, STP and ZLD</li>
+                    <li class="ent-nav__divider" role="presentation"></li>
 
                     <li>
-                        <a class="ent-link @Act(On("epc", "project") && plantFilter == "")" title="EPC projects"
-                           asp-area="Epc" asp-controller="Project" asp-action="Index"
-                           aria-current="@Cur(On("epc", "project") && plantFilter == "")">
-                            @Icon("projects")<span class="ent-link__label">EPC projects</span>
-                        </a>
+                        <span class="ent-link is-disabled" title="Operations (coming soon)" aria-disabled="true">
+                            @Icon("operations")<span class="ent-link__label">Operations</span>
+                        </span>
                     </li>
                     <li>
-                        <a class="ent-link @Act(On("epc", "enquiry"))" title="EPC enquiries"
-                           asp-area="Epc" asp-controller="Enquiry" asp-action="Index"
-                           aria-current="@Cur(On("epc", "enquiry"))">
-                            @Icon("enquiry")<span class="ent-link__label">Enquiries</span>
-                        </a>
+                        <span class="ent-link is-disabled" title="Reports (coming soon)" aria-disabled="true">
+                            @Icon("reports")<span class="ent-link__label">Reports</span>
+                        </span>
                     </li>
-                    <li>
-                        <a class="ent-link @Act(On("epc", "proposal"))" title="Proposals"
-                           asp-area="Epc" asp-controller="Proposal" asp-action="Index"
-                           aria-current="@Cur(On("epc", "proposal"))">
-                            @Icon("proposal")<span class="ent-link__label">Proposals</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("epc", "etp") || plantFilter == "1")" title="ETP projects"
-                           asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1"
-                           aria-current="@Cur(On("epc", "etp") || plantFilter == "1")">
-                            @Icon("plant")<span class="ent-link__label">ETP</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("epc", "stp") || plantFilter == "2")" title="STP projects"
-                           asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2"
-                           aria-current="@Cur(On("epc", "stp") || plantFilter == "2")">
-                            @Icon("plant")<span class="ent-link__label">STP</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("epc", "zld") || plantFilter == "3")" title="ZLD projects"
-                           asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3"
-                           aria-current="@Cur(On("epc", "zld") || plantFilter == "3")">
-                            @Icon("plant")<span class="ent-link__label">ZLD</span>
-                        </a>
-                    </li>
-
-                    <li class="ent-nav__group" role="presentation">Engineering</li>
-
-                    <li>
-                        <a class="ent-link @Act(On("", "cad"))" title="Drawings"
-                           asp-area="" asp-controller="Cad" asp-action="Projects"
-                           aria-current="@Cur(On("", "cad"))">
-                            @Icon("drawings")<span class="ent-link__label">Drawings</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))" title="Datasheets"
-                           asp-area="" asp-controller="Datasheets" asp-action="Index"
-                           aria-current="@Cur(On("", "datasheets") || (On("", "pid") && action.StartsWith("datasheet", StringComparison.Ordinal)))">
-                            @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
-                        </a>
-                    </li>
-
                     @if (isAdmin)
                     {
-                        <li class="ent-nav__group" role="presentation">Administration</li>
                         <li>
-                            <a class="ent-link @Act(On("", "admin"))" title="Admin"
+                            <a class="ent-link @Act(On("", "admin"))" title="Administration"
                                asp-area="" asp-controller="Admin" asp-action="Index"
                                aria-current="@Cur(On("", "admin"))">
-                                @Icon("admin")<span class="ent-link__label">Admin</span>
+                                @Icon("admin")<span class="ent-link__label">Administration</span>
                             </a>
                         </li>
                     }
 
                 </ul>
             </nav>
+
+            <div class="ent-side__foot">
+                <span class="ent-side__dot" aria-hidden="true"></span>
+                <span class="ent-link__label">EPC Engine Online</span>
+            </div>
         </aside>
         <div class="ent-backdrop" data-ent-backdrop></div>
+        <partial name="_EpcMegaMenu" optional="true" />
     }
 
     <div class="ent-shell @(hasProject ? "has-context" : string.Empty)">

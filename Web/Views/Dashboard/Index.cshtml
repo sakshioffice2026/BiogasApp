@@ -1,43 +1,451 @@
+@using System.Globalization
 @using BiogasApp.Database.Enums
-@using Web.Helpers
 @model BiogasApp.Model.DTOs.DashboardOverviewDto
 @{
-    ViewData["Title"] = "Overview";
+    ViewData["Title"] = "Dashboard";
 
     var counts = Model.ProjectStatusCounts;
     int Count(ProjectStatus s) => counts.TryGetValue(s, out var c) ? c : 0;
 
     var canAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
     var kpi = Model.Kpis;
+    var epc = Model.Epc;
+
+    var totalProjects = epc.TotalProjects + Model.TotalProjects;
+    var approvedProjects = epc.ApprovedProjects + Count(ProjectStatus.Approved);
+    var approvedPercent = totalProjects == 0 ? 0 : (int)Math.Round(approvedProjects * 100.0 / totalProjects);
+
+    int Share(int part) => totalProjects == 0 ? 0 : (int)Math.Round(part * 100.0 / totalProjects);
+
+    var distribution = new (string Label, int Value, string Tone)[]
+    {
+        ("ETP (Effluent Treatment)", epc.EtpProjects, "#059669"),
+        ("STP (Sewage Treatment)", epc.StpProjects, "#1D4ED8"),
+        ("ZLD (Zero Liquid Discharge)", epc.ZldProjects, "#334155"),
+        ("Biogas", Model.TotalProjects, "#F59E0B")
+    };
+
+    var stageTones = new[] { "#059669", "#1D4ED8", "#2563EB", "#64748B" };
+
+    var plantNames = new Dictionary<int, (string Code, string Tone)>
+    {
+        [1] = ("ETP", "is-etp"),
+        [2] = ("STP", "is-stp"),
+        [3] = ("ZLD", "is-zld")
+    };
+}
+
+@section Styles {
+    <style>
+        .db-card {
+            padding: 20px;
+            background: #fff;
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+        }
+
+        .db-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .db-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 2px 10px;
+            border: 1px solid #A7F3D0;
+            border-radius: 999px;
+            background: #ECFDF5;
+            color: #065F46;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .db-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #059669;
+        }
+
+        .db-title {
+            margin: 6px 0 4px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--ent-navy);
+        }
+
+        .db-sub {
+            margin: 0;
+            font-size: 13px;
+            color: var(--ent-muted);
+        }
+
+        .db-kpis {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .db-kpi {
+            padding: 16px;
+            background: #fff;
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+        }
+
+        .db-kpi__top,
+        .db-kpi__mid,
+        .db-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .db-kpi__top {
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ent-muted);
+        }
+
+        .db-kpi__mid {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ent-blue);
+        }
+
+        .db-kpi__mid strong {
+            font-size: 24px;
+            color: var(--ent-navy);
+        }
+
+        .db-kpi p {
+            margin: 4px 0 0;
+            font-size: 11.5px;
+            color: var(--ent-muted);
+        }
+
+        .db-split {
+            display: grid;
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            gap: 20px;
+        }
+
+        .db-split.is-wide {
+            grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+        }
+
+        .db-stack {
+            display: grid;
+            align-content: start;
+            gap: 16px;
+        }
+
+        .db-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .db-head a {
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .db-row {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ent-text-2);
+        }
+
+        .db-bar {
+            height: 8px;
+            margin: 4px 0 0;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #E2E8F0;
+        }
+
+        .db-bar i {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        .db-mix {
+            padding: 10px;
+            border: 1px solid #F1F5F9;
+            border-radius: 8px;
+            background: #F8FAFC;
+        }
+
+        .db-swatch {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            margin-right: 8px;
+            border-radius: 2px;
+        }
+
+        .db-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .db-health {
+            list-style: none;
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+        }
+
+        .db-type {
+            display: inline-block;
+            padding: 1px 8px;
+            border: 1px solid;
+            border-radius: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .db-type.is-etp {
+            border-color: #A7F3D0;
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .db-type.is-stp {
+            border-color: #BFDBFE;
+            background: #EFF6FF;
+            color: #1E40AF;
+        }
+
+        .db-type.is-zld {
+            border-color: #CBD5E1;
+            background: #F1F5F9;
+            color: #1E293B;
+        }
+
+        .db-type.is-bio {
+            border-color: #FDE68A;
+            background: #FFFBEB;
+            color: #92400E;
+        }
+
+        @@media (max-width: 1199.98px) {
+            .db-kpis {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            .db-split,
+            .db-split.is-wide {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .db-kpis {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
 }
 
 <div class="ent-page">
 
-    <header class="ent-page__head">
+    <header class="db-card db-banner">
         <div>
-            <h1 class="ent-page__title">Plant engineering overview</h1>
-            <p class="ent-page__sub">Manage projects, run biogas simulations and move toward plant design.</p>
-            @if (Model.FeaturedProjectId.HasValue && !string.IsNullOrEmpty(Model.FeaturedProjectName))
-            {
-                <p class="ent-page__sub">Latest project: <strong>@Model.FeaturedProjectName</strong></p>
-            }
+            <span class="db-tag"><span class="db-dot" aria-hidden="true"></span>Biogas &amp; Wastewater EPC Operations</span>
+            <h1 class="db-title">Engineering &amp; Plant Control Overview</h1>
+            <p class="db-sub">Monitor active EPC projects across ETP, STP, ZLD and anaerobic biogas trains, track engineering deliverables and open P&amp;IDs.</p>
         </div>
         <div class="ent-page__actions">
-            <a class="ent-btn is-primary" asp-controller="Project" asp-action="Create">+ New project</a>
-            <a class="ent-btn" asp-controller="Project" asp-action="Index">View projects</a>
+            <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Hub" asp-action="Index">Open EPC Hub (ETP/STP/ZLD)</a>
+            @if (Model.FeaturedProjectId.HasValue)
+            {
+                <a class="ent-btn" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.FeaturedProjectId">@Model.FeaturedProjectName</a>
+            }
             @if (Model.FeaturedRunId.HasValue)
             {
-                <a class="ent-btn" asp-controller="Simulation" asp-action="Dashboard" asp-route-runId="@Model.FeaturedRunId">Open latest simulation</a>
+                <a class="ent-btn" asp-controller="Simulation" asp-action="Dashboard" asp-route-runId="@Model.FeaturedRunId">Latest simulation</a>
             }
         </div>
     </header>
 
-    <section class="ent-grid ent-grid--4" aria-label="Plant totals">
-        <article class="ent-kpi">
-            <span class="ent-kpi__label">Total projects</span>
-            <span class="ent-kpi__value">@Model.TotalProjects</span>
-            <span class="ent-kpi__label">@Model.TotalRuns simulation runs in total</span>
+    <section class="db-kpis" aria-label="Summary">
+        <article class="db-kpi">
+            <div class="db-kpi__top"><span>Total Projects</span><span class="ent-badge">All systems</span></div>
+            <div class="db-kpi__mid"><strong>@totalProjects</strong><span>@Model.TotalRuns simulation runs</span></div>
+            <p>@epc.EtpProjects ETP &middot; @epc.StpProjects STP &middot; @epc.ZldProjects ZLD &middot; @Model.TotalProjects Biogas</p>
         </article>
+        <article class="db-kpi">
+            <div class="db-kpi__top"><span>Active Proposals</span><span class="ent-badge">Technical + BOQ</span></div>
+            <div class="db-kpi__mid"><strong>@epc.ActiveProposals</strong><span>@epc.CurrencyCode @epc.ProposalPipelineValue.ToString("N0") pipeline</span></div>
+            <p>@epc.ProposalsAwaiting awaiting client decision</p>
+        </article>
+        <article class="db-kpi">
+            <div class="db-kpi__top"><span>Engineering Drawings</span><span class="ent-badge">PFD &middot; P&amp;ID &middot; GA</span></div>
+            <div class="db-kpi__mid"><strong>@epc.DrawingCount</strong><span>@epc.DraftPidCount P&amp;ID in draft</span></div>
+            <p>EPC projects</p>
+        </article>
+        <article class="db-kpi">
+            <div class="db-kpi__top"><span>Approved Projects</span><span class="ent-badge is-biogas">Released</span></div>
+            <div class="db-kpi__mid"><strong>@approvedProjects</strong><span>@approvedPercent% of portfolio</span></div>
+            <p>@epc.ApprovedProjects EPC &middot; @Count(ProjectStatus.Approved) Biogas</p>
+        </article>
+    </section>
+
+    <div class="db-split">
+        <section class="db-card">
+            <div class="db-head">
+                <div>
+                    <h2 class="ent-card__title">EPC Workflow Tracker</h2>
+                    <p class="db-sub">Stage progression across EPC projects</p>
+                </div>
+                <a asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects &rarr;</a>
+            </div>
+            <div class="db-stack">
+                @for (var i = 0; i < epc.WorkflowStages.Count; i++)
+                {
+                    var stage = epc.WorkflowStages[i];
+                    <div>
+                        <div class="db-row">
+                            <span>@(i + 1). @stage.Name</span>
+                            <span>@stage.Percent% (@stage.CompletedCount / @stage.TotalCount)</span>
+                        </div>
+                        <div class="db-bar" role="progressbar" aria-label="@stage.Name" aria-valuenow="@stage.Percent" aria-valuemin="0" aria-valuemax="100">
+                            <i style="width:@(stage.Percent)%;background:@stageTones[i % stageTones.Length]"></i>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="db-card">
+            <div class="db-head">
+                <div>
+                    <h2 class="ent-card__title">Plant-Type Distribution</h2>
+                    <p class="db-sub">Portfolio split by treatment and biogas</p>
+                </div>
+                <a asp-area="Epc" asp-controller="Hub" asp-action="Index">View ETP/STP/ZLD &rarr;</a>
+            </div>
+            <div class="db-stack">
+                @foreach (var item in distribution)
+                {
+                    <div class="db-mix">
+                        <div class="db-row">
+                            <span><span class="db-swatch" style="background:@item.Tone" aria-hidden="true"></span>@item.Label</span>
+                            <strong>@item.Value plants (@Share(item.Value)%)</strong>
+                        </div>
+                        <div class="db-bar"><i style="width:@(Share(item.Value))%;background:@item.Tone"></i></div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="db-split is-wide">
+        <section class="db-card">
+            <div class="db-head">
+                <h2 class="ent-card__title">Recent Projects</h2>
+                <a asp-controller="Project" asp-action="Index">All biogas projects</a>
+            </div>
+            @if (epc.RecentProjects.Count == 0 && Model.RecentProjects.Count == 0)
+            {
+                <div class="ent-empty">
+                    <span class="ent-empty__title">No projects yet</span>
+                </div>
+            }
+            else
+            {
+                <div class="ent-tablewrap">
+                    <table class="ent-table">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Code</th>
+                                <th>Plant Type</th>
+                                <th class="is-num">Flow</th>
+                                <th class="is-num">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in epc.RecentProjects)
+                            {
+                                var plant = plantNames.TryGetValue(row.PlantType, out var found) ? found : ("EPC", "is-zld");
+                                <tr>
+                                    <td><strong>@row.Name</strong></td>
+                                    <td>@row.ProjectCode</td>
+                                    <td><span class="db-type @plant.Item2">@plant.Item1</span></td>
+                                    <td class="is-num">@row.FlowM3PerDay.ToString("N0", CultureInfo.CurrentCulture) m&sup3;/d</td>
+                                    <td class="is-num"><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@row.ProjectId">Open</a></td>
+                                </tr>
+                            }
+                            @foreach (var row in Model.RecentProjects)
+                            {
+                                <tr>
+                                    <td><strong>@row.Name</strong></td>
+                                    <td>-</td>
+                                    <td><span class="db-type is-bio">Biogas</span></td>
+                                    <td class="is-num">-</td>
+                                    <td class="is-num"><a class="ent-btn is-sm" asp-controller="Project" asp-action="Detail" asp-route-id="@row.ProjectId">Open</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <div class="db-stack">
+            <section class="db-card">
+                <div class="db-head"><h2 class="ent-card__title">Quick Actions</h2></div>
+                <div class="db-actions">
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="1">+ ETP Workspace</a>
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="2">+ STP Workspace</a>
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="3">+ ZLD Workspace</a>
+                    @if (Model.FeaturedProjectId.HasValue)
+                    {
+                        <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID</a>
+                    }
+                    else
+                    {
+                        <a class="ent-btn is-primary" asp-controller="Cad" asp-action="Projects">Open Drawings</a>
+                    }
+                    <a class="ent-btn" asp-controller="Project" asp-action="Create">+ Biogas project</a>
+                    <a class="ent-btn" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
+                </div>
+            </section>
+
+            <section class="db-card">
+                <div class="db-head"><h2 class="ent-card__title">System Health</h2></div>
+                <ul class="db-health">
+                    <li class="db-row">
+                        <span>EPC database read</span>
+                        <span>@(epc.DatabaseResponseMs.HasValue ? $"{epc.DatabaseResponseMs} ms" : "-")</span>
+                    </li>
+                    <li class="db-row"><span>Simulation runs stored</span><span>@Model.TotalRuns</span></li>
+                    <li class="db-row"><span>Biogas P&amp;IDs awaiting review</span><span>@Model.PendingPids.Count</span></li>
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <section class="ent-grid ent-grid--4" aria-label="Biogas production">
         <article class="ent-kpi">
             <span class="ent-kpi__label">Feed handled</span>
             <span class="ent-kpi__value">@kpi.TotalFeedTpd.ToString("N1") <small class="ent-muted">TPD</small></span>
@@ -51,15 +459,20 @@
         <article class="ent-kpi">
             <span class="ent-kpi__label">Net CBG</span>
             <span class="ent-kpi__value">@kpi.NetCbgKgDay.ToString("N0") <small class="ent-muted">kg/day</small></span>
-            <span class="ent-kpi__label">Parasitic power @kpi.ParasiticPowerKw.ToString("N0") kW</span>
+            <span class="ent-kpi__label">Across simulated projects</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Parasitic power</span>
+            <span class="ent-kpi__value">@kpi.ParasiticPowerKw.ToString("N0") <small class="ent-muted">kW</small></span>
+            <span class="ent-kpi__label">Across simulated projects</span>
         </article>
     </section>
 
     <div class="ent-grid ent-grid--2">
         <section class="ent-card">
             <div class="ent-card__head">
-                <h2 class="ent-card__title">Project pipeline</h2>
-                <span class="ent-page__sub">Biogas projects by status</span>
+                <h2 class="ent-card__title">Biogas project pipeline</h2>
+                <span class="ent-page__sub">Projects by status</span>
             </div>
             <div class="ent-card__body ent-grid ent-grid--4">
                 <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip">Draft</span></span><span class="ent-kpi__value">@Count(ProjectStatus.Draft)</span></div>
@@ -93,7 +506,7 @@
                                 <tr>
                                     <td>@x.DrawingNo &middot; Rev @x.RevisionNo</td>
                                     <td>@x.ProjectName</td>
-                                    <td>@(x.UpdatedAt.HasValue? x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</td>
+                                    <td>@(x.UpdatedAt.HasValue ? x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</td>
                                     <td class="is-num"><a class="ent-btn is-sm" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a></td>
                                 </tr>
                             }
@@ -107,7 +520,7 @@
     <div class="ent-grid ent-grid--2">
         <section class="ent-card">
             <div class="ent-card__head">
-                <h2 class="ent-card__title">Enquiries and proposals</h2>
+                <h2 class="ent-card__title">Biogas enquiries and proposals</h2>
                 <span class="ent-page__sub">@Model.Enquiries.Total enquiries received</span>
             </div>
             <div class="ent-card__body">
@@ -142,78 +555,5 @@
             </div>
         </section>
     </div>
-
-    <section class="ent-card" aria-labelledby="db-plants-title">
-        <div class="ent-card__head">
-            <h2 class="ent-card__title" id="db-plants-title">ETP, STP and ZLD projects</h2>
-            <span class="ent-page__sub">Wastewater EPC projects are managed in their own workspace</span>
-        </div>
-        <div class="ent-card__body ent-grid ent-grid--3">
-            <div class="ent-kpi">
-                <span class="ent-kpi__value">ETP</span>
-                <span class="ent-kpi__label">Effluent treatment projects</span>
-                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1">Open ETP</a></div>
-            </div>
-            <div class="ent-kpi">
-                <span class="ent-kpi__value">STP</span>
-                <span class="ent-kpi__label">Sewage treatment projects</span>
-                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2">Open STP</a></div>
-            </div>
-            <div class="ent-kpi">
-                <span class="ent-kpi__value">ZLD</span>
-                <span class="ent-kpi__label">Zero liquid discharge projects</span>
-                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3">Open ZLD</a></div>
-            </div>
-        </div>
-        <div class="ent-card__foot ent-page__actions">
-            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects</a>
-            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">EPC enquiries</a>
-            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Proposal" asp-action="Index">EPC proposals</a>
-        </div>
-    </section>
-
-    <section class="ent-card" aria-labelledby="db-pid-title">
-        <div class="ent-card__head">
-            <h2 class="ent-card__title" id="db-pid-title">P&amp;ID studio</h2>
-            <span class="ent-page__sub">Pipes, valves and sensors between your sized equipment, drawn from a simulation run</span>
-        </div>
-        <div class="ent-card__body">
-            <nav class="ent-flow" aria-label="P&amp;ID flow">
-                <span class="ent-flow__step is-done"><span class="ent-flow__dot">1</span><span>Feed</span></span>
-                <span class="ent-flow__sep" aria-hidden="true"></span>
-                <span class="ent-flow__step is-done"><span class="ent-flow__dot">2</span><span>Pre-treatment</span></span>
-                <span class="ent-flow__sep" aria-hidden="true"></span>
-                <span class="ent-flow__step is-done"><span class="ent-flow__dot">3</span><span>Digestion</span></span>
-                <span class="ent-flow__sep" aria-hidden="true"></span>
-                <span class="ent-flow__step is-done"><span class="ent-flow__dot">4</span><span>Gas holding</span></span>
-                <span class="ent-flow__sep" aria-hidden="true"></span>
-                <span class="ent-flow__step is-done"><span class="ent-flow__dot">5</span><span>Upgrading</span></span>
-                <span class="ent-flow__sep" aria-hidden="true"></span>
-                <span class="ent-flow__step is-current"><span class="ent-flow__dot">6</span><span>CBG</span></span>
-            </nav>
-        </div>
-        <div class="ent-card__foot">
-            @if (Model.FeaturedProjectId.HasValue)
-            {
-                <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID for @Model.FeaturedProjectName</a>
-            }
-            else
-            {
-                <a class="ent-btn is-primary" asp-controller="Project" asp-action="Index">Pick a project to draw</a>
-            }
-        </div>
-    </section>
-
-    <section class="ent-card">
-        <div class="ent-card__head">
-            <h2 class="ent-card__title">Quick actions</h2>
-        </div>
-        <div class="ent-card__body ent-page__actions">
-            <a class="ent-btn is-primary" asp-controller="Project" asp-action="Create">Create project</a>
-            <a class="ent-btn" asp-controller="Project" asp-action="Index">Project library</a>
-            <a class="ent-btn" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
-            <a class="ent-btn" asp-controller="Assessment" asp-action="Index">Site assessments</a>
-        </div>
-    </section>
 
 </div>

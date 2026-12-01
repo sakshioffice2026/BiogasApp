@@ -45,6 +45,8 @@ public class DashboardOverviewDto
     public Guid? FeaturedProjectId { get; set; }
     public Guid? FeaturedRunId { get; set; }
     public string? FeaturedProjectName { get; set; }
+
+    public DashboardEpcSummaryDto Epc { get; set; } = new();
 }
 
 public class DashboardKpiStripDto
@@ -113,4 +115,45 @@ public class DashboardActivityDto
     public string? Detail { get; set; }
     public string? By { get; set; }
     public Guid? ProjectId { get; set; }
+}
+
+public class DashboardEpcSummaryDto
+{
+    public int EtpProjects { get; set; }
+    public int StpProjects { get; set; }
+    public int ZldProjects { get; set; }
+    public int TotalProjects => EtpProjects + StpProjects + ZldProjects;
+
+    public int ActiveProposals { get; set; }
+    public decimal ProposalPipelineValue { get; set; }
+    public string CurrencyCode { get; set; } = "INR";
+    public int ProposalsAwaiting { get; set; }
+
+    public int DrawingCount { get; set; }
+    public int DraftPidCount { get; set; }
+    public int ApprovedProjects { get; set; }
+
+    public long? DatabaseResponseMs { get; set; }
+
+    public List<DashboardStageDto> WorkflowStages { get; set; } = new();
+    public List<DashboardEpcProjectRowDto> RecentProjects { get; set; } = new();
+}
+
+public class DashboardStageDto
+{
+    public string Name { get; set; } = string.Empty;
+    public int CompletedCount { get; set; }
+    public int TotalCount { get; set; }
+    public int Percent => TotalCount == 0
+        ? 0
+        : (int)Math.Round(CompletedCount * 100.0 / TotalCount);
+}
+
+public class DashboardEpcProjectRowDto
+{
+    public long ProjectId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string ProjectCode { get; set; } = string.Empty;
+    public int PlantType { get; set; }
+    public decimal FlowM3PerDay { get; set; }
 }

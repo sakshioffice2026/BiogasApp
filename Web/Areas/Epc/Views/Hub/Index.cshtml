@@ -1,0 +1,367 @@
+@model Web.Areas.Epc.Controllers.EpcHubViewModel
+@{
+    ViewData["Title"] = "EPC Process Plant Hub";
+
+    var selected = Model.Selected;
+    ViewData["PlantType"] = selected.Code;
+
+    var info = new Dictionary<int, (string Name, string Tone, string Card, string Summary)>
+    {
+        [1] = ("Effluent Treatment", "is-etp",
+            "Industrial wastewater equalization, physico-chemical, biological and clarifier trains.",
+            "Physical, chemical, biological and clarification trains tailored to industrial COD, BOD, TSS, TDS and oil and grease loads."),
+        [2] = ("Sewage Treatment", "is-stp",
+            "Municipal and township sewage screening, MBBR/SBR/ASP biological treatment and reuse.",
+            "Domestic and commercial sewage treatment with fine screening, grit separation, biological aeration and tertiary filtration."),
+        [3] = ("Zero Liquid Discharge", "is-zld",
+            "UF/RO recovery, multi-effect evaporator (MEE), ATFD crystallizer and condensate polish.",
+            "High-recovery membrane concentration, multi-effect evaporation, salt crystallization and distillate reuse.")
+    };
+
+    var view = info[selected.PlantType];
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("EPC", null),
+        new($"{selected.Code} View", null)
+    };
+}
+
+@section Styles {
+    <style>
+        .hub-panel {
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fff;
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+        }
+
+        .hub-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+
+        .hub-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ent-navy);
+        }
+
+        .hub-title span {
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #1E3A8A;
+            color: #fff;
+            font-size: 11px;
+            letter-spacing: .04em;
+        }
+
+        .hub-sub {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: var(--ent-muted);
+        }
+
+        .hub-tabs {
+            display: inline-flex;
+            gap: 2px;
+            padding: 4px;
+            border: 1px solid var(--ent-border);
+            border-radius: 8px;
+            background: #F1F5F9;
+        }
+
+        .hub-tabs a {
+            padding: 6px 14px;
+            border-radius: 6px;
+            color: var(--ent-text-2);
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+            .hub-tabs a:hover {
+                background: rgba(255, 255, 255, .7);
+            }
+
+            .hub-tabs a.is-active {
+                background: #1E3A8A;
+                color: #fff;
+            }
+
+        .hub-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .hub-card {
+            display: block;
+            padding: 16px;
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+            color: inherit;
+            text-decoration: none;
+            transition: border-color .12s ease, box-shadow .12s ease;
+        }
+
+            .hub-card:hover {
+                color: inherit;
+                border-color: #60A5FA;
+            }
+
+            .hub-card.is-active {
+                border-color: #1D4ED8;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, .18);
+            }
+
+        .hub-card__top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hub-card__code {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ent-navy);
+        }
+
+        .hub-pill {
+            padding: 2px 10px;
+            border: 1px solid;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .hub-pill.is-etp {
+            border-color: #A7F3D0;
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .hub-pill.is-stp {
+            border-color: #BFDBFE;
+            background: #EFF6FF;
+            color: #1E40AF;
+        }
+
+        .hub-pill.is-zld {
+            border-color: #CBD5E1;
+            background: #F1F5F9;
+            color: #1E293B;
+        }
+
+        .hub-card p {
+            margin: 6px 0 0;
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+        .hub-card dl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 12px 0 0;
+            padding-top: 12px;
+            border-top: 1px solid #F1F5F9;
+            font-size: 12.5px;
+        }
+
+        .hub-card dt {
+            font-weight: 400;
+            color: #94A3B8;
+        }
+
+        .hub-card dd {
+            margin: 0;
+            font-weight: 600;
+            color: var(--ent-navy);
+        }
+
+        .hub-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .hub-metric {
+            padding: 12px;
+            border: 1px solid var(--ent-border);
+            border-radius: 8px;
+            background: #F8FAFC;
+        }
+
+        .hub-metric span,
+        .hub-metric small {
+            display: block;
+            font-size: 11.5px;
+            color: var(--ent-muted);
+        }
+
+        .hub-metric strong {
+            display: block;
+            margin: 4px 0 2px;
+            font-size: 18px;
+            color: var(--ent-navy);
+        }
+
+        @@media (max-width: 991.98px) {
+            .hub-cards {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .hub-metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .hub-metrics {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+}
+
+<div class="ent-page">
+
+    <partial name="_Breadcrumb" model="crumbs" />
+
+    <section class="hub-panel">
+        <div class="hub-head">
+            <div>
+                <h1 class="hub-title"><span>EPC</span>EPC Process Plant Hub</h1>
+                <p class="hub-sub">Dedicated engineering views for <strong>ETP</strong>, <strong>STP</strong> and <strong>ZLD</strong>. Switch plant views or review enquiries, proposals and active projects.</p>
+            </div>
+            <nav class="hub-tabs" aria-label="EPC treatment plant views">
+                @foreach (var plant in Model.Plants)
+                {
+                    var on = plant.PlantType == Model.SelectedPlantType;
+                    <a class="@(on ? "is-active" : string.Empty)" aria-current="@(on ? "page" : null)"
+                       asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@plant.PlantType">@plant.Code View</a>
+                }
+            </nav>
+        </div>
+
+        <div class="hub-cards">
+            @foreach (var plant in Model.Plants)
+            {
+                var card = info[plant.PlantType];
+                <a class="hub-card @(plant.PlantType == Model.SelectedPlantType ? "is-active" : string.Empty)"
+                   asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@plant.PlantType">
+                    <div class="hub-card__top">
+                        <span class="hub-card__code">@plant.Code</span>
+                        <span class="hub-pill @card.Tone">@card.Name</span>
+                    </div>
+                    <p>@card.Card</p>
+                    <dl>
+                        <div>
+                            <dt>Active Projects</dt>
+                            <dd>@plant.ProjectCount</dd>
+                        </div>
+                        <div>
+                            <dt>Design Flow</dt>
+                            <dd>@plant.DesignFlowM3PerDay.ToString("N0") m&sup3;/day</dd>
+                        </div>
+                    </dl>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="hub-panel">
+        <div class="hub-head">
+            <div>
+                <h2 class="ent-card__title">
+                    @selected.Code: @view.Name Plant View
+                    <span class="hub-pill @view.Tone">@view.Name</span>
+                </h2>
+                <p class="hub-sub">@view.Summary</p>
+            </div>
+            <div class="ent-page__actions">
+                <a class="ent-btn" asp-area="Epc" asp-controller="Enquiry" asp-action="Index" asp-route-plantType="@selected.PlantType">Enquiries</a>
+                <a class="ent-btn" asp-area="Epc" asp-controller="Proposal" asp-action="Index">Proposals</a>
+                <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Project" asp-action="Create" asp-route-plantType="@selected.PlantType">New @selected.Code project</a>
+            </div>
+        </div>
+
+        <div class="hub-metrics">
+            <div class="hub-metric">
+                <span>Active @selected.Code Projects</span>
+                <strong>@selected.ProjectCount</strong>
+                <small>@Model.ProposalCount proposals</small>
+            </div>
+            <div class="hub-metric">
+                <span>Total Design Flow</span>
+                <strong>@selected.DesignFlowM3PerDay.ToString("N0") m&sup3;/d</strong>
+                <small>Across wastewater streams</small>
+            </div>
+            <div class="hub-metric">
+                <span>Open P&amp;IDs</span>
+                <strong>@Model.OpenPidCount</strong>
+                <small>Latest revision not approved</small>
+            </div>
+            <div class="hub-metric">
+                <span>Site Layouts</span>
+                <strong>@Model.SiteLayoutCount</strong>
+                <small>Projects with a saved layout</small>
+            </div>
+        </div>
+
+        @if (Model.Projects.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No @selected.Code projects yet</span>
+                <a class="ent-btn is-primary is-sm" asp-area="Epc" asp-controller="Project" asp-action="Create" asp-route-plantType="@selected.PlantType">Create the first project</a>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Facility / Stream</th>
+                            <th>Location</th>
+                            <th class="is-num">Flow (m&sup3;/d)</th>
+                            <th>Current Stage</th>
+                            <th class="is-num">Workspace</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Projects)
+                        {
+                            <tr>
+                                <td>@row.ProjectCode</td>
+                                <td><strong>@row.Name</strong><br /><span class="ent-muted">@row.ClientName</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(row.Location) ? "-" : row.Location)</td>
+                                <td class="is-num">@row.FlowM3PerDay.ToString("N0")</td>
+                                <td><span class="ent-badge">@row.Stage</span></td>
+                                <td class="is-num">
+                                    <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@row.Id">Open</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+</div>

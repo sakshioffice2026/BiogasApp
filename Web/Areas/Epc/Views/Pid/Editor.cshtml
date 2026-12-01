@@ -3,56 +3,162 @@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "P&ID editor";
+    ViewData["FullBleed"] = true;
     var statuses = Enum.GetNames(typeof(PidApprovalStatus));
 }
 
 @section Styles {
     <style>
+        #pidEditor {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--ent-bg);
+        }
+
+        .pe-card {
+            background: var(--ent-surface);
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+        }
+
+        .pe-head,
+        .pe-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+        }
+
+        .pe-head {
+            padding: 10px 16px;
+        }
+
+            .pe-head h1 {
+                margin: 0;
+                font-size: 18px;
+                font-weight: 700;
+                letter-spacing: -.01em;
+                color: var(--ent-navy);
+            }
+
+        .pe-meta {
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+        .pe-toolbar {
+            padding: 8px 12px;
+        }
+
+        .pe-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #btnZoomFit {
+            min-width: 92px;
+        }
+
+        .pe-toolbar .ent-btn.active {
+            background: var(--ent-blue-tint);
+            border-color: var(--ent-blue-2);
+            color: var(--ent-blue);
+        }
+
+        #pidMessage .alert {
+            margin: 0;
+        }
+
         .pe-shell {
             display: flex;
-            gap: .75rem;
-            height: calc(100vh - 230px);
-            min-height: 480px;
+            flex: 1 1 auto;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .pe-left,
+        .pe-right {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
         }
 
         .pe-left {
-            flex: 0 0 200px;
-            width: 200px;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
+            flex: 0 0 210px;
+            width: 210px;
         }
 
         .pe-main {
-            flex: 1 1 auto;
-            min-width: 0;
             display: flex;
+            flex: 1 1 auto;
             flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
         }
 
         .pe-right {
-            flex: 0 0 300px;
-            width: 300px;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
+            flex: 0 0 310px;
+            width: 310px;
         }
 
-            .pe-right .tab-content {
-                flex: 1 1 auto;
-                overflow-y: auto;
-                min-height: 0;
+        .pe-pane-head {
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ent-navy);
+            border-bottom: 1px solid var(--ent-border);
+        }
+
+        .pe-right .tab-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .pe-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            margin: 10px 12px 0;
+            border-radius: 8px;
+            background: #F1F5F9;
+        }
+
+            .pe-tabs button {
+                flex: 1;
+                padding: 6px;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                color: var(--ent-text-2);
+                font-size: 12.5px;
+                font-weight: 600;
             }
+
+                .pe-tabs button.active {
+                    background: var(--ent-blue);
+                    color: #fff;
+                }
 
         #pidCanvas {
             flex: 1 1 auto;
             height: auto;
             min-height: 0;
-            border: 1px solid var(--bp-line, #C9D6F2);
-            border-radius: 14px;
-            box-shadow: var(--bp-shadow);
-            background: #fff;
             overflow: hidden;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            background-color: #fff;
+            background-image: linear-gradient(to right, rgba(226, 232, 240, .45) 1px, transparent 1px), linear-gradient(to bottom, rgba(226, 232, 240, .45) 1px, transparent 1px);
+            background-size: 20px 20px;
         }
 
             #pidCanvas .pid-node,
@@ -61,6 +167,13 @@
             #pidCanvas .pid-line {
                 cursor: pointer;
             }
+
+        .pe-hint {
+            padding: 6px 14px;
+            font-size: 12px;
+            color: var(--ent-muted);
+            border-top: 1px solid var(--ent-border);
+        }
 
         #pidEditor.is-busy {
             opacity: .7;
@@ -72,6 +185,7 @@
             min-height: 0;
             max-height: none;
             overflow-y: auto;
+            padding: 10px;
         }
 
         #pidProps {
@@ -79,9 +193,17 @@
         }
 
         @@media (max-width: 991.98px) {
+            .ent-main--bleed {
+                height: auto;
+                overflow: visible;
+            }
+
+            #pidEditor {
+                height: auto;
+            }
+
             .pe-shell {
                 flex-direction: column;
-                height: auto;
             }
 
             .pe-left,
@@ -112,22 +234,22 @@
 
     @Html.AntiForgeryToken()
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="pe-card pe-head">
         <div>
-            <h1 class="mb-0">P&amp;ID editor</h1>
-            <div class="text-muted">
+            <h1>P&amp;ID editor</h1>
+            <div class="pe-meta">
                 @Model.ProjectName -
                 <span id="drawingNoText">@Model.DrawingNo</span>
                 <span id="revisionText">Rev @Model.RevisionNo</span>
                 <span id="statusBadge" class="badge text-bg-secondary">@Model.StatusName</span>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-outline-primary btn-sm" asp-area="Epc" asp-controller="Pid" asp-action="Index"
+        <div class="pe-group">
+            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Pid" asp-action="Index"
                asp-route-projectId="@Model.ProjectId" asp-route-pidDiagramId="@Model.PidDiagramId">Back</a>
             <div class="dropdown">
-                <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <button type="button" class="ent-btn is-sm is-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
+                <ul class="dropdown-menu dropdown-menu-end ent-menu">
                     <li>
                         <form method="post" asp-area="Epc" asp-controller="Pid" asp-action="ExportPdf">
                             <input type="hidden" name="projectId" value="@Model.ProjectId" />
@@ -149,91 +271,73 @@
 
     @if (Model.IsReadOnly)
     {
-        <div class="alert alert-info py-2 small">
+        <div class="alert alert-info py-2 small mb-0">
             This drawing is approved and read-only. Start a new revision to edit it.
         </div>
     }
 
     <div id="pidMessage" class="d-none"></div>
 
-    <div class="border rounded bg-body-tertiary p-2 mb-2 d-flex flex-wrap gap-2 align-items-center">
-        <button type="button" class="btn btn-outline-primary btn-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
-
-        <div class="vr"></div>
-
-        <button type="button" class="btn btn-success btn-sm" id="btnSave" disabled>Save</button>
-
-        <div class="vr"></div>
-
-        <div class="btn-group btn-group-sm" role="group" aria-label="Undo and redo">
-            <button type="button" class="btn btn-outline-primary" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
-            <button type="button" class="btn btn-outline-primary" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+    <div class="pe-card pe-toolbar">
+        <div class="pe-group">
+            <button type="button" class="ent-btn is-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
+            <button type="button" class="ent-btn is-sm is-primary" id="btnSave" disabled>Save</button>
+            <button type="button" class="ent-btn is-sm" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button type="button" class="ent-btn is-sm" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+            <button type="button" class="ent-btn is-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
+            <button type="button" class="ent-btn is-sm is-danger" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
         </div>
-
-        <div class="vr"></div>
-
-        <button type="button" class="btn btn-outline-primary btn-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
-        <button type="button" class="btn btn-outline-danger btn-sm" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
-
-        <div class="vr"></div>
-
-        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom">
-            <button type="button" class="btn btn-outline-primary" id="btnZoomOut">-</button>
-            <button type="button" class="btn btn-outline-primary" id="btnZoomFit">Fit</button>
-            <button type="button" class="btn btn-outline-primary" id="btnZoomIn">+</button>
+        <div class="pe-group" role="group" aria-label="Zoom">
+            <button type="button" class="ent-btn is-sm" id="btnZoomOut" aria-label="Zoom out">-</button>
+            <button type="button" class="ent-btn is-sm" id="btnZoomFit">Fit</button>
+            <button type="button" class="ent-btn is-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
         </div>
     </div>
 
     <div class="pe-shell">
-        <div class="pe-left" id="pidLeft">
-            <div class="card h-100">
-                <div class="card-header py-2">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
-                <div class="card-body py-2" id="pidLegend"></div>
-            </div>
+        <div class="pe-card pe-left" id="pidLeft">
+            <div class="pe-pane-head">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
+            <div id="pidLegend"></div>
         </div>
 
-        <div class="pe-main">
+        <div class="pe-card pe-main">
             <div id="pidCanvas"></div>
-            <div class="small text-muted mt-1">
+            <div class="pe-hint">
                 Drag equipment to move. Select a pipe, then click a valve symbol to add one. Wheel zooms, drag background pans.
             </div>
         </div>
 
-        <div class="pe-right">
-            <div class="card h-100">
-                <div class="card-header p-2">
-                    <div class="btn-group btn-group-sm w-100" role="tablist">
-                        <button class="btn btn-outline-primary active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
-                        <button class="btn btn-outline-primary" id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
-                    </div>
+        <div class="pe-card pe-right">
+            <div class="pe-tabs" role="tablist">
+                <button class="active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
+                <button id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
+            </div>
+
+            <div class="tab-content p-3">
+                <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
+                    <div id="pidProps"></div>
                 </div>
 
-                <div class="tab-content p-2">
-                    <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
-                        <div id="pidProps"></div>
+                <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
+                        <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Title" />
                     </div>
-
-                    <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
-                            <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Title" />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
-                            <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
-                                @foreach (var s in statuses)
-                                {
-                                    <option value="@s" selected="@(s == Model.StatusName)">@s</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="mb-2">
-                            <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary btn-sm" id="btnSetStatus">Apply status</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnNewRevision" disabled>New revision</button>
-                        </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
+                        <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
+                            @foreach (var s in statuses)
+                            {
+                                <option value="@s" selected="@(s == Model.StatusName)">@s</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
+                    </div>
+                    <div class="pe-group">
+                        <button type="button" class="ent-btn is-sm is-primary" id="btnSetStatus">Apply status</button>
+                        <button type="button" class="ent-btn is-sm" id="btnNewRevision" disabled>New revision</button>
                     </div>
                 </div>
             </div>
@@ -265,6 +369,41 @@
                     left.classList.toggle('d-none');
                 });
             }
+
+            /* Zoom percentage, measured against the fitted view width */
+            var canvas = document.getElementById('pidCanvas');
+            var fit = document.getElementById('btnZoomFit');
+            if (!canvas || !fit) return;
+
+            var fitWidth = 0;
+
+            function viewWidth() {
+                var svg = canvas.querySelector('svg[viewBox]');
+                return svg ? parseFloat(svg.getAttribute('viewBox').split(' ')[2]) : 0;
+            }
+
+            function showZoom() {
+                var width = viewWidth();
+                if (!width) return;
+                if (!fitWidth) fitWidth = width;
+                var percent = Math.round(fitWidth / width * 100);
+                fit.textContent = percent === 100 ? 'Fit (100%)' : percent + '%';
+            }
+
+            new MutationObserver(showZoom).observe(canvas, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                attributeFilter: ['viewBox']
+            });
+
+            // Registered after the editor's own handler, so the view is already fitted here.
+            fit.addEventListener('click', function () {
+                fitWidth = viewWidth();
+                showZoom();
+            });
+
+            showZoom();
         })();
     </script>
 }

@@ -4,6 +4,8 @@
     var streams = (IReadOnlyList<StreamInputDto>)ViewBag.Streams;
     var proposals = (IReadOnlyList<ProposalDto>)ViewBag.Proposals;
     var controllerName = Model.PlantType == 2 ? "Stp" : Model.PlantType == 3 ? "Zld" : "Etp";
+    var totalFlow = streams.Sum(s => s.FlowM3PerDay);
+    var location = string.IsNullOrWhiteSpace(Model.SiteLocation) ? "-" : Model.SiteLocation;
 
     var crumbs = new List<KeyValuePair<string, string?>>
     {
@@ -12,54 +14,147 @@
     };
 }
 
+@section Styles {
+    <style>
+        .pj-card {
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fff;
+            border: 1px solid var(--ent-border);
+            border-radius: 12px;
+        }
+
+        .pj-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .pj-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .pj-title h1 {
+                margin: 0;
+                font-size: 24px;
+                font-weight: 700;
+                color: var(--ent-navy);
+            }
+
+        .pj-sub {
+            margin: 4px 0 0;
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+            .pj-sub strong {
+                color: var(--ent-text-2);
+            }
+
+        .pj-meta {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+            margin: 16px 0 0;
+            padding-top: 16px;
+            border-top: 1px solid #F1F5F9;
+            font-size: 12.5px;
+        }
+
+            .pj-meta dt {
+                font-weight: 400;
+                color: #94A3B8;
+            }
+
+            .pj-meta dd {
+                margin: 2px 0 0;
+                overflow-wrap: anywhere;
+                font-weight: 600;
+                color: var(--ent-navy);
+            }
+
+        .pj-remarks {
+            margin: 12px 0 0;
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+        .pj-steps {
+            margin-bottom: 20px;
+        }
+
+        @@media (max-width: 991.98px) {
+            .pj-meta {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .pj-meta {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+}
+
 <div class="ent-page">
 
     <partial name="_Breadcrumb" model="crumbs" />
 
-    <header class="ent-page__head">
-        <div>
-            <h1 class="ent-page__title">@Model.Name</h1>
-            <p class="ent-page__sub">@Model.ProjectCode &middot; @Model.ClientName</p>
+    <section class="pj-card">
+        <div class="pj-head">
+            <div>
+                <div class="pj-title">
+                    <h1>@Model.Name</h1>
+                    <span class="ent-badge">@Model.ProjectCode</span>
+                    <span class="ent-badge is-biogas">@Model.PlantTypeName</span>
+                    @if (location != "-")
+                    {
+                        <span class="ent-badge">@location</span>
+                    }
+                </div>
+                <p class="pj-sub">
+                    Client: <strong>@Model.ClientName</strong> &middot;
+                    Industry: <strong>@Model.IndustryTypeName</strong> &middot;
+                    ZLD Required: <strong>@(Model.ZldRequired ? "Yes" : "No")</strong>
+                </p>
+            </div>
+            <div class="ent-page__actions">
+                <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.Id">Open P&amp;ID Editor</a>
+                <a class="ent-btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
+                <a class="ent-btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
+                <a class="ent-btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
+                <a class="ent-btn" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
+                <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@Model.PlantType">Back to @Model.PlantTypeName</a>
+            </div>
         </div>
-        <div class="ent-page__actions">
-            <a class="ent-btn is-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
-            <a class="ent-btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
-            <a class="ent-btn" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.Id">P&amp;ID</a>
-            <a class="ent-btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
-            <a class="ent-btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
-            <a class="ent-btn" asp-action="Index">Back</a>
-        </div>
-    </header>
 
-    <section class="ent-card">
-        <div class="ent-card__head">
-            <h2 class="ent-card__title">Project details</h2>
-            <span class="ent-badge">@Model.PlantTypeName</span>
-        </div>
-        <div class="ent-card__body">
-            <dl class="ent-kv">
-                <dt>Project Code</dt>
-                <dd>@Model.ProjectCode</dd>
-                <dt>Client</dt>
-                <dd>@Model.ClientName</dd>
-                <dt>Plant Type</dt>
-                <dd>@Model.PlantTypeName</dd>
-                <dt>Industry</dt>
-                <dd>@Model.IndustryTypeName</dd>
-                <dt>ZLD Required</dt>
-                <dd>@(Model.ZldRequired ? "Yes" : "No")</dd>
-                <dt>Site Location</dt>
-                <dd>@(string.IsNullOrWhiteSpace(Model.SiteLocation) ? "-" : Model.SiteLocation)</dd>
-                <dt>Remarks</dt>
-                <dd>@(string.IsNullOrWhiteSpace(Model.Remarks) ? "-" : Model.Remarks)</dd>
-            </dl>
-        </div>
+        <dl class="pj-meta">
+            <div><dt>Project Code</dt><dd>@Model.ProjectCode</dd></div>
+            <div><dt>Client</dt><dd>@Model.ClientName</dd></div>
+            <div><dt>Plant Type</dt><dd>@Model.PlantTypeName</dd></div>
+            <div><dt>Industry</dt><dd>@Model.IndustryTypeName</dd></div>
+            <div><dt>ZLD Required</dt><dd>@(Model.ZldRequired ? "Yes" : "No")</dd></div>
+            <div><dt>Site Location</dt><dd>@location</dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.Remarks))
+        {
+            <p class="pj-remarks">Remarks: @Model.Remarks</p>
+        }
     </section>
 
     <section class="ent-card">
         <div class="ent-card__head">
-            <h2 class="ent-card__title">Wastewater Streams</h2>
-            <span class="ent-page__sub">@streams.Count streams</span>
+            <div>
+                <h2 class="ent-card__title">Wastewater Streams</h2>
+                <span class="ent-page__sub">Influent characterization and hydraulic design baseline</span>
+            </div>
+            <span class="ent-badge">Total Flow: @totalFlow.ToString("N0") m&sup3;/day</span>
         </div>
         @if (streams.Count == 0)
         {
@@ -105,6 +200,10 @@
             </div>
         }
     </section>
+
+    <div class="pj-steps">
+        <partial name="_EpcWorkflowSteps" model="Model.Id" />
+    </div>
 
     <section class="ent-card">
         <div class="ent-card__head">

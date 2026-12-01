@@ -1,0 +1,206 @@
+@using BiogasApp.Database.Enums
+@using BiogasApp.Epc.Business.Contracts
+@using BiogasApp.Epc.Database.Enums
+@using BiogasApp.Repositories.Contracts
+@inject IProjectService ProjectData
+@inject IProposalService ProposalData
+@inject ISiteAssessmentService SiteData
+@inject IDrawingService DrawingData
+@inject ILayoutService LayoutData
+@inject IPidService PidData
+@inject IDatasheetService DatasheetData
+@model long
+@{
+    /* ======================================================================
+       15-step EPC project workflow. Model: EPC project id.
+       Path: Web/Areas/Epc/Views/Project/_EpcWorkflowSteps.cshtml
+       Status is read from saved project data.
+       ====================================================================== */
+
+    var ct = Context.RequestAborted;
+
+    // The services share DbContexts, so the reads run one after another.
+    var project = await ProjectData.GetByIdAsync(Model, ct);
+    var streams = await ProjectData.GetStreamsAsync(Model, ct);
+    var proposals = await ProposalData.GetByProjectAsync(Model, ct);
+    var site = await SiteData.GetByProjectAsync(Model, ct);
+    var drawings = await DrawingData.GetByProjectAsync(Model, null, ct);
+    var layouts = await LayoutData.GetVersionsAsync(Model, ct);
+    var pids = await PidData.GetVersionsAsync(Model, ct);
+    var datasheets = await DatasheetData.GetWorkspaceAsync(
+        DatasheetSourceSystem.Epc,
+        Model.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ct);
+
+    bool HasDrawing(params DrawingType[] types) =>
+        drawings.Any(d => types.Any(t => d.DrawingType == (int)t));
+
+    var overview = Url.Action("Details", "Project", new { area = "Epc", id = Model });
+    var intakeController = project?.PlantType == (int)PlantType.Stp ? "Stp"
+        : project?.PlantType == (int)PlantType.Zld ? "Zld"
+        : "Etp";
+    var intake = Url.Action("Intake", intakeController, new { area = "Epc", projectId = Model });
+    var drawingPage = Url.Action("Index", "Drawing", new { area = "Epc", projectId = Model });
+    var pidPage = Url.Action("Index", "Pid", new { area = "Epc", projectId = Model });
+    var datasheetPage = Url.Action("Index", "Datasheets", new { area = "", system = "Epc", projectId = Model });
+
+    var steps = new (string Name, bool Done, string Url)[]
+    {
+        ("Enquiry", project?.EnquiryId > 0, Url.Action("Index", "Enquiry", new { area = "Epc" })),
+        ("Proposal", proposals.Count > 0 || project?.SourceProposalId != null, Url.Action("Index", "Proposal", new { area = "Epc" })),
+        ("Project Creation", project != null, overview),
+        ("Site Assessment", site != null, Url.Action("Index", "Site", new { area = "Epc", projectId = Model })),
+        ("Design Basis", streams.Count > 0, intake),
+        ("ETP / STP / ZLD Process Selection", proposals.Count > 0, intake),
+        ("Process Design", proposals.Any(p => p.TotalCost > 0), intake),
+        ("PFD", HasDrawing(DrawingType.Pfd), drawingPage),
+        ("Site Layout", layouts.Count > 0, Url.Action("Index", "Layout", new { area = "Epc", projectId = Model })),
+        ("P&ID", pids.Count > 0, pidPage),
+        ("Equipment Register", HasDrawing(DrawingType.EquipmentList), drawingPage),
+        ("Equipment Datasheets", datasheets?.Items.Any(i => i.DatasheetId != null) == true, datasheetPage),
+        ("Instrument Schedule", HasDrawing(DrawingType.InstrumentSchedule), drawingPage),
+        ("Engineering Reports", HasDrawing(DrawingType.HydraulicProfile, DrawingType.ElectricalLoadList), drawingPage),
+        ("Approval and Revision Management",
+            string.Equals(pids.FirstOrDefault()?.StatusName, "Approved", StringComparison.OrdinalIgnoreCase), pidPage)
+    };
+
+    var doneCount = steps.Count(s => s.Done);
+}
+
+<style>
+    .epc-steps {
+        padding: 20px;
+        background: #fff;
+        border: 1px solid var(--ent-border);
+        border-radius: 12px;
+    }
+
+    .epc-steps__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .epc-steps__count {
+        padding: 4px 12px;
+        border: 1px solid #A7F3D0;
+        border-radius: 999px;
+        background: #ECFDF5;
+        color: #065F46;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .epc-steps__grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .epc-step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 100%;
+        padding: 10px;
+        border: 1px solid var(--ent-border);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ent-text-2);
+        font-size: 12.5px;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+        .epc-step:hover {
+            background: #F8FAFC;
+            color: var(--ent-navy);
+        }
+
+        .epc-step.is-done {
+            border-color: #A7F3D0;
+            background: #F0FDF8;
+            color: var(--ent-navy);
+        }
+
+    .epc-step__no {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        border-radius: 50%;
+        background: #F1F5F9;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .epc-step__name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .epc-step__state {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #F1F5F9;
+        color: var(--ent-muted);
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .is-done .epc-step__no {
+        background: #059669;
+        color: #fff;
+    }
+
+    .is-done .epc-step__state {
+        background: #D1FAE5;
+        color: #065F46;
+    }
+
+    @@media (max-width: 991.98px) {
+        .epc-steps__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .epc-steps__grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
+
+<section class="epc-steps" aria-labelledby="epcStepsTitle">
+    <div class="epc-steps__head">
+        <div>
+            <h2 class="ent-card__title" id="epcStepsTitle">15-Step Project Engineering Workflow</h2>
+            <span class="ent-page__sub">Select a step to open its workspace</span>
+        </div>
+        <span class="epc-steps__count">@doneCount / @steps.Length Steps Complete</span>
+    </div>
+
+    <ol class="epc-steps__grid">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var step = steps[i];
+            <li>
+                <a class="epc-step @(step.Done ? "is-done" : string.Empty)" href="@step.Url" title="@step.Name">
+                    <span class="epc-step__no">@(i + 1)</span>
+                    <span class="epc-step__name">@step.Name</span>
+                    <span class="epc-step__state">@(step.Done ? "Done" : "Pending")</span>
+                </a>
+            </li>
+        }
+    </ol>
+</section>
