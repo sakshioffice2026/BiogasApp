@@ -1,0 +1,280 @@
+﻿@model Web.Controllers.ReportsIndexViewModel
+
+@{
+    ViewData["Title"] = "Reports";
+
+    var rows = Model.Projects ?? new List<Web.Controllers.ProjectReportRow>();
+}
+
+<div class="ent-page">
+    <div class="page-head">
+        <div>
+            <h1>Engineering Reports</h1>
+            <p class="text-muted mb-0">
+                Consolidated project, design-flow, proposal and P&amp;ID summaries.
+            </p>
+        </div>
+        <div class="ent-page__actions">
+            <button type="button" class="ent-btn" onclick="window.print()">
+                Print report
+            </button>
+            <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index">
+                EPC Hub
+            </a>
+        </div>
+    </div>
+
+    <section class="ent-grid ent-grid--4 mb-4" aria-label="Report summary">
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Projects</span>
+            <strong class="ent-kpi__value">@Model.TotalProjects</strong>
+            <span class="text-muted small">Projects in this report</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Design flow</span>
+            <strong class="ent-kpi__value">
+                @Model.TotalDesignFlowM3PerDay.ToString("N0")
+            </strong>
+            <span class="text-muted small">m³/day combined stream flow</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Proposals</span>
+            <strong class="ent-kpi__value">@Model.TotalProposals</strong>
+            <span class="text-muted small">Saved project proposals</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">P&amp;ID revisions</span>
+            <strong class="ent-kpi__value">@Model.TotalPidRevisions</strong>
+            <span class="text-muted small">Saved drawing revisions</span>
+        </article>
+    </section>
+
+    <section class="ent-card mb-4">
+        <div class="ent-card__head">
+            <div>
+                <h2 class="ent-card__title">Project report</h2>
+                <span class="text-muted small">
+                    Generated @Model.GeneratedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                </span>
+            </div>
+
+            <form method="get" asp-controller="Reports" asp-action="Index"
+                  class="ent-toolbar">
+                <label class="visually-hidden" for="plantType">Filter by plant type</label>
+                <select id="plantType" name="plantType" class="form-select form-select-sm">
+                    <option value="">All plant types</option>
+                    <option value="1" selected="@(Model.SelectedPlantType == 1)">ETP</option>
+                    <option value="2" selected="@(Model.SelectedPlantType == 2)">STP</option>
+                    <option value="3" selected="@(Model.SelectedPlantType == 3)">ZLD</option>
+                </select>
+                <button type="submit" class="ent-btn is-sm">Apply</button>
+                @if (Model.SelectedPlantType.HasValue)
+                {
+                    <a class="ent-btn is-sm"
+                       asp-controller="Reports" asp-action="Index">
+                        Clear
+                    </a>
+                }
+            </form>
+        </div>
+
+        @if (rows.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No report data available</span>
+                <span class="text-muted small">
+                    No projects match the selected plant type.
+                </span>
+                <a class="ent-btn is-primary is-sm"
+                   asp-area="Epc" asp-controller="Hub" asp-action="Index">
+                    Browse EPC projects
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Plant</th>
+                            <th>Client / Location</th>
+                            <th class="is-num">Streams</th>
+                            <th class="is-num">Flow (m³/day)</th>
+                            <th class="is-num">Proposals</th>
+                            <th class="is-num">P&amp;ID revisions</th>
+                            <th>Latest drawing</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@row.ProjectName</strong>
+                                    <div class="text-muted small">@row.ProjectCode</div>
+                                </td>
+                                <td>
+                                    <span class="ent-chip is-info">@row.PlantTypeName</span>
+                                </td>
+                                <td>
+                                    <div>@row.ClientName</div>
+                                    <div class="text-muted small">
+                                        @(string.IsNullOrWhiteSpace(row.SiteLocation)
+                                                                        ? "Location not specified"
+                                                                        : row.SiteLocation)
+                            </div>
+                        </td>
+                        <td class="is-num">@row.StreamCount</td>
+                        <td class="is-num">
+                            @row.DesignFlowM3PerDay.ToString("N0")
+                        </td>
+                        <td class="is-num">@row.ProposalCount</td>
+                        <td class="is-num">@row.PidRevisionCount</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(row.LatestDrawingNo))
+                                    {
+                                        <strong>@row.LatestDrawingNo</strong>
+                                        <div class="text-muted small">
+                                            @row.LatestRevision
+                                            @if (!string.IsNullOrWhiteSpace(row.LatestPidStatus))
+                                            {
+                                                <span>· @row.LatestPidStatus</span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No P&amp;ID</span>
+                                    }
+                                </td>
+                                <td class="is-num">
+                                    <a class="ent-btn is-sm"
+                                       asp-area="Epc"
+                                       asp-controller="Project"
+                                       asp-action="Details"
+                                       asp-route-id="@row.ProjectId">
+                                        Open
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="3">Totals</th>
+                            <th class="is-num">@Model.TotalStreams</th>
+                            <th class="is-num">
+                                @Model.TotalDesignFlowM3PerDay.ToString("N0")
+                            </th>
+                            <th class="is-num">@Model.TotalProposals</th>
+                            <th class="is-num">@Model.TotalPidRevisions</th>
+                            <th colspan="2"></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">P&amp;ID drawing details</h2>
+        </div>
+
+        @if (rows.Any(x => x.PidRevisionCount > 0))
+        {
+            <div class="ent-tablewrap">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Drawing number</th>
+                            <th>Latest revision</th>
+                            <th>Status</th>
+                            <th class="is-num">Nodes</th>
+                            <th class="is-num">Lines</th>
+                            <th class="is-num">Total revisions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows.Where(x => x.PidRevisionCount > 0))
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@row.ProjectName</strong>
+                                    <div class="text-muted small">@row.ProjectCode</div>
+                                </td>
+                                <td>@row.LatestDrawingNo</td>
+                                <td>@row.LatestRevision</td>
+                                <td>
+                                    <span class="ent-chip">@row.LatestPidStatus</span>
+                                </td>
+                                <td class="is-num">@row.PidNodeCount</td>
+                                <td class="is-num">@row.PidLineCount</td>
+                                <td class="is-num">@row.PidRevisionCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No P&amp;ID revisions yet</span>
+                <span class="text-muted small">
+                    P&amp;ID drawing summaries will appear here when project drawings are saved.
+                </span>
+            </div>
+        }
+    </section>
+
+    <p class="text-muted small mt-3">
+        Report figures are calculated from saved EPC project and design records.
+        They are not live plant telemetry or production measurements.
+    </p>
+</div>
+
+@section Styles {
+    <style>
+        @@media print {
+            .ent-page__actions,
+            .ent-toolbar,
+            .ent-card__head form,
+            .sidebar,
+            .app-sidebar,
+            .topbar {
+                display: none !important;
+            }
+
+            .ent-page {
+                max-width: none !important;
+                padding: 0 !important;
+            }
+
+            .ent-card,
+            .ent-kpi {
+                break-inside: avoid;
+                box-shadow: none !important;
+            }
+
+            .ent-tablewrap {
+                overflow: visible !important;
+            }
+
+            .ent-table {
+                font-size: 9pt !important;
+            }
+
+            body {
+                background: #fff !important;
+            }
+        }
+    </style>
+}

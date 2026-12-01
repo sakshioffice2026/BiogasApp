@@ -1157,10 +1157,24 @@
                         </a>
                     </li>
                     <li>
+                        <a class="ent-link @Act(On("", "search"))" title="Search"
+                           asp-area="" asp-controller="Search" asp-action="Global"
+                           aria-current="@Cur(On("", "search"))">
+                            @Icon("drawings")<span class="ent-link__label">Search</span>
+                        </a>
+                    </li>
+                    <li>
                         <a class="ent-link @Act(On("", "project", "simulation", "workflow"))" title="Projects"
                            asp-area="" asp-controller="Project" asp-action="Index"
                            aria-current="@Cur(On("", "project", "simulation", "workflow"))">
                             @Icon("projects")<span class="ent-link__label">Projects</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="ent-link @Act(On("epc", "hub"))" title="EPC Hub"
+                           asp-area="Epc" asp-controller="Hub" asp-action="Index"
+                           aria-current="@Cur(On("epc", "hub"))">
+                            @Icon("plant")<span class="ent-link__label">EPC Hub</span>
                         </a>
                     </li>
                     <li>
@@ -1260,25 +1274,19 @@
                     <li class="ent-nav__divider" role="presentation"></li>
 
                     <li>
-                        <span class="ent-link is-disabled" title="Operations (coming soon)" aria-disabled="true">
+                        <a class="ent-link @Act(On("", "operations"))" title="Operations"
+                           asp-area="" asp-controller="Operations" asp-action="Index"
+                           aria-current="@Cur(On("", "operations"))">
                             @Icon("operations")<span class="ent-link__label">Operations</span>
-                        </span>
+                        </a>
                     </li>
                     <li>
-                        <span class="ent-link is-disabled" title="Reports (coming soon)" aria-disabled="true">
+                        <a class="ent-link @Act(On("", "reports"))" title="Reports"
+                           asp-area="" asp-controller="Reports" asp-action="Index"
+                           aria-current="@Cur(On("", "reports"))">
                             @Icon("reports")<span class="ent-link__label">Reports</span>
-                        </span>
+                        </a>
                     </li>
-                    @if (isAdmin)
-                    {
-                        <li>
-                            <a class="ent-link @Act(On("", "admin"))" title="Administration"
-                               asp-area="" asp-controller="Admin" asp-action="Index"
-                               aria-current="@Cur(On("", "admin"))">
-                                @Icon("admin")<span class="ent-link__label">Administration</span>
-                            </a>
-                        </li>
-                    }
 
                 </ul>
             </nav>
