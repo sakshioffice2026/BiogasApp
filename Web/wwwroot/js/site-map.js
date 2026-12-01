@@ -1,8 +1,25 @@
 (function () {
     'use strict';
 
+
     var root = document.getElementById('siteEdit');
-    if (!root || typeof L === 'undefined') return;
+    if (!root) return;
+
+    if (typeof L === 'undefined') {
+        var mapEl = document.getElementById('siteMap');
+
+        if (mapEl) {
+            mapEl.innerHTML =
+                '<div style="padding:16px;color:#b42318;">' +
+                'Map failed to load. Check the Leaflet CDN connection ' +
+                'and refresh the page.' +
+                '</div>';
+        }
+
+        console.error('Leaflet is unavailable. Map initialization aborted.');
+        return;
+    }
+
 
     var URLS = {
         save: root.getAttribute('data-save-url'),

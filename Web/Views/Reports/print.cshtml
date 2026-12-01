@@ -1,0 +1,626 @@
+﻿@model Web.Controllers.ProjectPrintVm
+
+@{
+    ViewData["Title"] = "Project Report - " + Model.ProjectName;
+    var generatedAt = ViewData["GeneratedAt"] is DateTimeOffset dt
+        ? dt
+        : DateTimeOffset.Now;
+
+    var result = Model.BiogasResult;
+}
+
+<div class="ent-print-report">
+
+    <div class="ent-print-actions">
+        <button type="button" class="ent-btn is-primary"
+                onclick="window.print()">
+            Print / Save PDF
+        </button>
+        <button type="button" class="ent-btn"
+                onclick="window.close()">
+            Close
+        </button>
+    </div>
+
+    <header class="ent-print-header">
+        <div class="ent-print-brand">BiogasApp</div>
+        <div class="ent-print-label">ENGINEERING PROJECT REPORT</div>
+
+        <h1>@Model.ProjectName</h1>
+
+        <div class="ent-print-meta">
+            <span>Project code: <strong>@Model.ProjectCode</strong></span>
+            <span>System: <strong>@Model.System</strong></span>
+            <span>Plant: <strong>@Model.PlantLabel</strong></span>
+            <span>
+                Generated:
+                <strong>@generatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</strong>
+            </span>
+        </div>
+    </header>
+
+    <!-- COMMON PROJECT DETAILS -->
+    <section class="ent-print-section">
+        <h2>Project Information</h2>
+
+        <dl class="ent-print-details">
+            <dt>Project name</dt>
+            <dd>@Model.ProjectName</dd>
+
+            <dt>Project code / ID</dt>
+            <dd>@Model.ProjectCode</dd>
+
+            <dt>System</dt>
+            <dd>@Model.System</dd>
+
+            <dt>Plant type</dt>
+            <dd>@Model.PlantLabel</dd>
+
+            @if (Model.System == "EPC")
+            {
+                <dt>Client</dt>
+                <dd>@(Model.ClientName ?? "Not specified")</dd>
+            }
+
+            <dt>Location</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Location) ? "Not specified" : Model.Location)</dd>
+
+            <dt>Status</dt>
+            <dd>@(Model.Status ?? "Not specified")</dd>
+
+            @if (Model.CreatedAt.HasValue)
+            {
+                <dt>Created</dt>
+                <dd>@Model.CreatedAt.Value.ToString("dd MMM yyyy")</dd>
+            }
+        </dl>
+    </section>
+
+    <!-- ================= BIOGAS REPORT ================= -->
+    @if (Model.System == "Biogas")
+    {
+        <section class="ent-print-section">
+            <h2>Biogas Process Design</h2>
+
+            <dl class="ent-print-details">
+                <dt>Regulatory standard</dt>
+                <dd>@Model.RegulatoryStandard</dd>
+
+                <dt>Digester regime</dt>
+                <dd>@Model.DigesterRegime</dd>
+
+                <dt>Upgrading technology</dt>
+                <dd>@Model.UpgradingTechnology</dd>
+
+                <dt>Ambient temperature range</dt>
+                <dd>@Model.AmbientMin.ToString("N1") °C to @Model.AmbientMax.ToString("N1") °C</dd>
+
+                <dt>Simulation</dt>
+                <dd>
+                    @if (Model.BiogasRunVersion.HasValue)
+                    {
+                        <span>Run V@Model.BiogasRunVersion</span>
+                    }
+                    else
+                    {
+                        <span>No simulation run saved</span>
+                    }
+                </dd>
+
+                @if (Model.BiogasRunCreatedAt.HasValue)
+                {
+                    <dt>Run date</dt>
+                    <dd>@Model.BiogasRunCreatedAt.Value.ToString("dd MMM yyyy HH:mm")</dd>
+                }
+            </dl>
+        </section>
+
+        <!-- FEEDSTOCK -->
+        <section class="ent-print-section">
+            <h2>Feedstock Mix</h2>
+
+            @if (Model.Feedstocks.Count == 0)
+            {
+                <p>No feedstock mix saved for this project.</p>
+            }
+            else
+            {
+                <div class="ent-tablewrap">
+                    <table class="ent-table ent-print-table">
+                        <thead>
+                            <tr>
+                                <th>Feedstock</th>
+                                <th class="is-num">TPD</th>
+                                <th class="is-num">TS %</th>
+                                <th class="is-num">VS %</th>
+                                <th class="is-num">C:N</th>
+                                <th class="is-num">BMP</th>
+                                <th class="is-num">Availability days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in Model.Feedstocks)
+                            {
+                                <tr>
+                                    <td>@f.Name</td>
+                                    <td class="is-num">@f.DailyTonnage.ToString("N2")</td>
+                                    <td class="is-num">
+                                        @(f.TsOverride ?? f.Ts).ToString("N2")
+                                    </td>
+                                    <td class="is-num">
+                                        @(f.VsOverride ?? f.Vs).ToString("N2")
+                                    </td>
+                                    <td class="is-num">@f.CnRatio.ToString("N2")</td>
+                                    <td class="is-num">@f.Bmp.ToString("N3")</td>
+                                    <td class="is-num">@f.AvailabilityDays</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Total feed</th>
+                                <th class="is-num">
+                                    @Model.Feedstocks.Sum(x => x.DailyTonnage).ToString("N2")
+                                </th>
+                                <th colspan="5"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- SIMULATION -->
+        @if (result != null)
+        {
+            <section class="ent-print-section">
+                <h2>Mass Balance</h2>
+
+                <div class="ent-print-metrics">
+                    <article>
+                        <span>Total feed</span>
+                        <strong>@result.MassBalance.TotalFeedTpd.ToString("N2") <small>TPD</small></strong>
+                    </article>
+                    <article>
+                        <span>Blended TS</span>
+                        <strong>@result.MassBalance.BlendedTsPercent.ToString("N2") <small>%</small></strong>
+                    </article>
+                    <article>
+                        <span>VS loading</span>
+                        <strong>@result.MassBalance.VsTotalKgDay.ToString("N0") <small>kg/day</small></strong>
+                    </article>
+                </div>
+
+                <dl class="ent-print-details mt-3">
+                    <dt>Dilution water</dt>
+                    <dd>@result.MassBalance.DilutionWaterM3Day.ToString("N2") m³/day</dd>
+
+                    <dt>Total slurry flow</dt>
+                    <dd>@result.MassBalance.TotalSlurryFlowM3Day.ToString("N2") m³/day</dd>
+
+                    <dt>Blended C:N ratio</dt>
+                    <dd>@result.MassBalance.BlendedCnRatio.ToString("N2")</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Digester Kinetics &amp; Gas Production</h2>
+
+                <div class="ent-print-metrics">
+                    <article>
+                        <span>Raw biogas</span>
+                        <strong>@result.DigesterKinetics.RawBiogasNm3Day.ToString("N0") <small>Nm³/day</small></strong>
+                    </article>
+                    <article>
+                        <span>Net CBG</span>
+                        <strong>@result.DigesterKinetics.NetCbgKgDay.ToString("N0") <small>kg/day</small></strong>
+                    </article>
+                    <article>
+                        <span>HRT</span>
+                        <strong>@result.DigesterKinetics.HrtDays.ToString("N1") <small>days</small></strong>
+                    </article>
+                </div>
+
+                <dl class="ent-print-details mt-3">
+                    <dt>OLR</dt>
+                    <dd>@result.DigesterKinetics.OlrKgVsM3Day.ToString("N2") kg VS/m³/day</dd>
+
+                    <dt>Methane</dt>
+                    <dd>@result.DigesterKinetics.Ch4Percent.ToString("N2") %</dd>
+
+                    <dt>Carbon dioxide</dt>
+                    <dd>@result.DigesterKinetics.Co2Percent.ToString("N2") %</dd>
+
+                    <dt>H₂S</dt>
+                    <dd>@result.DigesterKinetics.H2sPpm.ToString("N0") ppm</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Pre-treatment</h2>
+                <dl class="ent-print-details">
+                    <dt>Shredder capacity</dt>
+                    <dd>@result.PreTreatment.ShredderCapacityTph.ToString("N2") TPH</dd>
+
+                    <dt>Shredder power</dt>
+                    <dd>@result.PreTreatment.ShredderPowerKw.ToString("N2") kW</dd>
+
+                    <dt>Mix tank volume</dt>
+                    <dd>@result.PreTreatment.MixTankVolumeM3.ToString("N2") m³</dd>
+
+                    <dt>Mixer power</dt>
+                    <dd>@result.PreTreatment.MixerPowerKw.ToString("N2") kW</dd>
+
+                    <dt>Dilution water</dt>
+                    <dd>@result.PreTreatment.DilutionWaterM3Day.ToString("N2") m³/day</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Thermal &amp; Mechanical Design</h2>
+                <dl class="ent-print-details">
+                    <dt>Tank count</dt>
+                    <dd>@result.Thermal.TankCount</dd>
+
+                    <dt>Feed heating duty / tank</dt>
+                    <dd>@result.Thermal.FeedHeatingKwPerTank.ToString("N2") kW</dd>
+
+                    <dt>Transmission loss / tank</dt>
+                    <dd>@result.Thermal.TransmissionLossKwPerTank.ToString("N2") kW</dd>
+
+                    <dt>Total thermal duty / tank</dt>
+                    <dd>@result.Thermal.TotalThermalDutyKwPerTank.ToString("N2") kW</dd>
+
+                    <dt>Total thermal duty</dt>
+                    <dd>@result.Thermal.TotalThermalDutyKw.ToString("N2") kW</dd>
+
+                    <dt>Heat exchanger area / tank</dt>
+                    <dd>@result.Thermal.HeatExchangerAreaM2PerTank.ToString("N2") m²</dd>
+
+                    <dt>Mixing power / tank</dt>
+                    <dd>@result.Thermal.TotalMixingPowerKwPerTank.ToString("N2") kW</dd>
+
+                    <dt>Agitators / tank</dt>
+                    <dd>@result.Thermal.AgitatorCountPerTank</dd>
+
+                    <dt>Power / agitator</dt>
+                    <dd>@result.Thermal.PowerPerAgitatorKw.ToString("N2") kW</dd>
+                </dl>
+
+                @if (result.Thermal.ShellCourses.Count > 0)
+                {
+                    <h3 class="ent-print-subtitle">Digester shell courses</h3>
+                    <table class="ent-table ent-print-table">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th class="is-num">Calculated (mm)</th>
+                                <th class="is-num">Specified (mm)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var course in result.Thermal.ShellCourses)
+                            {
+                                <tr>
+                                    <td>@course.CourseIndex</td>
+                                    <td class="is-num">@course.CalculatedMm.ToString("N2")</td>
+                                    <td class="is-num">@course.SpecifiedMm.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Gas Upgrading</h2>
+                <dl class="ent-print-details">
+                    <dt>Technology</dt>
+                    <dd>@result.Upgrading.Technology</dd>
+
+                    <dt>CBG production</dt>
+                    <dd>@result.Upgrading.CbgNm3Day.ToString("N2") Nm³/day</dd>
+
+                    <dt>CBG mass</dt>
+                    <dd>@result.Upgrading.CbgKgDay.ToString("N2") kg/day</dd>
+
+                    <dt>Upgrading power</dt>
+                    <dd>@result.Upgrading.UpgradingPowerKw.ToString("N2") kW</dd>
+
+                    <dt>Compressor power</dt>
+                    <dd>@result.Upgrading.CompressorPowerKw.ToString("N2") kW</dd>
+
+                    <dt>Compressor capacity</dt>
+                    <dd>@result.Upgrading.CompressorCapacityNm3Hr.ToString("N2") Nm³/hr</dd>
+
+                    <dt>Water cascade capacity</dt>
+                    <dd>@result.Upgrading.CascadeWaterCapacityLiters.ToString("N0") liters</dd>
+
+                    <dt>3000 L cascade banks</dt>
+                    <dd>@result.Upgrading.CascadeBanks3000L</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Digestate &amp; Civil Quantities</h2>
+                <dl class="ent-print-details">
+                    <dt>Solid cake</dt>
+                    <dd>@result.Digestate.SolidCakeTpd.ToString("N2") TPD</dd>
+
+                    <dt>Liquid LFOM</dt>
+                    <dd>@result.Digestate.LiquidLfomTpd.ToString("N2") TPD</dd>
+
+                    <dt>Excavation</dt>
+                    <dd>@result.Digestate.ExcavationM3.ToString("N2") m³</dd>
+
+                    <dt>RCC concrete</dt>
+                    <dd>@result.Digestate.RccConcreteM3.ToString("N2") m³</dd>
+
+                    <dt>Steel rebar</dt>
+                    <dd>@result.Digestate.SteelRebarTons.ToString("N2") tonnes</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>CBG Dispatch</h2>
+                <dl class="ent-print-details">
+                    <dt>CBG tonnes/day</dt>
+                    <dd>@result.Dispatch.CbgTonnesPerDay.ToString("N2")</dd>
+
+                    <dt>CBG tonnes/year</dt>
+                    <dd>@result.Dispatch.CbgTonnesPerYear.ToString("N2")</dd>
+
+                    <dt>Tanker payload</dt>
+                    <dd>@result.Dispatch.TankerPayloadKg.ToString("N0") kg</dd>
+
+                    <dt>Tanker loads/day</dt>
+                    <dd>@result.Dispatch.TankerLoadsPerDay</dd>
+
+                    <dt>Fill time/tanker</dt>
+                    <dd>@result.Dispatch.FillTimeHoursPerTanker.ToString("N2") hours</dd>
+
+                    <dt>Buffer hours</dt>
+                    <dd>@result.Dispatch.BufferHoursAvailable.ToString("N2") hours</dd>
+                </dl>
+            </section>
+
+            <section class="ent-print-section">
+                <h2>Equipment Sizing</h2>
+
+                @if (result.EquipmentSizing.Count == 0)
+                {
+                    <p>No equipment sizing records saved.</p>
+                }
+                else
+                {
+                    <div class="ent-tablewrap">
+                        <table class="ent-table ent-print-table">
+                            <thead>
+                                <tr>
+                                    <th>Tag</th>
+                                    <th>Equipment</th>
+                                    <th class="is-num">Qty</th>
+                                    <th class="is-num">Unit cost</th>
+                                    <th class="is-num">Total cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var equipment in result.EquipmentSizing)
+                                {
+                                    <tr>
+                                        <td>@equipment.EquipmentTag</td>
+                                        <td>@equipment.EquipmentType</td>
+                                        <td class="is-num">@equipment.Quantity</td>
+                                        <td class="is-num">@equipment.UnitCost.ToString("N2")</td>
+                                        <td class="is-num">@equipment.TotalCost.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="4">Equipment total</th>
+                                    <th class="is-num">
+                                        @result.EquipmentSizing.Sum(x => x.TotalCost).ToString("N2")
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            @if (result.Warnings.Count > 0)
+            {
+                <section class="ent-print-section">
+                    <h2>Simulation Warnings</h2>
+                    <ul>
+                        @foreach (var warning in result.Warnings)
+                        {
+                            <li>@warning</li>
+                        }
+                    </ul>
+                </section>
+            }
+        }
+        else
+        {
+            <section class="ent-print-section">
+                <h2>Simulation</h2>
+                <p>No saved simulation run is available for this project yet.</p>
+            </section>
+        }
+    }
+
+    <!-- ================= EPC REPORT ================= -->
+    @if (Model.System == "EPC")
+    {
+        <section class="ent-print-section">
+            <h2>EPC Project Details</h2>
+            <dl class="ent-print-details">
+                <dt>Client</dt>
+                <dd>@(Model.ClientName ?? "Not specified")</dd>
+
+                <dt>Plant type</dt>
+                <dd>@Model.PlantLabel</dd>
+
+                <dt>Site location</dt>
+                <dd>@(Model.Location ?? "Not specified")</dd>
+
+                <dt>Remarks</dt>
+                <dd>@(Model.Remarks ?? "—")</dd>
+            </dl>
+        </section>
+
+        <section class="ent-print-section">
+            <h2>Wastewater Streams</h2>
+            @if (Model.EpcStreams.Count == 0)
+            {
+                <p>No streams are saved for this project.</p>
+            }
+            else
+            {
+                <div class="ent-tablewrap">
+                    <table class="ent-table ent-print-table">
+                        <thead>
+                            <tr>
+                                <th>Stream</th>
+                                <th class="is-num">Flow m³/day</th>
+                                <th class="is-num">COD</th>
+                                <th class="is-num">BOD</th>
+                                <th class="is-num">TSS</th>
+                                <th class="is-num">TDS</th>
+                                <th class="is-num">Oil &amp; grease</th>
+                                <th class="is-num">pH</th>
+                                <th class="is-num">Temp °C</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var stream in Model.EpcStreams)
+                            {
+                                <tr>
+                                    <td>@stream.Name</td>
+                                    <td class="is-num">@stream.Flow.ToString("N2")</td>
+                                    <td class="is-num">@stream.Cod.ToString("N2")</td>
+                                    <td class="is-num">@stream.Bod.ToString("N2")</td>
+                                    <td class="is-num">@stream.Tss.ToString("N2")</td>
+                                    <td class="is-num">@stream.Tds.ToString("N2")</td>
+                                    <td class="is-num">@stream.OilGrease.ToString("N2")</td>
+                                    <td class="is-num">@stream.Ph.ToString("N2")</td>
+                                    <td class="is-num">@stream.Temperature.ToString("N1")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Total flow</th>
+                                <th class="is-num">
+                                    @Model.EpcStreams.Sum(x => x.Flow).ToString("N2")
+                                </th>
+                                <th colspan="7"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="ent-print-section">
+            <h2>Proposals</h2>
+            @if (Model.EpcProposals.Count == 0)
+            {
+                <p>No proposals saved for this project.</p>
+            }
+            else
+            {
+                <div class="ent-tablewrap">
+                    <table class="ent-table ent-print-table">
+                        <thead>
+                            <tr>
+                                <th>Proposal</th>
+                                <th>Version</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th class="is-num">Total</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var proposal in Model.EpcProposals)
+                            {
+                                <tr>
+                                    <td>@proposal.ProposalNo</td>
+                                    <td>V@proposal.Version</td>
+                                    <td>@proposal.Status</td>
+                                    <td>@proposal.CreatedAt.ToString("dd MMM yyyy")</td>
+                                    <td class="is-num">
+                                        @proposal.Currency @proposal.TotalCost.ToString("N2")
+                                    </td>
+                                    <td>@proposal.Notes</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="ent-print-section">
+            <h2>P&amp;ID Drawing Revisions</h2>
+            @if (Model.EpcPidVersions.Count == 0)
+            {
+                <p>No P&amp;ID revisions are saved.</p>
+            }
+            else
+            {
+                <div class="ent-tablewrap">
+                    <table class="ent-table ent-print-table">
+                        <thead>
+                            <tr>
+                                <th>Drawing no.</th>
+                                <th>Title</th>
+                                <th>Revision</th>
+                                <th>Status</th>
+                                <th class="is-num">Nodes</th>
+                                <th class="is-num">Lines</th>
+                                <th class="is-num">Valves</th>
+                                <th class="is-num">Instruments</th>
+                                <th>Approved by</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pid in Model.EpcPidVersions)
+                            {
+                                <tr>
+                                    <td>@pid.DrawingNo</td>
+                                    <td>@pid.Title</td>
+                                    <td>R@pid.Revision</td>
+                                    <td>@pid.Status</td>
+                                    <td class="is-num">@pid.NodeCount</td>
+                                    <td class="is-num">@pid.LineCount</td>
+                                    <td class="is-num">@pid.ValveCount</td>
+                                    <td class="is-num">@pid.InstrumentCount</td>
+                                    <td>@pid.ApprovedBy</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+    <footer class="ent-print-footer">
+        <p>Generated by BiogasApp from saved project records.</p>
+        <p>This report is a project summary. It is not live telemetry or a compliance certificate.</p>
+    </footer>
+</div>
+
+@section Scripts {
+    <script>
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                window.print();
+            }, 500);
+        });
+    </script>
+}

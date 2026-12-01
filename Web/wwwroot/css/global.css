@@ -2201,3 +2201,267 @@ html.ent-collapsed body.bp-has-rail .ent-shell {
             display: none;
         }
 }
+
+/* Site assessment Leaflet map - repair */
+.site-map {
+    display: block;
+    width: 100%;
+    height: 360px;
+    min-height: 360px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    z-index: 0;
+}
+
+    .site-map .leaflet-container {
+        width: 100%;
+        height: 100%;
+        font-family: inherit;
+    }
+
+    .site-map .leaflet-pane,
+    .site-map .leaflet-control {
+        z-index: 1;
+    }
+
+/* ==========================================================
+   Project-specific Reports / Print
+   Existing global CSS is preserved.
+   ========================================================== */
+
+.ent-report-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ent-print-report {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px;
+    color: var(--ent-text);
+    background: var(--ent-surface);
+}
+
+.ent-print-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.ent-print-header {
+    padding-bottom: 22px;
+    border-bottom: 2px solid var(--ent-navy);
+}
+
+.ent-print-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ent-blue);
+}
+
+.ent-print-label {
+    margin-top: 24px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: var(--ent-muted);
+}
+
+.ent-print-header h1 {
+    margin: 8px 0 12px;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ent-navy);
+}
+
+.ent-print-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 12px;
+    color: var(--ent-muted);
+}
+
+    .ent-print-meta strong {
+        color: var(--ent-text);
+    }
+
+.ent-print-section {
+    margin-top: 24px;
+    padding: 18px;
+    border: 1px solid var(--ent-border);
+    border-radius: var(--ent-radius);
+    background: var(--ent-surface);
+}
+
+    .ent-print-section h2 {
+        margin: 0 0 16px;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ent-navy);
+    }
+
+.ent-print-details {
+    display: grid;
+    grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+    gap: 10px 20px;
+    margin: 0;
+}
+
+    .ent-print-details dt {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ent-muted);
+    }
+
+    .ent-print-details dd {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ent-text);
+        overflow-wrap: anywhere;
+    }
+
+.ent-print-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+    .ent-print-metrics article {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border: 1px solid var(--ent-border);
+        border-radius: var(--ent-radius-sm);
+        background: var(--ent-bg);
+    }
+
+        .ent-print-metrics article span {
+            font-size: 12px;
+            color: var(--ent-muted);
+        }
+
+        .ent-print-metrics article strong {
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--ent-navy);
+        }
+
+        .ent-print-metrics article small {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+.ent-print-footer {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ent-border);
+    font-size: 11px;
+    color: var(--ent-muted);
+}
+
+    .ent-print-footer p {
+        margin: 4px 0;
+    }
+
+/* Screen layout: keep the print document separate from the app shell */
+@media screen {
+    .ent-print-report {
+        margin-top: 20px;
+        margin-bottom: 30px;
+    }
+}
+
+/* Individual project report only */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 14mm;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+        color: #111827 !important;
+    }
+
+    .ent-header,
+    .ent-sidebar,
+    .ent-context,
+    .ent-footer,
+    .ent-print-actions {
+        display: none !important;
+    }
+
+    body.bp-has-rail .ent-shell,
+    html.ent-collapsed body.bp-has-rail .ent-shell {
+        margin-left: 0 !important;
+    }
+
+    .ent-shell,
+    .ent-main,
+    .ent-content {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+        background: #fff !important;
+    }
+
+    .ent-print-report {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #111827 !important;
+        background: #fff !important;
+    }
+
+    .ent-print-header,
+    .ent-print-section,
+    .ent-print-footer {
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+
+    .ent-print-section {
+        border: 1px solid #D1D5DB !important;
+        border-radius: 0 !important;
+    }
+
+    .ent-print-metrics article {
+        background: #fff !important;
+        border: 1px solid #D1D5DB !important;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ent-print-details {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+        .ent-print-details dd {
+            margin-bottom: 12px;
+        }
+
+    .ent-print-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ent-print-report {
+        padding: 14px;
+    }
+}

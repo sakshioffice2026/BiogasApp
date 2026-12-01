@@ -1177,58 +1177,7 @@
                             @Icon("plant")<span class="ent-link__label">EPC Hub</span>
                         </a>
                     </li>
-                    <li>
-                        <a class="ent-link ent-link--epc @Act(isEpcSection)" id="entEpcTrigger" title="EPC"
-                           data-ent-mega-toggle
-                           asp-area="Epc" asp-controller="Project" asp-action="Index">
-                            @Icon("plant")<span class="ent-link__label">EPC</span>
-                            <span class="ent-link__tag">ETP·STP·ZLD</span>
-                        </a>
-                        <ul class="ent-subnav">
-                            <li>
-                                <a class="ent-link @Act(On("epc", "project") && plantFilter == "")" title="EPC projects"
-                                   asp-area="Epc" asp-controller="Project" asp-action="Index"
-                                   aria-current="@Cur(On("epc", "project") && plantFilter == "")">
-                                    @Icon("projects")<span class="ent-link__label">EPC projects</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="ent-link @Act(On("epc", "enquiry"))" title="EPC enquiries"
-                                   asp-area="Epc" asp-controller="Enquiry" asp-action="Index"
-                                   aria-current="@Cur(On("epc", "enquiry"))">
-                                    @Icon("enquiry")<span class="ent-link__label">EPC enquiries</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="ent-link @Act(On("epc", "proposal"))" title="Proposals"
-                                   asp-area="Epc" asp-controller="Proposal" asp-action="Index"
-                                   aria-current="@Cur(On("epc", "proposal"))">
-                                    @Icon("proposal")<span class="ent-link__label">Proposals</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="ent-link @Act(On("epc", "etp") || plantFilter == "1")" title="ETP projects"
-                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1"
-                                   aria-current="@Cur(On("epc", "etp") || plantFilter == "1")">
-                                    @Icon("plant")<span class="ent-link__label">ETP</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="ent-link @Act(On("epc", "stp") || plantFilter == "2")" title="STP projects"
-                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2"
-                                   aria-current="@Cur(On("epc", "stp") || plantFilter == "2")">
-                                    @Icon("plant")<span class="ent-link__label">STP</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a class="ent-link @Act(On("epc", "zld") || plantFilter == "3")" title="ZLD projects"
-                                   asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3"
-                                   aria-current="@Cur(On("epc", "zld") || plantFilter == "3")">
-                                    @Icon("plant")<span class="ent-link__label">ZLD</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
+                   
                     <li>
                         <a class="ent-link @Act(isDrawingSection)" title="Drawings &amp; P&amp;ID"
                            asp-area="" asp-controller="Cad" asp-action="Projects"
@@ -1273,13 +1222,7 @@
 
                     <li class="ent-nav__divider" role="presentation"></li>
 
-                    <li>
-                        <a class="ent-link @Act(On("", "operations"))" title="Operations"
-                           asp-area="" asp-controller="Operations" asp-action="Index"
-                           aria-current="@Cur(On("", "operations"))">
-                            @Icon("operations")<span class="ent-link__label">Operations</span>
-                        </a>
-                    </li>
+                   
                     <li>
                         <a class="ent-link @Act(On("", "reports"))" title="Reports"
                            asp-area="" asp-controller="Reports" asp-action="Index"

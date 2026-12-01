@@ -1,0 +1,240 @@
+﻿@using System.Globalization
+@model Web.Controllers.OperationsViewModel
+
+@{
+    ViewData["Title"] = "Operations";
+
+    var selectedPlant = Model.SelectedPlantType;
+    var plantOptions = new[]
+    {
+        new { Value = (int?)null, Label = "All Plants" },
+        new { Value = (int?)1, Label = "ETP" },
+        new { Value = (int?)2, Label = "STP" },
+        new { Value = (int?)3, Label = "ZLD" }
+    };
+}
+
+<div class="ent-page">
+
+    <div class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">Operations</h1>
+            <p class="ent-page__sub">
+                Project streams, proposals and P&amp;ID status overview.
+            </p>
+        </div>
+        <div class="ent-page__actions">
+            <a class="ent-btn is-primary"
+               asp-area="Epc"
+               asp-controller="Hub"
+               asp-action="Index">
+                EPC Hub
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary cards -->
+    <section class="ent-grid ent-grid--4 mb-4"
+             aria-label="Operations summary">
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Total Projects</span>
+            <strong class="ent-kpi__value">@Model.TotalProjects</strong>
+            <span class="text-muted small">Projects in selected view</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Design Flow</span>
+            <strong class="ent-kpi__value">
+                @Model.TotalDesignFlowM3PerDay.ToString("N0")
+            </strong>
+            <span class="text-muted small">m³/day combined flow</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Projects With Streams</span>
+            <strong class="ent-kpi__value">@Model.ProjectsWithStreams</strong>
+            <span class="text-muted small">Stream data available</span>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Active Proposals</span>
+            <strong class="ent-kpi__value">@Model.ActiveProposals</strong>
+            <span class="text-muted small">Saved project proposals</span>
+        </article>
+    </section>
+
+    <!-- P&ID summary -->
+    <section class="ent-grid ent-grid--3 mb-4"
+             aria-label="P and ID summary">
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">P&amp;IDs Generated</span>
+            <strong class="ent-kpi__value">@Model.ProjectsWithPid</strong>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Approved P&amp;IDs</span>
+            <strong class="ent-kpi__value">@Model.ApprovedPids</strong>
+        </article>
+
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Awaiting Action</span>
+            <strong class="ent-kpi__value">@Model.PidsAwaitingAction</strong>
+        </article>
+    </section>
+
+    <!-- Plant type filter -->
+    <section class="ent-card mb-4">
+        <div class="ent-card__head">
+            <div>
+                <h2 class="ent-card__title">Project Overview</h2>
+                <span class="text-muted small">
+                    Monitor project engineering progress
+                </span>
+            </div>
+        </div>
+
+        <form method="get"
+              asp-controller="Operations"
+              asp-action="Index"
+              class="ent-toolbar">
+
+            <label for="plantType" class="form-label mb-0">
+                Plant type
+            </label>
+
+            <select id="plantType"
+                    name="plantType"
+                    class="form-select"
+                    onchange="this.form.submit()">
+
+                @foreach (var option in plantOptions)
+                {
+                    <option value="@option.Value"
+                            selected="@(selectedPlant == option.Value)">
+                        @option.Label
+                    </option>
+                }
+            </select>
+
+            <noscript>
+                <button type="submit" class="ent-btn is-primary">
+                    Apply Filter
+                </button>
+            </noscript>
+        </form>
+
+        @if (Model.Projects.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No projects found</span>
+                <p class="text-muted">
+                    No projects are available for the selected plant type.
+                </p>
+                <a class="ent-btn is-primary"
+                   asp-controller="Project"
+                   asp-action="Create">
+                    Create Project
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Project Code</th>
+                            <th>Project</th>
+                            <th>Client</th>
+                            <th>Plant</th>
+                            <th>Design Flow</th>
+                            <th>Streams</th>
+                            <th>Proposal</th>
+                            <th>P&amp;ID Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.Projects)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.ProjectCode</strong>
+                                </td>
+
+                                <td>
+                                    @item.ProjectName
+                                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                                    {
+                                        <div class="text-muted small">
+                                            @item.Location
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>@item.ClientName</td>
+
+                                <td>
+                                    <span class="ent-badge">
+                                        @item.PlantType
+                                    </span>
+                                </td>
+
+                                <td class="is-num">
+                                    @item.DesignFlowM3PerDay.ToString("N0")
+                                    <span class="text-muted small">m³/day</span>
+                                </td>
+
+                                <td class="is-num">@item.StreamCount</td>
+
+                                <td class="is-num">@item.ProposalCount</td>
+
+                                <td>
+                                    @if (item.PidStatus == "Approved")
+                                    {
+                                        <span class="ent-badge is-success">
+                                            Approved
+                                        </span>
+                                    }
+                                    else if (item.PidStatus == "Draft"
+                                    || item.PidStatus == "In Review")
+                                    {
+                                        <span class="ent-badge is-warning">
+                                            @item.PidStatus
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ent-badge">
+                                            @item.PidStatus
+                                        </span>
+                                    }
+
+                                    @if (item.RevisionNo.HasValue)
+                                    {
+                                        <div class="text-muted small">
+                                            Rev. @item.RevisionNo
+                                        </div>
+                                    }
+                                </td>
+
+                                <td class="is-num">
+                                    <a class="ent-btn is-sm"
+                                       asp-area="Epc"
+                                       asp-controller="Project"
+                                       asp-action="Details"
+                                       asp-route-id="@item.ProjectId">
+                                        Open
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

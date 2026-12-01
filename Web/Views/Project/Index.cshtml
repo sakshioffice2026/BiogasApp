@@ -1,177 +1,133 @@
-@using BiogasApp.Database.Enums
-@using Web.Helpers
-@model BiogasApp.Model.ViewModel.ProjectIndexViewModel
-@{
+﻿@{
     ViewData["Title"] = "Projects";
-    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue;
-    var count = Model.Projects.Count;
-    var latestRuns = ViewData["LatestRuns"] as Dictionary<Guid, Guid?> ?? new Dictionary<Guid, Guid?>();
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/project.css" asp-append-version="true" />
-}
-@section Scripts {
-    <script src="~/js/project.js" asp-append-version="true"></script>
-    <script>
-        (function () {
-            var modal = document.getElementById('pj-delete');
-            if (!modal) { return; }
-            modal.addEventListener('show.bs.modal', function (e) {
-                var btn = e.relatedTarget;
-                if (!btn) { return; }
-                modal.querySelector('[data-pj-delete-name]').textContent = btn.getAttribute('data-name');
-                modal.querySelector('form').setAttribute('action', btn.getAttribute('data-url'));
-            });
-        })();
-    </script>
 }
 
 <div class="bp-page-head">
     <div>
         <h1>Projects</h1>
         <p class="bp-muted mb-0">
-            @count @(count == 1 ? "plant" : "plants")@(filtered ? " match your filters" : " in your portfolio")
+            Select a project division to continue.
         </p>
     </div>
-    <a class="bp-btn bp-btn--flame" asp-action="Create">
-        <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
-        New project
-    </a>
 </div>
 
-<form class="pj-filter bp-glass" method="get" asp-action="Index" role="search" data-autosubmit>
-    <div class="pj-search">
-        <label class="visually-hidden" for="pj-search">Search projects</label>
-        <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input id="pj-search" name="search" type="search" value="@Model.Search" class="form-control" placeholder="Search by project or country" autocomplete="off" />
-    </div>
+<div class="project-division-grid">
 
-    <fieldset class="pj-pills">
-        <legend class="visually-hidden">Filter by status</legend>
-        <label class="pj-pill">
-            <input type="radio" name="status" value="" checked="@(!Model.StatusFilter.HasValue)" />
-            <span>All</span>
-        </label>
-        @foreach (var s in Enum.GetValues<ProjectStatus>())
-        {
-            <label class="pj-pill">
-                <input type="radio" name="status" value="@((int)s)" checked="@(Model.StatusFilter == s)" />
-                <span>@s.Label()</span>
-            </label>
-        }
-    </fieldset>
-
-    <button type="submit" class="bp-btn bp-btn--primary">Search</button>
-</form>
-
-@if (count == 0)
-{
-    <section class="pj-empty bp-card" aria-live="polite">
-        <partial name="_Digester" model="ProjectStatus.Archived" />
-        @if (filtered)
-        {
-            <h2>No projects match these filters</h2>
-            <p class="bp-muted">Try a different name, country or status.</p>
-            <a class="bp-btn bp-btn--ghost" asp-action="Index">Clear filters</a>
-        }
-        else
-        {
-            <h2>Build your first biogas plant</h2>
-            <p class="bp-muted">Add a site, pick the process and blend your feedstock to size the plant.</p>
-            <a class="bp-btn bp-btn--flame" asp-action="Create">Create a project</a>
-        }
-    </section>
-}
-else
-{
-    <div class="bp-card table-responsive p-0">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th scope="col">Project</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Checklist</th>
-                    <th scope="col">Layout</th>
-                    <th scope="col">P&amp;ID</th>
-                    <th scope="col">Site</th>
-                    <th scope="col">CAD drawings</th>
-                    <th scope="col" class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var p in Model.Projects)
-                {
-                    latestRuns.TryGetValue(p.Id, out var runId);
-                    <tr>
-                        <td>
-                            <a class="fw-semibold text-decoration-none" asp-action="Detail" asp-route-id="@p.Id">@p.Name</a>
-                            <div class="small bp-muted">@p.LocationCountry</div>
-                        </td>
-                        <td>
-                            <span class="bp-chip bp-chip--@(p.Status.Css())">@p.Status.Label()</span>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id">Checklist</a>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Layout" asp-action="Editor" asp-route-projectId="@p.Id">Layout</a>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Pid" asp-action="Index" asp-route-projectId="@p.Id">P&amp;ID</a>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Site" asp-action="Edit" asp-route-projectId="@p.Id">Site</a>
-                        </td>
-                        <td>
-                            @if (runId.HasValue)
-                            {
-                                <a class="btn btn-sm btn-outline-secondary"
-                                   asp-controller="Cad" asp-action="Index" asp-route-runId="@runId.Value">CAD drawings</a>
-                            }
-                            else
-                            {
-                                <span class="small bp-muted">Run a simulation first</span>
-                            }
-                        </td>
-                        <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary"
-                               asp-action="Edit" asp-route-id="@p.Id"
-                               aria-label="Edit @p.Name">Edit</a>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                    data-bs-toggle="modal" data-bs-target="#pj-delete"
-                                    data-name="@p.Name"
-                                    data-url="@Url.Action("Delete", "Project", new { id = p.Id })"
-                                    aria-label="Delete @p.Name">
-                                Delete
-                            </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    <div class="modal fade" id="pj-delete" tabindex="-1" aria-labelledby="pj-delete-title" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content pj-modal">
-                <div class="modal-header border-0">
-                    <h2 class="modal-title fs-4" id="pj-delete-title">Delete this project?</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="mb-0">You are about to delete <strong data-pj-delete-name></strong>. This cannot be undone.</p>
-                </div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="bp-btn bp-btn--ghost" data-bs-dismiss="modal">Keep project</button>
-                    <form asp-action="Delete" asp-route-id="@Guid.Empty" method="post">
-                        <button type="submit" class="bp-btn pj-btn-danger">Delete project</button>
-                    </form>
-                </div>
+    <!-- BIOGAS -->
+    <a class="project-division-card project-division-card--biogas"
+       asp-controller="Project"
+       asp-action="Biogas">
+        <div class="project-division-card__top">
+            <div class="project-division-card__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20V8l8-4 8 4v12H4Z" />
+                    <path d="M8 12h3v3H8zM14 12h3v3h-3zM10 20v-3h4v3" />
+                </svg>
             </div>
+            <span class="project-division-card__arrow">↗</span>
         </div>
-    </div>
-}
+
+        <div class="project-division-card__body">
+            <h2>Biogas System</h2>
+            <p>
+                Biogas plant design, feedstock management, simulation
+                and engineering.
+            </p>
+        </div>
+
+        <div class="project-division-card__footer">
+            <span>Open Biogas projects</span>
+            <span>→</span>
+        </div>
+    </a>
+
+    <!-- EPC -->
+    <a class="project-division-card project-division-card--epc"
+       asp-area="Epc"
+       asp-controller="Hub"
+       asp-action="Index">
+        <div class="project-division-card__top">
+            <div class="project-division-card__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 21h18M5 21V9l7-5 7 5v12" />
+                    <path d="M9 12h2v3H9zM14 12h2v3h-2zM10 21v-5h4v5" />
+                </svg>
+            </div>
+            <span class="project-division-card__arrow">↗</span>
+        </div>
+
+        <div class="project-division-card__body">
+            <h2>EPC</h2>
+            <p>
+                Engineering, procurement, construction, proposals,
+                streams and project execution.
+            </p>
+        </div>
+
+        <div class="project-division-card__footer">
+            <span>Open EPC Hub</span>
+            <span>→</span>
+        </div>
+    </a>
+
+    <!-- STP -->
+    <a class="project-division-card project-division-card--stp"
+       asp-area="Epc"
+       asp-controller="Hub"
+       asp-action="Index"
+       asp-route-plantType="STP">
+        <div class="project-division-card__top">
+            <div class="project-division-card__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z" />
+                    <path d="M9 16a3 3 0 0 0 3" />
+                </svg>
+            </div>
+            <span class="project-division-card__arrow">↗</span>
+        </div>
+
+        <div class="project-division-card__body">
+            <h2>STP</h2>
+            <p>
+                Sewage treatment plant projects, process design
+                and treatment systems.
+            </p>
+        </div>
+
+        <div class="project-division-card__footer">
+            <span>Open STP projects</span>
+            <span>→</span>
+        </div>
+    </a>
+
+    <!-- ZLD -->
+    <a class="project-division-card project-division-card--zld"
+       asp-area="Epc"
+       asp-controller="Hub"
+       asp-action="Index"
+       asp-route-plantType="ZLD">
+        <div class="project-division-card__top">
+            <div class="project-division-card__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v18M5 7h14M7 7l-3 5h6l-3-5ZM17 7l-3 5h6l-3-5Z" />
+                    <path d="M8 17h8" />
+                </svg>
+            </div>
+            <span class="project-division-card__arrow">↗</span>
+        </div>
+
+        <div class="project-division-card__body">
+            <h2>ZLD</h2>
+            <p>
+                Zero liquid discharge, water recovery, evaporation
+                and crystallization projects.
+            </p>
+        </div>
+
+        <div class="project-division-card__footer">
+            <span>Open ZLD projects</span>
+            <span>→</span>
+        </div>
+    </a>
+
+</div>
