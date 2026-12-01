@@ -1,11 +1,12 @@
 @model IEnumerable<KeyValuePair<string, string?>>
 @{
-    var items = Model?.ToList() ?? new List<KeyValuePair<string, string?>>();
+    var source = Model ?? ViewData["Breadcrumbs"] as IEnumerable<KeyValuePair<string, string?>>;
+    var items = source?.ToList() ?? new List<KeyValuePair<string, string?>>();
 }
 
 @if (items.Count > 0)
 {
-    <nav aria-label="Breadcrumb" class="mb-3">
+    <nav aria-label="Breadcrumb" class="ent-crumbs mb-3">
         <ol class="breadcrumb mb-0">
             @for (var i = 0; i < items.Count; i++)
             {

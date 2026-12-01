@@ -4,13 +4,12 @@
     ViewData["Title"] = "Datasheets - " + Model.ProjectName;
     var system = Model.SourceSystem.ToString();
 
-    string BadgeClass(DatasheetStatus s) => s switch
+    string ChipClass(DatasheetStatus s) => s switch
     {
-        DatasheetStatus.Approved => "text-bg-success",
-        DatasheetStatus.InReview => "text-bg-warning",
-        DatasheetStatus.Rejected => "text-bg-danger",
-        DatasheetStatus.Superseded => "text-bg-light border",
-        _ => "text-bg-secondary"
+        DatasheetStatus.Approved => "is-ok",
+        DatasheetStatus.InReview => "is-warn",
+        DatasheetStatus.Rejected => "is-bad",
+        _ => string.Empty
     };
 
     string StatusText(DatasheetStatus s) => s == DatasheetStatus.InReview ? "In review" : s.ToString();
@@ -18,87 +17,113 @@
     var total = Model.Items.Count;
     var saved = Model.Items.Count(i => i.HasSavedRecord);
     var approved = Model.Items.Count(i => i.HasSavedRecord && i.Status == DatasheetStatus.Approved);
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("Datasheets", Url.Action("Index", new { system = "", projectId = "" })),
+        new(Model.ProjectName, null)
+    };
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="mb-0">Equipment datasheets</h1>
-        <div class="text-muted">
-            @Model.ProjectName
-            <span class="ent-badge @(Model.SourceSystem == DatasheetSourceSystem.Biogas ? "is-biogas" : string.Empty) ms-1">@Model.PlantType</span>
+<div class="ent-page">
+
+    <partial name="_Breadcrumb" model="crumbs" />
+
+    <header class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">Equipment datasheets</h1>
+            <p class="ent-page__sub">
+                @Model.ProjectName
+                <span class="ent-badge @(Model.SourceSystem == DatasheetSourceSystem.Biogas ? "is-biogas" : string.Empty) ms-1">@Model.PlantType</span>
+            </p>
         </div>
+        <div class="ent-page__actions">
+            <a class="ent-btn" asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (Excel)</a>
+            <a class="ent-btn" asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (PDF)</a>
+            <a class="ent-btn" asp-action="Index" asp-route-system="" asp-route-projectId="">All projects</a>
+        </div>
+    </header>
+
+    <div class="alert alert-info mb-0" role="note">
+        Values come from the preliminary proposal calculation. They are estimates, not validated engineering designs,
+        until a datasheet revision is approved.
     </div>
-    <div class="d-flex gap-2">
-        <a class="btn btn-outline-primary btn-sm"
-           asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (Excel)</a>
-        <a class="btn btn-outline-primary btn-sm"
-           asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Export all (PDF)</a>
-        <a class="btn btn-sm" asp-action="Index" asp-route-system="" asp-route-projectId="">All projects</a>
-    </div>
-</div>
 
-<div class="alert alert-info" role="note">
-    Values come from the preliminary proposal calculation. They are estimates, not validated engineering designs,
-    until a datasheet revision is approved.
-</div>
+    <section class="ent-grid ent-grid--3" aria-label="Datasheet totals">
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Equipment items</span>
+            <span class="ent-kpi__value">@total</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">With a saved datasheet</span>
+            <span class="ent-kpi__value">@saved</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Approved</span>
+            <span class="ent-kpi__value">@approved</span>
+        </article>
+    </section>
 
-<div class="d-flex flex-wrap gap-4 mb-3 text-muted small">
-    <span><strong class="text-body">@total</strong> equipment items</span>
-    <span><strong class="text-body">@saved</strong> with a saved datasheet</span>
-    <span><strong class="text-body">@approved</strong> approved</span>
-</div>
-
-<div class="card">
     @if (Model.Items.Count == 0)
     {
-        <div class="card-body text-muted">
-            No equipment found for this project yet. Generate the proposal or equipment list first.
-        </div>
+        <section class="ent-card">
+            <div class="ent-empty">
+                <span class="ent-empty__title">No equipment found for this project yet</span>
+                <span>Generate the proposal or equipment list first.</span>
+            </div>
+        </section>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
+        <div class="ent-toolbar">
+            <div class="ent-search">
+                <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input type="search" placeholder="Search tag, name or type" aria-label="Search equipment" data-ent-filter="[data-ds-row]" data-ent-empty="#dsEmpty" />
+            </div>
+        </div>
+
+        <div class="ent-tablewrap">
+            <table class="ent-table">
                 <thead>
                     <tr>
                         <th scope="col">Tag</th>
                         <th scope="col">Name</th>
                         <th scope="col">Type</th>
-                        <th scope="col" class="text-end">Qty</th>
+                        <th scope="col" class="is-num">Qty</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="text-end">Rev</th>
-                        <th scope="col" class="text-end">Actions</th>
+                        <th scope="col" class="is-num">Rev</th>
+                        <th scope="col" class="is-num">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var i in Model.Items)
                     {
-                        <tr>
-                            <td class="fw-semibold">@i.Tag</td>
+                        <tr data-ds-row>
+                            <td><strong>@i.Tag</strong></td>
                             <td>@i.Name</td>
                             <td>@i.EquipmentType</td>
-                            <td class="text-end">@i.Quantity</td>
+                            <td class="is-num">@i.Quantity</td>
                             <td>
                                 @if (i.HasSavedRecord)
                                 {
-                                    <span class="badge @BadgeClass(i.Status)">@StatusText(i.Status)</span>
+                                    <span class="ent-chip @ChipClass(i.Status)">@StatusText(i.Status)</span>
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-light border">Not saved</span>
+                                    <span class="ent-chip">Not saved</span>
                                 }
                             </td>
-                            <td class="text-end">@(i.HasSavedRecord ? i.CurrentRevisionNo.ToString() : "-")</td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-primary"
+                            <td class="is-num">@(i.HasSavedRecord? i.CurrentRevisionNo.ToString() : "-")</td>
+                            <td class="is-num" style="white-space:nowrap">
+                                <a class="ent-btn is-sm is-primary"
                                    asp-action="Editor"
                                    asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
                                    asp-route-equipmentId="@i.SourceEquipmentId">Open</a>
-                                <a class="btn btn-sm btn-outline-secondary"
+                                <a class="ent-btn is-sm"
                                    asp-action="ExportPdf"
                                    asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
                                    asp-route-equipmentId="@i.SourceEquipmentId">PDF</a>
-                                <a class="btn btn-sm btn-outline-secondary"
+                                <a class="ent-btn is-sm"
                                    asp-action="ExportExcel"
                                    asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
                                    asp-route-equipmentId="@i.SourceEquipmentId">Excel</a>
@@ -108,5 +133,10 @@
                 </tbody>
             </table>
         </div>
+
+        <div class="ent-empty" id="dsEmpty" hidden>
+            <span class="ent-empty__title">No equipment matches your search</span>
+        </div>
     }
+
 </div>

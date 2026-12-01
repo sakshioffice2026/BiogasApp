@@ -4,111 +4,147 @@
     var streams = (IReadOnlyList<StreamInputDto>)ViewBag.Streams;
     var proposals = (IReadOnlyList<ProposalDto>)ViewBag.Proposals;
     var controllerName = Model.PlantType == 2 ? "Stp" : Model.PlantType == 3 ? "Zld" : "Etp";
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("Projects", Url.Action("Index", "Project", new { area = "Epc" })),
+        new(Model.Name, null)
+    };
 }
 
-<div class="page-head">
-    <h1>@Model.Name</h1>
-    <div class="actions">
-        <a class="btn btn-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
-        <a class="btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
-        <a class="btn" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.Id">P&amp;ID</a>
-        <a class="btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
-        <a class="btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
-        <a class="btn" asp-action="Index">Back</a>
-    </div>
-</div>
+<div class="ent-page">
 
-<div class="card">
-    <dl class="detail-list">
-        <dt>Project Code</dt>
-        <dd>@Model.ProjectCode</dd>
-        <dt>Client</dt>
-        <dd>@Model.ClientName</dd>
-        <dt>Plant Type</dt>
-        <dd><span class="badge">@Model.PlantTypeName</span></dd>
-        <dt>Industry</dt>
-        <dd>@Model.IndustryTypeName</dd>
-        <dt>ZLD Required</dt>
-        <dd>@(Model.ZldRequired ? "Yes" : "No")</dd>
-        <dt>Site Location</dt>
-        <dd>@(string.IsNullOrWhiteSpace(Model.SiteLocation) ? "-" : Model.SiteLocation)</dd>
-        <dt>Remarks</dt>
-        <dd>@(string.IsNullOrWhiteSpace(Model.Remarks) ? "-" : Model.Remarks)</dd>
-    </dl>
-</div>
+    <partial name="_Breadcrumb" model="crumbs" />
 
-<h2>Wastewater Streams</h2>
-<div class="card">
-    @if (streams.Count == 0)
-    {
-        <div class="empty">No streams entered yet.</div>
-    }
-    else
-    {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Stream</th>
-                    <th>Flow (m&sup3;/day)</th>
-                    <th>COD</th>
-                    <th>BOD</th>
-                    <th>TSS</th>
-                    <th>TDS</th>
-                    <th>Oil &amp; Grease</th>
-                    <th>pH</th>
-                    <th>Temp (&deg;C)</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var s in streams)
-                {
-                    <tr>
-                        <td>@s.StreamName</td>
-                        <td>@s.FlowM3PerDay.ToString("0.##")</td>
-                        <td>@s.CodMgL.ToString("0.##")</td>
-                        <td>@s.BodMgL.ToString("0.##")</td>
-                        <td>@s.TssMgL.ToString("0.##")</td>
-                        <td>@s.TdsMgL.ToString("0.##")</td>
-                        <td>@s.OilGreaseMgL.ToString("0.##")</td>
-                        <td>@s.Ph.ToString("0.##")</td>
-                        <td>@s.TemperatureC.ToString("0.##")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
-</div>
+    <header class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">@Model.Name</h1>
+            <p class="ent-page__sub">@Model.ProjectCode &middot; @Model.ClientName</p>
+        </div>
+        <div class="ent-page__actions">
+            <a class="ent-btn is-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
+            <a class="ent-btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
+            <a class="ent-btn" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.Id">P&amp;ID</a>
+            <a class="ent-btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
+            <a class="ent-btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
+            <a class="ent-btn" asp-action="Index">Back</a>
+        </div>
+    </header>
 
-<h2>Proposals</h2>
-<div class="card">
-    @if (proposals.Count == 0)
-    {
-        <div class="empty">No proposals calculated yet.</div>
-    }
-    else
-    {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Proposal No</th>
-                    <th>Version</th>
-                    <th>Total Cost</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var p in proposals)
-                {
-                    <tr>
-                        <td>@p.ProposalNo</td>
-                        <td>v@(p.VersionNo)</td>
-                        <td>@p.CurrencyCode @p.TotalCost.ToString("N2")</td>
-                        <td class="actions">
-                            <a class="btn btn-small" asp-controller="@controllerName" asp-action="Result" asp-route-id="@p.Id">View</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">Project details</h2>
+            <span class="ent-badge">@Model.PlantTypeName</span>
+        </div>
+        <div class="ent-card__body">
+            <dl class="ent-kv">
+                <dt>Project Code</dt>
+                <dd>@Model.ProjectCode</dd>
+                <dt>Client</dt>
+                <dd>@Model.ClientName</dd>
+                <dt>Plant Type</dt>
+                <dd>@Model.PlantTypeName</dd>
+                <dt>Industry</dt>
+                <dd>@Model.IndustryTypeName</dd>
+                <dt>ZLD Required</dt>
+                <dd>@(Model.ZldRequired ? "Yes" : "No")</dd>
+                <dt>Site Location</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.SiteLocation) ? "-" : Model.SiteLocation)</dd>
+                <dt>Remarks</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.Remarks) ? "-" : Model.Remarks)</dd>
+            </dl>
+        </div>
+    </section>
+
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">Wastewater Streams</h2>
+            <span class="ent-page__sub">@streams.Count streams</span>
+        </div>
+        @if (streams.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No streams entered yet</span>
+                <a class="ent-btn is-primary is-sm" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Add streams</a>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Stream</th>
+                            <th class="is-num">Flow (m&sup3;/day)</th>
+                            <th class="is-num">COD</th>
+                            <th class="is-num">BOD</th>
+                            <th class="is-num">TSS</th>
+                            <th class="is-num">TDS</th>
+                            <th class="is-num">Oil &amp; Grease</th>
+                            <th class="is-num">pH</th>
+                            <th class="is-num">Temp (&deg;C)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in streams)
+                        {
+                            <tr>
+                                <td>@s.StreamName</td>
+                                <td class="is-num">@s.FlowM3PerDay.ToString("0.##")</td>
+                                <td class="is-num">@s.CodMgL.ToString("0.##")</td>
+                                <td class="is-num">@s.BodMgL.ToString("0.##")</td>
+                                <td class="is-num">@s.TssMgL.ToString("0.##")</td>
+                                <td class="is-num">@s.TdsMgL.ToString("0.##")</td>
+                                <td class="is-num">@s.OilGreaseMgL.ToString("0.##")</td>
+                                <td class="is-num">@s.Ph.ToString("0.##")</td>
+                                <td class="is-num">@s.TemperatureC.ToString("0.##")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">Proposals</h2>
+            <span class="ent-page__sub">@proposals.Count proposals</span>
+        </div>
+        @if (proposals.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No proposals calculated yet</span>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Proposal No</th>
+                            <th>Version</th>
+                            <th class="is-num">Total Cost</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in proposals)
+                        {
+                            <tr>
+                                <td>@p.ProposalNo</td>
+                                <td>v@(p.VersionNo)</td>
+                                <td class="is-num">@p.CurrencyCode @p.TotalCost.ToString("N2")</td>
+                                <td class="is-num">
+                                    <a class="ent-btn is-sm" asp-controller="@controllerName" asp-action="Result" asp-route-id="@p.Id">View</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
 </div>

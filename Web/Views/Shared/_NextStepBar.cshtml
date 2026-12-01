@@ -39,24 +39,24 @@
 
 @if (label != null)
 {
-    <div class="wf-next">
-        <div class="wf-next__card" data-wf-next>
-            <div class="wf-next__text">
-                <small data-wf-next-hint>@(step > 0 ? $"Step {step} of 6" : "Next step")</small>
-                <strong data-wf-next-label>@label</strong>
-            </div>
-            @if (submit)
-            {
-                <button type="button" class="wf-next__btn" data-wf-submit="[data-mx-form]" aria-label="@label">
-                    <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </button>
-            }
-            else
-            {
-                <a class="wf-next__btn" href="@href" data-wf-next-link aria-label="@label">
-                    <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </a>
-            }
+    <div class="ent-next" data-wf-next>
+        <div class="ent-next__text">
+            <small class="ent-muted" data-wf-next-hint>@(step > 0 ? $"Step {step} of 6" : "Next step")</small>
+            <strong data-wf-next-label>@label</strong>
         </div>
+        @if (submit)
+        {
+            <button type="button" class="ent-btn is-primary" data-wf-submit="[data-mx-form]" aria-label="@label">
+                <span>Continue</span>
+                <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+        }
+        else
+        {
+            <a class="ent-btn is-primary" href="@href" data-wf-next-link aria-label="@label">
+                <span>Continue</span>
+                <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+        }
     </div>
 }

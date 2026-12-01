@@ -2,53 +2,89 @@
 @{
     ViewData["Title"] = "Projects";
     int? filter = ViewBag.PlantType as int?;
+    var filterName = filter == 1 ? "ETP" : filter == 2 ? "STP" : filter == 3 ? "ZLD" : null;
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("EPC", null),
+        new(filterName == null ? "Projects" : $"Projects - {filterName}", null)
+    };
 }
 
-<div class="page-head">
-    <h1>Projects@(filter.HasValue ? $" - {(filter == 1 ? "ETP" : filter == 2 ? "STP" : "ZLD")}" : "")</h1>
-    <a class="btn btn-primary" asp-action="Create" asp-route-plantType="@(filter ?? 1)">New Project</a>
-</div>
+<div class="ent-page">
 
-@if (Model.Count == 0)
-{
-    <div class="card empty">No projects yet.</div>
-}
-else
-{
-    <div class="card">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Code</th>
-                    <th>Name</th>
-                    <th>Client</th>
-                    <th>Plant</th>
-                    <th>Industry</th>
-                    <th>ZLD</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    var controllerName = item.PlantType == 2 ? "Stp" : item.PlantType == 3 ? "Zld" : "Etp";
+    <partial name="_Breadcrumb" model="crumbs" />
+
+    <header class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">Projects@(filterName != null ? $" - {filterName}" : "")</h1>
+            <p class="ent-page__sub">@Model.Count projects</p>
+        </div>
+        <div class="ent-page__actions">
+            <a class="ent-btn is-primary" asp-action="Create" asp-route-plantType="@(filter ?? 1)">New Project</a>
+        </div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <section class="ent-card">
+            <div class="ent-empty">
+                <span class="ent-empty__title">No projects yet</span>
+                <a class="ent-btn is-primary is-sm" asp-action="Create" asp-route-plantType="@(filter ?? 1)">Create the first project</a>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="ent-toolbar">
+            <div class="ent-search">
+                <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input type="search" placeholder="Search projects" aria-label="Search projects" data-ent-filter="[data-project-row]" data-ent-empty="#projectsEmpty" />
+            </div>
+        </div>
+
+        <div class="ent-tablewrap">
+            <table class="ent-table">
+                <thead>
                     <tr>
-                        <td>@item.ProjectCode</td>
-                        <td><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
-                        <td>@item.ClientName</td>
-                        <td><span class="badge">@item.PlantTypeName</span></td>
-                        <td>@item.IndustryTypeName</td>
-                        <td>@(item.ZldRequired ? "Yes" : "No")</td>
-                        <td class="actions">
-                            <a class="btn btn-small" asp-action="Details" asp-route-id="@item.Id">Open</a>
-                            <a class="btn btn-small btn-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@item.Id">Intake</a>
-                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="inline-form" data-confirm="Delete this project?">
-                                <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                            </form>
-                        </td>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Client</th>
+                        <th>Plant</th>
+                        <th>Industry</th>
+                        <th>ZLD</th>
+                        <th></th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var controllerName = item.PlantType == 2 ? "Stp" : item.PlantType == 3 ? "Zld" : "Etp";
+                        <tr data-project-row>
+                            <td>@item.ProjectCode</td>
+                            <td><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
+                            <td>@item.ClientName</td>
+                            <td><span class="ent-badge">@item.PlantTypeName</span></td>
+                            <td>@item.IndustryTypeName</td>
+                            <td>@(item.ZldRequired ? "Yes" : "No")</td>
+                            <td class="is-num">
+                                <div class="ent-page__actions" style="justify-content:flex-end">
+                                    <a class="ent-btn is-sm" asp-action="Details" asp-route-id="@item.Id">Open</a>
+                                    <a class="ent-btn is-sm is-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@item.Id">Intake</a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="inline-form" data-confirm="Delete this project?">
+                                        <button type="submit" class="ent-btn is-sm is-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="ent-empty" id="projectsEmpty" hidden>
+            <span class="ent-empty__title">No projects match your search</span>
+        </div>
+    }
+
+</div>

@@ -2,24 +2,83 @@
 @using BiogasApp.Database.Enums
 @{
     ViewData["Title"] = "P&ID editor";
+    ViewData["FullBleed"] = true;
     var statuses = Enum.GetNames(typeof(PidApprovalStatus));
 }
 
 @section Styles {
     <style>
-        .pe-shell {
+        #pidEditor {
             display: flex;
-            gap: .75rem;
-            height: calc(100vh - 230px);
-            min-height: 480px;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            background: var(--ent-bg);
+        }
+
+        .pe-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+            padding: 10px 20px;
+            background: var(--ent-surface);
+            border-bottom: 1px solid var(--ent-border);
+        }
+
+            .pe-head h1 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+                letter-spacing: -.01em;
+                color: var(--ent-navy);
+            }
+
+        .pe-meta {
+            font-size: 12.5px;
+            color: var(--ent-muted);
+        }
+
+        .pe-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: var(--ent-surface);
+            border-bottom: 1px solid var(--ent-border);
+        }
+
+        .pe-sep {
+            width: 1px;
+            height: 22px;
+            background: var(--ent-border);
+        }
+
+        #pidMessage {
+            margin: 0;
+            padding: 0 20px;
+        }
+
+            #pidMessage .alert {
+                margin: 8px 0 0;
+            }
+
+        .pe-shell {
+            flex: 1 1 auto;
+            display: flex;
+            min-height: 0;
         }
 
         .pe-left {
-            flex: 0 0 200px;
-            width: 200px;
+            flex: 0 0 220px;
+            width: 220px;
             display: flex;
             flex-direction: column;
             min-height: 0;
+            background: var(--ent-surface);
+            border-right: 1px solid var(--ent-border);
         }
 
         .pe-main {
@@ -30,26 +89,36 @@
         }
 
         .pe-right {
-            flex: 0 0 300px;
-            width: 300px;
+            flex: 0 0 320px;
+            width: 320px;
             display: flex;
             flex-direction: column;
             min-height: 0;
+            background: var(--ent-surface);
+            border-left: 1px solid var(--ent-border);
         }
 
-            .pe-right .tab-content {
-                flex: 1 1 auto;
-                overflow-y: auto;
-                min-height: 0;
-            }
+        .pe-pane-head {
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ent-navy);
+            border-bottom: 1px solid var(--ent-border);
+        }
+
+        .pe-right .tab-content {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            min-height: 0;
+        }
 
         #pidCanvas {
             flex: 1 1 auto;
             height: auto;
             min-height: 0;
-            border: 1px solid var(--bp-line, #C9D6F2);
-            border-radius: 14px;
-            box-shadow: var(--bp-shadow);
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
             background: #fff;
             overflow: hidden;
         }
@@ -61,6 +130,14 @@
                 cursor: pointer;
             }
 
+        .pe-hint {
+            padding: 6px 16px;
+            font-size: 12px;
+            color: var(--ent-muted);
+            background: var(--ent-surface);
+            border-top: 1px solid var(--ent-border);
+        }
+
         #pidEditor.is-busy {
             opacity: .7;
             pointer-events: none;
@@ -71,22 +148,44 @@
             min-height: 0;
             max-height: none;
             overflow-y: auto;
+            padding: 10px;
         }
 
         #pidProps {
             max-height: none;
         }
 
+        .pe-toolbar .ent-btn.active,
+        .pe-right .ent-btn.active {
+            background: var(--ent-blue-tint);
+            border-color: var(--ent-blue-2);
+            color: var(--ent-blue);
+        }
+
+        .pe-right .ent-btn {
+            flex: 1 1 0;
+        }
+
         @@media (max-width: 991.98px) {
+            .ent-main--bleed {
+                height: auto;
+                overflow: visible;
+            }
+
+            #pidEditor {
+                height: auto;
+            }
+
             .pe-shell {
                 flex-direction: column;
-                height: auto;
             }
 
             .pe-left,
             .pe-right {
                 flex: 0 0 auto;
                 width: 100%;
+                border: 0;
+                border-bottom: 1px solid var(--ent-border);
             }
 
                 .pe-left #pidLegend {
@@ -111,10 +210,10 @@
 
     @Html.AntiForgeryToken()
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="pe-head">
         <div>
-            <h1 class="mb-0">P&amp;ID editor</h1>
-            <div class="text-muted">
+            <h1>P&amp;ID editor</h1>
+            <div class="pe-meta">
                 @Model.ProjectName -
                 <span id="drawingNoText">@Model.Diagram.DrawingNo</span>
                 <span id="revisionText">Rev @Model.Diagram.RevisionNo</span>
@@ -122,13 +221,13 @@
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-outline-primary btn-sm" asp-action="Index" asp-controller="Pid"
+            <a class="ent-btn is-sm" asp-action="Index" asp-controller="Pid"
                asp-route-projectId="@Model.ProjectId" asp-route-runId="@Model.SimulationRunId">Back</a>
-            <a class="btn btn-primary btn-sm" id="btnDatasheetPage" asp-action="DatasheetPage" asp-controller="Pid"
+            <a class="ent-btn is-sm is-primary" id="btnDatasheetPage" asp-action="DatasheetPage" asp-controller="Pid"
                asp-route-id="@Model.PidDiagramId">Datasheet</a>
             <div class="dropdown">
-                <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <button type="button" class="ent-btn is-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
+                <ul class="dropdown-menu dropdown-menu-end ent-menu">
                     <li><h6 class="dropdown-header">Drawing</h6></li>
                     <li><a class="dropdown-item" asp-action="ExportExcel" asp-controller="Pid" asp-route-id="@Model.PidDiagramId">Lists (Excel)</a></li>
                     <li><a class="dropdown-item" asp-action="ExportPdf" asp-controller="Pid" asp-route-id="@Model.PidDiagramId">Drawing (PDF)</a></li>
@@ -144,139 +243,135 @@
 
     @if (Model.IsReadOnly)
     {
-        <div class="alert alert-info py-2 small">
+        <div class="alert alert-info py-2 small m-2 mb-0">
             This drawing is approved and read-only. Start a new revision to edit it.
         </div>
     }
 
     <div id="pidMessage" class="d-none"></div>
 
-    <div class="border rounded bg-body-tertiary p-2 mb-2 d-flex flex-wrap gap-2 align-items-center">
-        <button type="button" class="btn btn-outline-primary btn-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
+    <div class="pe-toolbar">
+        <button type="button" class="ent-btn is-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
 
-        <div class="vr"></div>
+        <span class="pe-sep"></span>
 
-        <button type="button" class="btn btn-success btn-sm" id="btnSave" disabled>Save</button>
+        <button type="button" class="ent-btn is-sm is-primary" id="btnSave" disabled>Save</button>
 
-        <div class="vr"></div>
+        <span class="pe-sep"></span>
 
-        <div class="btn-group btn-group-sm" role="group" aria-label="Undo and redo">
-            <button type="button" class="btn btn-outline-primary" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
-            <button type="button" class="btn btn-outline-primary" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+        <div class="d-flex gap-1" role="group" aria-label="Undo and redo">
+            <button type="button" class="ent-btn is-sm" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button type="button" class="ent-btn is-sm" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
         </div>
 
-        <div class="vr"></div>
+        <span class="pe-sep"></span>
 
-        <button type="button" class="btn btn-outline-primary btn-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
-        <button type="button" class="btn btn-outline-danger btn-sm" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
+        <button type="button" class="ent-btn is-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
+        <button type="button" class="ent-btn is-sm is-danger" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
 
-        <div class="vr"></div>
+        <span class="pe-sep"></span>
 
-        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom">
-            <button type="button" class="btn btn-outline-primary" id="btnZoomOut">-</button>
-            <button type="button" class="btn btn-outline-primary" id="btnZoomFit">Fit</button>
-            <button type="button" class="btn btn-outline-primary" id="btnZoomIn">+</button>
+        <div class="d-flex gap-1" role="group" aria-label="Zoom">
+            <button type="button" class="ent-btn is-sm" id="btnZoomOut">-</button>
+            <button type="button" class="ent-btn is-sm" id="btnZoomFit">Fit</button>
+            <button type="button" class="ent-btn is-sm" id="btnZoomIn">+</button>
         </div>
     </div>
 
     <div class="pe-shell">
         <div class="pe-left" id="pidLeft">
-            <div class="card h-100">
-                <div class="card-header py-2">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
-                <div class="card-body py-2" id="pidLegend"></div>
-            </div>
+            <div class="pe-pane-head">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
+            <div id="pidLegend"></div>
         </div>
 
         <div class="pe-main">
             <div id="pidCanvas"></div>
-            <div class="small text-muted mt-1">
+            <div class="pe-hint">
                 Drag equipment to move. Select a pipe, then click a valve symbol to add one. Wheel zooms, drag background pans.
             </div>
         </div>
 
         <div class="pe-right">
-            <div class="card h-100">
-                <div class="card-header p-2">
-                    <div class="btn-group btn-group-sm w-100" role="tablist">
-                        <button class="btn btn-outline-primary active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
-                        <button class="btn btn-outline-primary" id="tabVendor" type="button" data-bs-toggle="tab" data-bs-target="#vendorCard" role="tab">Vendor data</button>
-                        <button class="btn btn-outline-primary" id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
-                    </div>
+            <div class="p-2 border-bottom">
+                <div class="d-flex gap-1 w-100" role="tablist">
+                    <button class="ent-btn is-sm active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
+                    <button class="ent-btn is-sm" id="tabVendor" type="button" data-bs-toggle="tab" data-bs-target="#vendorCard" role="tab">Vendor data</button>
+                    <button class="ent-btn is-sm" id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
+                </div>
+            </div>
+
+            <div class="tab-content p-3">
+                <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
+                    <div id="pidProps"></div>
                 </div>
 
-                <div class="tab-content p-2">
-                    <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
-                        <div id="pidProps"></div>
+                <div class="tab-pane fade" id="vendorCard" role="tabpanel"
+                     data-datasheets-url="@Url.Action("Datasheets", "Pid")"
+                     data-save-url="@Url.Action("SaveVendorData", "Pid")">
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="vendorTag">Equipment</label>
+                        <select class="form-select form-select-sm" id="vendorTag"></select>
                     </div>
-
-                    <div class="tab-pane fade" id="vendorCard" role="tabpanel"
-                         data-datasheets-url="@Url.Action("Datasheets", "Pid")"
-                         data-save-url="@Url.Action("SaveVendorData", "Pid")">
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="vendorTag">Equipment</label>
-                            <select class="form-select form-select-sm" id="vendorTag"></select>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="vendorMake">Make</label>
-                            <input type="text" class="form-control form-control-sm" id="vendorMake" maxlength="150" />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="vendorModel">Model</label>
-                            <input type="text" class="form-control form-control-sm" id="vendorModel" maxlength="150" />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="vendorMaterial">Material</label>
-                            <input type="text" class="form-control form-control-sm" id="vendorMaterial" maxlength="150" />
-                        </div>
-                        <div class="row g-2 mb-2">
-                            <div class="col-6">
-                                <label class="form-label small text-muted mb-1" for="vendorWeight">Weight (kg)</label>
-                                <input type="number" step="any" class="form-control form-control-sm" id="vendorWeight" />
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small text-muted mb-1" for="vendorDelivery">Delivery (weeks)</label>
-                                <input type="number" step="1" class="form-control form-control-sm" id="vendorDelivery" />
-                            </div>
-                        </div>
-                        <div class="row g-2 mb-2">
-                            <div class="col-8">
-                                <label class="form-label small text-muted mb-1" for="vendorPrice">Price</label>
-                                <input type="number" step="any" class="form-control form-control-sm" id="vendorPrice" />
-                            </div>
-                            <div class="col-4">
-                                <label class="form-label small text-muted mb-1" for="vendorCurrency">Currency</label>
-                                <input type="text" class="form-control form-control-sm" id="vendorCurrency" maxlength="10" placeholder="INR" />
-                            </div>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="vendorRemarks">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" id="vendorRemarks" maxlength="500" />
-                        </div>
-                        <button type="button" class="btn btn-primary btn-sm" id="btnVendorSave">Save vendor data</button>
-                        <div id="vendorMsg" class="small mt-2"></div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="vendorMake">Make</label>
+                        <input type="text" class="form-control form-control-sm" id="vendorMake" maxlength="150" />
                     </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="vendorModel">Model</label>
+                        <input type="text" class="form-control form-control-sm" id="vendorModel" maxlength="150" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="vendorMaterial">Material</label>
+                        <input type="text" class="form-control form-control-sm" id="vendorMaterial" maxlength="150" />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1" for="vendorWeight">Weight (kg)</label>
+                            <input type="number" step="any" class="form-control form-control-sm" id="vendorWeight" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1" for="vendorDelivery">Delivery (weeks)</label>
+                            <input type="number" step="1" class="form-control form-control-sm" id="vendorDelivery" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-8">
+                            <label class="form-label small text-muted mb-1" for="vendorPrice">Price</label>
+                            <input type="number" step="any" class="form-control form-control-sm" id="vendorPrice" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1" for="vendorCurrency">Currency</label>
+                            <input type="text" class="form-control form-control-sm" id="vendorCurrency" maxlength="10" placeholder="INR" />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="vendorRemarks">Remarks</label>
+                        <input type="text" class="form-control form-control-sm" id="vendorRemarks" maxlength="500" />
+                    </div>
+                    <button type="button" class="ent-btn is-sm is-primary" id="btnVendorSave">Save vendor data</button>
+                    <div id="vendorMsg" class="small mt-2"></div>
+                </div>
 
-                    <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
-                            <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Diagram.Title" />
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
-                            <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
-                                @foreach (var s in statuses)
-                                {
-                                    <option value="@s" selected="@(s == Model.Diagram.Status.ToString())">@s</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="mb-2">
-                            <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary btn-sm" id="btnSetStatus">Apply status</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnNewRevision" disabled>New revision</button>
-                        </div>
+                <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
+                        <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Diagram.Title" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
+                        <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
+                            @foreach (var s in statuses)
+                            {
+                                <option value="@s" selected="@(s == Model.Diagram.Status.ToString())">@s</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="ent-btn is-sm is-primary" id="btnSetStatus">Apply status</button>
+                        <button type="button" class="ent-btn is-sm" id="btnNewRevision" disabled>New revision</button>
                     </div>
                 </div>
             </div>

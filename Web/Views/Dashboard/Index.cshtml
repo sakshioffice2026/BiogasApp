@@ -10,524 +10,209 @@
     var canAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
     var kpi = Model.Kpis;
 }
-@section Styles {
-    <style>
-        .db-wrap {
-            display: grid;
-            gap: 20px;
-        }
 
-        /* ---------- banner ---------- */
-        .db-banner {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-            padding: 20px 22px;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            background: #FFFFFF;
-        }
+<div class="ent-page">
 
-            .db-banner h1 {
-                margin: 0 0 4px;
-                font-size: 1.35rem;
-                font-weight: 700;
-                letter-spacing: -.01em;
-                color: #0F172A;
-            }
-
-            .db-banner p {
-                margin: 0;
-                max-width: 62ch;
-                color: #475569;
-                font-size: .9rem;
-            }
-
-        .db-latest {
-            margin-top: 8px;
-            font-size: .82rem;
-            color: #64748B;
-        }
-
-            .db-latest strong {
-                color: #0F172A;
-                font-weight: 600;
-            }
-
-        .db-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-            .db-actions .bp-btn,
-            .db-links .bp-btn {
-                text-decoration: none;
-            }
-
-        /* ---------- KPI cards ---------- */
-        .db-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .db-stat {
-            padding: 16px 18px;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            background: #FFFFFF;
-        }
-
-        .db-stat-label {
-            color: #64748B;
-            font-size: .8rem;
-            font-weight: 600;
-        }
-
-        .db-stat-value {
-            margin: 6px 0 4px;
-            font-size: 1.6rem;
-            font-weight: 700;
-            line-height: 1.2;
-            color: #0F172A;
-        }
-
-            .db-stat-value small {
-                margin-left: 4px;
-                font-size: .78rem;
-                font-weight: 600;
-                color: #64748B;
-            }
-
-        .db-stat-note {
-            color: #64748B;
-            font-size: .78rem;
-        }
-
-        /* ---------- sections ---------- */
-        .db-section {
-            padding: 18px 20px;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
-            background: #FFFFFF;
-        }
-
-            .db-section h2 {
-                margin: 0 0 4px;
-                font-size: 1rem;
-                font-weight: 700;
-                color: #0F172A;
-            }
-
-        .db-sub {
-            margin: 0 0 14px;
-            color: #64748B;
-            font-size: .82rem;
-        }
-
-        .db-cols-even {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px;
-        }
-
-        .db-pills {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 10px;
-        }
-
-        .db-pill {
-            padding: 12px 14px;
-            border: 1px solid #E2E8F0;
-            border-left-width: 3px;
-            border-radius: 8px;
-            background: #F8FAFC;
-        }
-
-            .db-pill span {
-                display: block;
-                font-size: .78rem;
-                color: #64748B;
-            }
-
-            .db-pill strong {
-                display: block;
-                margin-top: 2px;
-                font-size: 1.3rem;
-                font-weight: 700;
-                color: #0F172A;
-            }
-
-        .db-pill--draft {
-            border-left-color: #64748B;
-        }
-
-        .db-pill--simulated {
-            border-left-color: #2563EB;
-        }
-
-        .db-pill--approved {
-            border-left-color: #059669;
-        }
-
-        .db-pill--archived {
-            border-left-color: #B45309;
-        }
-
-        .db-pill--violet {
-            border-left-color: #7C3AED;
-        }
-
-        .db-pill--red {
-            border-left-color: #DC2626;
-        }
-
-        .db-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: grid;
-            gap: 10px;
-        }
-
-        .db-links {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-            .db-links .bp-btn {
-                padding: 5px 12px;
-                font-size: .8rem;
-            }
-
-        .db-approve {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border: 1px solid #FDE68A;
-            border-radius: 8px;
-            background: #FFFBEB;
-        }
-
-            .db-approve strong {
-                display: block;
-                font-size: .88rem;
-                color: #0F172A;
-            }
-
-            .db-approve span {
-                font-size: .78rem;
-                color: #64748B;
-            }
-
-        .db-empty-note {
-            padding: 14px;
-            border: 1px dashed #CBD5E1;
-            border-radius: 8px;
-            text-align: center;
-            color: #64748B;
-            font-size: .88rem;
-        }
-
-        /* ---------- ETP / STP / ZLD entry ---------- */
-        .db-plants {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .db-plant {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            padding: 14px 16px;
-            border: 1px solid #E2E8F0;
-            border-radius: 8px;
-            background: #FFFFFF;
-            color: #0F172A;
-            text-decoration: none;
-            transition: border-color .12s ease, background-color .12s ease;
-        }
-
-            .db-plant:hover {
-                border-color: #2563EB;
-                background: #EFF6FF;
-                color: #0F172A;
-            }
-
-            .db-plant strong {
-                font-size: .95rem;
-                font-weight: 700;
-            }
-
-            .db-plant span {
-                font-size: .78rem;
-                color: #64748B;
-            }
-
-        /* ---------- P&ID studio ---------- */
-        .db-pid {
-            display: grid;
-            gap: 14px;
-        }
-
-            .db-pid p {
-                margin: 0;
-                max-width: 70ch;
-                color: #64748B;
-                font-size: .88rem;
-            }
-
-        .db-pid-flow {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 0;
-        }
-
-            .db-pid-flow li {
-                display: inline-flex;
-                align-items: center;
-                padding: 6px 14px;
-                border: 1px solid #E2E8F0;
-                border-radius: 999px;
-                background: #F8FAFC;
-                color: #334155;
-                font-size: .82rem;
-                font-weight: 600;
-            }
-
-                .db-pid-flow li:not(:last-child)::after {
-                    content: "";
-                    width: 22px;
-                    height: 2px;
-                    margin: 0 -22px 0 0;
-                    background: #CBD5E1;
-                    transform: translateX(100%);
-                }
-
-                .db-pid-flow li:not(:last-child) {
-                    margin-right: 30px;
-                }
-
-                .db-pid-flow li:last-child {
-                    border-color: #059669;
-                    background: #ECFDF5;
-                    color: #065F46;
-                }
-
-        @@media (max-width: 1000px) {
-            .db-cols-even {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @@media (max-width: 900px) {
-            .db-grid, .db-pills {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .db-plants {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @@media (max-width: 560px) {
-            .db-grid, .db-pills {
-                grid-template-columns: 1fr;
-            }
-
-            .db-banner {
-                padding: 16px;
-            }
-
-            .db-section {
-                padding: 14px;
-            }
-        }
-    </style>
-}
-
-<div class="db-wrap">
-
-    <section class="db-banner">
+    <header class="ent-page__head">
         <div>
-            <h1>Plant engineering overview</h1>
-            <p>Manage projects, run biogas simulations and move toward plant design.</p>
+            <h1 class="ent-page__title">Plant engineering overview</h1>
+            <p class="ent-page__sub">Manage projects, run biogas simulations and move toward plant design.</p>
             @if (Model.FeaturedProjectId.HasValue && !string.IsNullOrEmpty(Model.FeaturedProjectName))
             {
-                <div class="db-latest">Latest project: <strong>@Model.FeaturedProjectName</strong></div>
+                <p class="ent-page__sub">Latest project: <strong>@Model.FeaturedProjectName</strong></p>
             }
         </div>
-        <div class="db-actions">
-            <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Create">+ New project</a>
-            <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Index">View projects</a>
+        <div class="ent-page__actions">
+            <a class="ent-btn is-primary" asp-controller="Project" asp-action="Create">+ New project</a>
+            <a class="ent-btn" asp-controller="Project" asp-action="Index">View projects</a>
             @if (Model.FeaturedRunId.HasValue)
             {
-                <a class="bp-btn bp-btn--ghost" asp-controller="Simulation" asp-action="Dashboard" asp-route-runId="@Model.FeaturedRunId">Open latest simulation</a>
+                <a class="ent-btn" asp-controller="Simulation" asp-action="Dashboard" asp-route-runId="@Model.FeaturedRunId">Open latest simulation</a>
             }
         </div>
+    </header>
+
+    <section class="ent-grid ent-grid--4" aria-label="Plant totals">
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Total projects</span>
+            <span class="ent-kpi__value">@Model.TotalProjects</span>
+            <span class="ent-kpi__label">@Model.TotalRuns simulation runs in total</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Feed handled</span>
+            <span class="ent-kpi__value">@kpi.TotalFeedTpd.ToString("N1") <small class="ent-muted">TPD</small></span>
+            <span class="ent-kpi__label">Latest run of @kpi.ProjectsCounted projects</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Raw biogas</span>
+            <span class="ent-kpi__value">@kpi.RawBiogasNm3Day.ToString("N0") <small class="ent-muted">Nm&sup3;/day</small></span>
+            <span class="ent-kpi__label">Across simulated projects</span>
+        </article>
+        <article class="ent-kpi">
+            <span class="ent-kpi__label">Net CBG</span>
+            <span class="ent-kpi__value">@kpi.NetCbgKgDay.ToString("N0") <small class="ent-muted">kg/day</small></span>
+            <span class="ent-kpi__label">Parasitic power @kpi.ParasiticPowerKw.ToString("N0") kW</span>
+        </article>
     </section>
 
-    <section class="db-grid" aria-label="Plant totals">
-        <article class="db-stat">
-            <div class="db-stat-label">Total projects</div>
-            <div class="db-stat-value">@Model.TotalProjects</div>
-            <div class="db-stat-note">@Model.TotalRuns simulation runs in total</div>
-        </article>
-        <article class="db-stat">
-            <div class="db-stat-label">Feed handled</div>
-            <div class="db-stat-value">@kpi.TotalFeedTpd.ToString("N1")<small>TPD</small></div>
-            <div class="db-stat-note">Latest run of @kpi.ProjectsCounted projects</div>
-        </article>
-        <article class="db-stat">
-            <div class="db-stat-label">Raw biogas</div>
-            <div class="db-stat-value">@kpi.RawBiogasNm3Day.ToString("N0")<small>Nm&sup3;/day</small></div>
-            <div class="db-stat-note">Across simulated projects</div>
-        </article>
-        <article class="db-stat">
-            <div class="db-stat-label">Net CBG</div>
-            <div class="db-stat-value">@kpi.NetCbgKgDay.ToString("N0")<small>kg/day</small></div>
-            <div class="db-stat-note">Parasitic power @kpi.ParasiticPowerKw.ToString("N0") kW</div>
-        </article>
-    </section>
-
-    <div class="db-cols-even">
-        <section class="db-section">
-            <h2>Project pipeline</h2>
-            <p class="db-sub">Biogas projects by status.</p>
-            <div class="db-pills">
-                <article class="db-pill db-pill--draft"><span>Draft</span><strong>@Count(ProjectStatus.Draft)</strong></article>
-                <article class="db-pill db-pill--simulated"><span>Simulated</span><strong>@Count(ProjectStatus.Simulated)</strong></article>
-                <article class="db-pill db-pill--approved"><span>Approved</span><strong>@Count(ProjectStatus.Approved)</strong></article>
-                <article class="db-pill db-pill--archived"><span>Archived</span><strong>@Count(ProjectStatus.Archived)</strong></article>
+    <div class="ent-grid ent-grid--2">
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Project pipeline</h2>
+                <span class="ent-page__sub">Biogas projects by status</span>
+            </div>
+            <div class="ent-card__body ent-grid ent-grid--4">
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip">Draft</span></span><span class="ent-kpi__value">@Count(ProjectStatus.Draft)</span></div>
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-info">Simulated</span></span><span class="ent-kpi__value">@Count(ProjectStatus.Simulated)</span></div>
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-ok">Approved</span></span><span class="ent-kpi__value">@Count(ProjectStatus.Approved)</span></div>
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-warn">Archived</span></span><span class="ent-kpi__value">@Count(ProjectStatus.Archived)</span></div>
             </div>
         </section>
 
-        <section class="db-section">
-            <h2>Waiting for approval</h2>
-            <p class="db-sub">P&amp;ID drawings submitted for review.</p>
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Waiting for approval</h2>
+                <span class="ent-page__sub">P&amp;ID drawings submitted for review</span>
+            </div>
             @if (Model.PendingPids.Count == 0)
             {
-                <div class="db-empty-note">Nothing is waiting for review.</div>
+                <div class="ent-empty">
+                    <span class="ent-empty__title">Nothing is waiting for review</span>
+                </div>
             }
             else
             {
-                <ul class="db-list">
-                    @foreach (var x in Model.PendingPids)
-                    {
-                        <li class="db-approve">
-                            <div>
-                                <strong>@x.DrawingNo &middot; Rev @x.RevisionNo</strong>
-                                <span>@x.ProjectName @(x.UpdatedAt.HasValue ? "- " + x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</span>
-                            </div>
-                            <a class="bp-btn bp-btn--ghost" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a>
-                        </li>
-                    }
-                </ul>
+                <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                    <table class="ent-table">
+                        <thead>
+                            <tr><th>Drawing</th><th>Project</th><th>Updated</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var x in Model.PendingPids)
+                            {
+                                <tr>
+                                    <td>@x.DrawingNo &middot; Rev @x.RevisionNo</td>
+                                    <td>@x.ProjectName</td>
+                                    <td>@(x.UpdatedAt.HasValue? x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</td>
+                                    <td class="is-num"><a class="ent-btn is-sm" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
     </div>
 
-    <div class="db-cols-even">
-        <section class="db-section">
-            <h2>Enquiries and proposals</h2>
-            <p class="db-sub">@Model.Enquiries.Total enquiries received.</p>
-            <div class="db-pills">
-                <article class="db-pill db-pill--simulated"><span>New</span><strong>@Model.Enquiries.New</strong></article>
-                <article class="db-pill db-pill--violet"><span>Under review</span><strong>@Model.Enquiries.UnderReview</strong></article>
-                <article class="db-pill db-pill--approved"><span>Approved</span><strong>@Model.Enquiries.Approved</strong></article>
-                <article class="db-pill db-pill--red"><span>Rejected</span><strong>@Model.Enquiries.Rejected</strong></article>
+    <div class="ent-grid ent-grid--2">
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Enquiries and proposals</h2>
+                <span class="ent-page__sub">@Model.Enquiries.Total enquiries received</span>
             </div>
-            <p class="db-sub mt-3 mb-2">Proposals: @Model.Enquiries.ProposalsDraft draft, @Model.Enquiries.ProposalsSent sent, @Model.Enquiries.ProposalsApproved approved.</p>
+            <div class="ent-card__body">
+                <div class="ent-grid ent-grid--4">
+                    <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-info">New</span></span><span class="ent-kpi__value">@Model.Enquiries.New</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-warn">Under review</span></span><span class="ent-kpi__value">@Model.Enquiries.UnderReview</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-ok">Approved</span></span><span class="ent-kpi__value">@Model.Enquiries.Approved</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-bad">Rejected</span></span><span class="ent-kpi__value">@Model.Enquiries.Rejected</span></div>
+                </div>
+                <p class="ent-page__sub">Proposals: @Model.Enquiries.ProposalsDraft draft, @Model.Enquiries.ProposalsSent sent, @Model.Enquiries.ProposalsApproved approved.</p>
+            </div>
             @if (canAdmin)
             {
-                <div class="db-links mt-2">
-                    <a class="bp-btn bp-btn--ghost" asp-controller="Enquiry" asp-action="Index">Open enquiries</a>
+                <div class="ent-card__foot">
+                    <a class="ent-btn is-sm" asp-controller="Enquiry" asp-action="Index">Open enquiries</a>
                 </div>
             }
         </section>
 
-        <section class="db-section">
-            <h2>Site assessments</h2>
-            <p class="db-sub">Plot surveys and site plans.</p>
-            <div class="db-pills" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-                <article class="db-pill db-pill--draft"><span>Total</span><strong>@Model.Assessments.Total</strong></article>
-                <article class="db-pill db-pill--simulated"><span>In draft</span><strong>@Model.Assessments.Draft</strong></article>
-                <article class="db-pill db-pill--approved"><span>Converted</span><strong>@Model.Assessments.Converted</strong></article>
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Site assessments</h2>
+                <span class="ent-page__sub">Plot surveys and site plans</span>
             </div>
-            <div class="db-links mt-3">
-                <a class="bp-btn bp-btn--ghost" asp-controller="Assessment" asp-action="Index">Open assessments</a>
+            <div class="ent-card__body ent-grid ent-grid--3">
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip">Total</span></span><span class="ent-kpi__value">@Model.Assessments.Total</span></div>
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-info">In draft</span></span><span class="ent-kpi__value">@Model.Assessments.Draft</span></div>
+                <div class="ent-kpi"><span class="ent-kpi__label"><span class="ent-chip is-ok">Converted</span></span><span class="ent-kpi__value">@Model.Assessments.Converted</span></div>
+            </div>
+            <div class="ent-card__foot">
+                <a class="ent-btn is-sm" asp-controller="Assessment" asp-action="Index">Open assessments</a>
             </div>
         </section>
     </div>
 
-    <section class="db-section" aria-labelledby="db-plants-title">
-        <h2 id="db-plants-title">ETP, STP and ZLD projects</h2>
-        <p class="db-sub">Wastewater EPC projects are managed in their own workspace.</p>
-        <div class="db-plants">
-            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1">
-                <strong>ETP</strong>
-                <span>Effluent treatment projects</span>
-            </a>
-            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2">
-                <strong>STP</strong>
-                <span>Sewage treatment projects</span>
-            </a>
-            <a class="db-plant" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3">
-                <strong>ZLD</strong>
-                <span>Zero liquid discharge projects</span>
-            </a>
+    <section class="ent-card" aria-labelledby="db-plants-title">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title" id="db-plants-title">ETP, STP and ZLD projects</h2>
+            <span class="ent-page__sub">Wastewater EPC projects are managed in their own workspace</span>
         </div>
-        <div class="db-links mt-3">
-            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects</a>
-            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">EPC enquiries</a>
-            <a class="bp-btn bp-btn--ghost" asp-area="Epc" asp-controller="Proposal" asp-action="Index">EPC proposals</a>
+        <div class="ent-card__body ent-grid ent-grid--3">
+            <div class="ent-kpi">
+                <span class="ent-kpi__value">ETP</span>
+                <span class="ent-kpi__label">Effluent treatment projects</span>
+                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="1">Open ETP</a></div>
+            </div>
+            <div class="ent-kpi">
+                <span class="ent-kpi__value">STP</span>
+                <span class="ent-kpi__label">Sewage treatment projects</span>
+                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="2">Open STP</a></div>
+            </div>
+            <div class="ent-kpi">
+                <span class="ent-kpi__value">ZLD</span>
+                <span class="ent-kpi__label">Zero liquid discharge projects</span>
+                <div><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index" asp-route-plantType="3">Open ZLD</a></div>
+            </div>
+        </div>
+        <div class="ent-card__foot ent-page__actions">
+            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects</a>
+            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">EPC enquiries</a>
+            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Proposal" asp-action="Index">EPC proposals</a>
         </div>
     </section>
 
-    <section class="db-section db-pid" aria-labelledby="db-pid-title">
-        <div>
-            <h2 id="db-pid-title">P&amp;ID studio</h2>
-            <p>Piping and instrumentation diagram: pipes, valves and sensors between your sized equipment, drawn automatically from a simulation run.</p>
+    <section class="ent-card" aria-labelledby="db-pid-title">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title" id="db-pid-title">P&amp;ID studio</h2>
+            <span class="ent-page__sub">Pipes, valves and sensors between your sized equipment, drawn from a simulation run</span>
         </div>
-        <ol class="db-pid-flow" role="list">
-            <li>Feed</li>
-            <li>Pre-treatment</li>
-            <li>Digestion</li>
-            <li>Gas holding</li>
-            <li>Upgrading</li>
-            <li>CBG</li>
-        </ol>
-        <div class="db-actions">
+        <div class="ent-card__body">
+            <nav class="ent-flow" aria-label="P&amp;ID flow">
+                <span class="ent-flow__step is-done"><span class="ent-flow__dot">1</span><span>Feed</span></span>
+                <span class="ent-flow__sep" aria-hidden="true"></span>
+                <span class="ent-flow__step is-done"><span class="ent-flow__dot">2</span><span>Pre-treatment</span></span>
+                <span class="ent-flow__sep" aria-hidden="true"></span>
+                <span class="ent-flow__step is-done"><span class="ent-flow__dot">3</span><span>Digestion</span></span>
+                <span class="ent-flow__sep" aria-hidden="true"></span>
+                <span class="ent-flow__step is-done"><span class="ent-flow__dot">4</span><span>Gas holding</span></span>
+                <span class="ent-flow__sep" aria-hidden="true"></span>
+                <span class="ent-flow__step is-done"><span class="ent-flow__dot">5</span><span>Upgrading</span></span>
+                <span class="ent-flow__sep" aria-hidden="true"></span>
+                <span class="ent-flow__step is-current"><span class="ent-flow__dot">6</span><span>CBG</span></span>
+            </nav>
+        </div>
+        <div class="ent-card__foot">
             @if (Model.FeaturedProjectId.HasValue)
             {
-                <a class="bp-btn bp-btn--primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID for @Model.FeaturedProjectName</a>
+                <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID for @Model.FeaturedProjectName</a>
             }
             else
             {
-                <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Index">Pick a project to draw</a>
+                <a class="ent-btn is-primary" asp-controller="Project" asp-action="Index">Pick a project to draw</a>
             }
         </div>
     </section>
 
-    <section class="db-section">
-        <h2>Quick actions</h2>
-        <div class="db-actions mt-2">
-            <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Create">Create project</a>
-            <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Index">Project library</a>
-            <a class="bp-btn bp-btn--ghost" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
-            <a class="bp-btn bp-btn--ghost" asp-controller="Assessment" asp-action="Index">Site assessments</a>
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">Quick actions</h2>
+        </div>
+        <div class="ent-card__body ent-page__actions">
+            <a class="ent-btn is-primary" asp-controller="Project" asp-action="Create">Create project</a>
+            <a class="ent-btn" asp-controller="Project" asp-action="Index">Project library</a>
+            <a class="ent-btn" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
+            <a class="ent-btn" asp-controller="Assessment" asp-action="Index">Site assessments</a>
         </div>
     </section>
 

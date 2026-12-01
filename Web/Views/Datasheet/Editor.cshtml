@@ -9,13 +9,12 @@
     var saved = Model.DatasheetId.HasValue;
     var vendor = Model.Vendor ?? new BiogasApp.Model.DTOs.CommonDatasheetVendorDto();
 
-    string BadgeClass(DatasheetStatus s) => s switch
+    string ChipClass(DatasheetStatus s) => s switch
     {
-        DatasheetStatus.Approved => "text-bg-success",
-        DatasheetStatus.InReview => "text-bg-warning",
-        DatasheetStatus.Rejected => "text-bg-danger",
-        DatasheetStatus.Superseded => "text-bg-light border",
-        _ => "text-bg-secondary"
+        DatasheetStatus.Approved => "is-ok",
+        DatasheetStatus.InReview => "is-warn",
+        DatasheetStatus.Rejected => "is-bad",
+        _ => string.Empty
     };
     string StatusText(DatasheetStatus s) => s == DatasheetStatus.InReview ? "In review" : s.ToString();
     string Num(decimal? v) => v?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -34,246 +33,270 @@
         DatasheetValueSource.Manual => "Manual",
         _ => "Vendor"
     };
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("Datasheets", Url.Action("Index", new { system = "", projectId = "" })),
+        new("Register", Url.Action("Index", new { system = system, projectId = Model.SourceProjectId })),
+        new(Model.Tag, null)
+    };
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="mb-0">@Model.Tag <span class="fw-normal text-muted">@Model.Name</span></h1>
-        <div class="text-muted">
-            @Model.EquipmentType, quantity @Model.Quantity
-            <span class="badge @BadgeClass(Model.Status) ms-2">@StatusText(Model.Status)</span>
-            @if (saved)
-            {
-                <span class="ms-1">Rev @Model.CurrentRevisionNo</span>
-            }
+<div class="ent-page">
+
+    <partial name="_Breadcrumb" model="crumbs" />
+
+    <header class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">@Model.Tag <span class="ent-muted" style="font-weight:400">@Model.Name</span></h1>
+            <p class="ent-page__sub">
+                @Model.EquipmentType, quantity @Model.Quantity
+                <span class="ent-chip @ChipClass(Model.Status) ms-2">@StatusText(Model.Status)</span>
+                @if (saved)
+                {
+                    <span class="ms-1">Rev @Model.CurrentRevisionNo</span>
+                }
+            </p>
         </div>
+        <div class="ent-page__actions">
+            <a class="ent-btn" asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+               asp-route-equipmentId="@Model.SourceEquipmentId">PDF</a>
+            <a class="ent-btn" asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+               asp-route-equipmentId="@Model.SourceEquipmentId">Excel</a>
+            <a class="ent-btn" asp-action="Index" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Back to register</a>
+        </div>
+    </header>
+
+    <div class="alert alert-info mb-0" role="note">
+        Calculated values are preliminary estimates, not validated engineering designs. Saving creates a draft;
+        a datasheet is validated only when a revision is approved.
     </div>
-    <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary btn-sm"
-           asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
-           asp-route-equipmentId="@Model.SourceEquipmentId">PDF</a>
-        <a class="btn btn-outline-secondary btn-sm"
-           asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
-           asp-route-equipmentId="@Model.SourceEquipmentId">Excel</a>
-        <a class="btn btn-sm"
-           asp-action="Index" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Back to register</a>
-    </div>
-</div>
 
-<div class="alert alert-info" role="note">
-    Calculated values are preliminary estimates, not validated engineering designs. Saving creates a draft;
-    a datasheet is validated only when a revision is approved.
-</div>
+    <form asp-action="Save" method="post" id="dsForm" class="ent-page">
+        <input type="hidden" name="SourceSystem" value="@system" />
+        <input type="hidden" name="SourceProjectId" value="@Model.SourceProjectId" />
+        <input type="hidden" name="SourceEquipmentId" value="@Model.SourceEquipmentId" />
 
-<form asp-action="Save" method="post" id="dsForm">
-    <input type="hidden" name="SourceSystem" value="@system" />
-    <input type="hidden" name="SourceProjectId" value="@Model.SourceProjectId" />
-    <input type="hidden" name="SourceEquipmentId" value="@Model.SourceEquipmentId" />
+        @foreach (var g in groups)
+        {
+            var indexes = Enumerable.Range(0, Model.Fields.Count).Where(i => Model.Fields[i].Group == g.Group).ToList();
+            if (indexes.Count == 0) { continue; }
 
-    @foreach (var g in groups)
-    {
-        var indexes = Enumerable.Range(0, Model.Fields.Count).Where(i => Model.Fields[i].Group == g.Group).ToList();
-        if (indexes.Count == 0) { continue; }
-
-        <div class="card mb-3">
-            <div class="card-header">@g.Title</div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col" style="width:34%">Parameter</th>
-                            <th scope="col">Value</th>
-                            <th scope="col" style="width:12%">Unit</th>
-                            <th scope="col" style="width:14%">Source</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var i in indexes)
-                        {
-                            var f = Model.Fields[i];
+            <section class="ent-card">
+                <div class="ent-card__head">
+                    <h2 class="ent-card__title">@g.Title</h2>
+                    <span class="ent-page__sub">@indexes.Count fields</span>
+                </div>
+                <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                    <table class="ent-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    @f.Label
-                                    @if (!string.IsNullOrWhiteSpace(f.BasisRef))
-                                    {
-                                        <div class="small text-muted">Basis: @f.BasisRef</div>
-                                    }
-                                    <input type="hidden" name="Fields[@i].Group" value="@f.Group" />
-                                    <input type="hidden" name="Fields[@i].Key" value="@f.Key" />
-                                    <input type="hidden" name="Fields[@i].Label" value="@f.Label" />
-                                    <input type="hidden" name="Fields[@i].Unit" value="@f.Unit" />
-                                    <input type="hidden" name="Fields[@i].SortOrder" value="@f.SortOrder" />
-                                    <input type="hidden" name="Fields[@i].BasisRef" value="@f.BasisRef" />
-                                    <input type="hidden" name="Fields[@i].Source" value="@f.Source" data-ds-source />
-                                </td>
-                                <td>
-                                    <input class="form-control form-control-sm" type="text" maxlength="1000"
-                                           name="Fields[@i].Value" value="@f.Value" data-ds-value data-orig="@f.Value"
-                                           aria-label="@f.Label" />
-                                </td>
-                                <td class="text-muted">@f.Unit</td>
-                                <td><span class="small text-muted" data-ds-source-text>@SourceText(f.Source)</span></td>
+                                <th scope="col" style="width:34%">Parameter</th>
+                                <th scope="col">Value</th>
+                                <th scope="col" style="width:12%">Unit</th>
+                                <th scope="col" style="width:14%">Source</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var i in indexes)
+                            {
+                                var f = Model.Fields[i];
+                                <tr>
+                                    <td>
+                                        @f.Label
+                                        @if (!string.IsNullOrWhiteSpace(f.BasisRef))
+                                        {
+                                            <div class="small ent-muted">Basis: @f.BasisRef</div>
+                                        }
+                                        <input type="hidden" name="Fields[@i].Group" value="@f.Group" />
+                                        <input type="hidden" name="Fields[@i].Key" value="@f.Key" />
+                                        <input type="hidden" name="Fields[@i].Label" value="@f.Label" />
+                                        <input type="hidden" name="Fields[@i].Unit" value="@f.Unit" />
+                                        <input type="hidden" name="Fields[@i].SortOrder" value="@f.SortOrder" />
+                                        <input type="hidden" name="Fields[@i].BasisRef" value="@f.BasisRef" />
+                                        <input type="hidden" name="Fields[@i].Source" value="@f.Source" data-ds-source />
+                                    </td>
+                                    <td>
+                                        <input class="form-control form-control-sm" type="text" maxlength="1000"
+                                               name="Fields[@i].Value" value="@f.Value" data-ds-value data-orig="@f.Value"
+                                               aria-label="@f.Label" />
+                                    </td>
+                                    <td class="ent-muted">@f.Unit</td>
+                                    <td><span class="small ent-muted" data-ds-source-text>@SourceText(f.Source)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Vendor data</h2>
             </div>
-        </div>
-    }
-
-    <div class="card mb-3">
-        <div class="card-header">Vendor data</div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label" for="vVendor">Vendor name</label>
-                    <input class="form-control" id="vVendor" name="Vendor.VendorName" maxlength="150" value="@vendor.VendorName" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vQuote">Quote reference</label>
-                    <input class="form-control" id="vQuote" name="Vendor.QuoteRef" maxlength="100" value="@vendor.QuoteRef" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vMake">Make</label>
-                    <input class="form-control" id="vMake" name="Vendor.Make" maxlength="150" value="@vendor.Make" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vModel">Model</label>
-                    <input class="form-control" id="vModel" name="Vendor.Model" maxlength="150" value="@vendor.Model" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vMaterial">Material</label>
-                    <input class="form-control" id="vMaterial" name="Vendor.Material" maxlength="150" value="@vendor.Material" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vWeight">Weight (kg)</label>
-                    <input class="form-control" id="vWeight" name="Vendor.WeightKg" type="number" step="any" min="0" value="@Num(vendor.WeightKg)" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vPrice">Price</label>
-                    <input class="form-control" id="vPrice" name="Vendor.Price" type="number" step="any" min="0" value="@Num(vendor.Price)" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vCurrency">Currency</label>
-                    <input class="form-control" id="vCurrency" name="Vendor.Currency" maxlength="10" value="@vendor.Currency" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="vDelivery">Delivery (weeks)</label>
-                    <input class="form-control" id="vDelivery" name="Vendor.DeliveryWeeks" type="number" step="1" min="0"
-                           value="@(vendor.DeliveryWeeks?.ToString(CultureInfo.InvariantCulture))" />
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="vRemarks">Vendor remarks</label>
-                    <textarea class="form-control" id="vRemarks" name="Vendor.Remarks" rows="2" maxlength="500">@vendor.Remarks</textarea>
+            <div class="ent-card__body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="vVendor">Vendor name</label>
+                        <input class="form-control" id="vVendor" name="Vendor.VendorName" maxlength="150" value="@vendor.VendorName" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vQuote">Quote reference</label>
+                        <input class="form-control" id="vQuote" name="Vendor.QuoteRef" maxlength="100" value="@vendor.QuoteRef" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vMake">Make</label>
+                        <input class="form-control" id="vMake" name="Vendor.Make" maxlength="150" value="@vendor.Make" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vModel">Model</label>
+                        <input class="form-control" id="vModel" name="Vendor.Model" maxlength="150" value="@vendor.Model" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vMaterial">Material</label>
+                        <input class="form-control" id="vMaterial" name="Vendor.Material" maxlength="150" value="@vendor.Material" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vWeight">Weight (kg)</label>
+                        <input class="form-control" id="vWeight" name="Vendor.WeightKg" type="number" step="any" min="0" value="@Num(vendor.WeightKg)" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vPrice">Price</label>
+                        <input class="form-control" id="vPrice" name="Vendor.Price" type="number" step="any" min="0" value="@Num(vendor.Price)" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vCurrency">Currency</label>
+                        <input class="form-control" id="vCurrency" name="Vendor.Currency" maxlength="10" value="@vendor.Currency" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="vDelivery">Delivery (weeks)</label>
+                        <input class="form-control" id="vDelivery" name="Vendor.DeliveryWeeks" type="number" step="1" min="0"
+                               value="@(vendor.DeliveryWeeks?.ToString(CultureInfo.InvariantCulture))" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="vRemarks">Vendor remarks</label>
+                        <textarea class="form-control" id="vRemarks" name="Vendor.Remarks" rows="2" maxlength="500">@vendor.Remarks</textarea>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <label class="form-label" for="dsRemarks">Revision remarks</label>
-            <textarea class="form-control mb-3" id="dsRemarks" name="Remarks" rows="2" maxlength="500"></textarea>
-            <button type="submit" class="btn btn-primary">Save as draft</button>
+        <div class="ent-next">
+            <div style="flex:1 1 auto">
+                <label class="visually-hidden" for="dsRemarks">Revision remarks</label>
+                <textarea class="form-control" id="dsRemarks" name="Remarks" rows="1" maxlength="500" placeholder="Revision remarks"></textarea>
+            </div>
+            <button type="submit" class="ent-btn is-primary">Save as draft</button>
         </div>
-    </div>
-</form>
+    </form>
 
-@if (saved)
-{
-    <div class="card mb-3">
-        <div class="card-header">Review and approval</div>
-        <div class="card-body">
-            @if (Model.Status == DatasheetStatus.Draft)
+    @if (saved)
+    {
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Review and approval</h2>
+            </div>
+            <div class="ent-card__body">
+                @if (Model.Status == DatasheetStatus.Draft)
+                {
+                    <form asp-action="Decide" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                        <input type="hidden" name="system" value="@system" />
+                        <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
+                        <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
+                        <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
+                        <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
+                        <div class="flex-grow-1">
+                            <label class="form-label" for="subComments">Comments</label>
+                            <input class="form-control" id="subComments" name="Comments" maxlength="1000" />
+                        </div>
+                        <button type="submit" name="Decision" value="Submitted" class="ent-btn">Submit for review</button>
+                    </form>
+                }
+                else if (Model.Status == DatasheetStatus.InReview && isAdmin)
+                {
+                    <form asp-action="Decide" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                        <input type="hidden" name="system" value="@system" />
+                        <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
+                        <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
+                        <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
+                        <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
+                        <div class="flex-grow-1">
+                            <label class="form-label" for="decComments">Comments</label>
+                            <input class="form-control" id="decComments" name="Comments" maxlength="1000" />
+                        </div>
+                        <button type="submit" name="Decision" value="Approved" class="ent-btn is-primary">Approve</button>
+                        <button type="submit" name="Decision" value="Rejected" class="ent-btn is-danger">Reject</button>
+                    </form>
+                }
+                else if (Model.Status == DatasheetStatus.InReview)
+                {
+                    <div class="ent-muted">Submitted for review. An administrator will approve or reject it.</div>
+                }
+                else
+                {
+                    <div class="ent-muted">Latest revision is @StatusText(Model.Status).</div>
+                }
+            </div>
+        </section>
+
+        <section class="ent-card">
+            <div class="ent-card__head">
+                <h2 class="ent-card__title">Revision history</h2>
+            </div>
+            @if (Model.Revisions.Count == 0)
             {
-                <form asp-action="Decide" method="post" class="d-flex flex-wrap gap-2 align-items-end">
-                    <input type="hidden" name="system" value="@system" />
-                    <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
-                    <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
-                    <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
-                    <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
-                    <div class="flex-grow-1">
-                        <label class="form-label" for="subComments">Comments</label>
-                        <input class="form-control" id="subComments" name="Comments" maxlength="1000" />
-                    </div>
-                    <button type="submit" name="Decision" value="Submitted" class="btn btn-outline-primary">Submit for review</button>
-                </form>
-            }
-            else if (Model.Status == DatasheetStatus.InReview && isAdmin)
-            {
-                <form asp-action="Decide" method="post" class="d-flex flex-wrap gap-2 align-items-end">
-                    <input type="hidden" name="system" value="@system" />
-                    <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
-                    <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
-                    <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
-                    <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
-                    <div class="flex-grow-1">
-                        <label class="form-label" for="decComments">Comments</label>
-                        <input class="form-control" id="decComments" name="Comments" maxlength="1000" />
-                    </div>
-                    <button type="submit" name="Decision" value="Approved" class="btn btn-success">Approve</button>
-                    <button type="submit" name="Decision" value="Rejected" class="btn btn-outline-danger">Reject</button>
-                </form>
-            }
-            else if (Model.Status == DatasheetStatus.InReview)
-            {
-                <div class="text-muted">Submitted for review. An administrator will approve or reject it.</div>
+                <div class="ent-empty">
+                    <span class="ent-empty__title">No revisions yet</span>
+                </div>
             }
             else
             {
-                <div class="text-muted">Latest revision is @StatusText(Model.Status).</div>
-            }
-        </div>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-header">Revision history</div>
-        @if (Model.Revisions.Count == 0)
-        {
-            <div class="card-body text-muted">No revisions yet.</div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">Rev</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">By</th>
-                            <th scope="col">Date (UTC)</th>
-                            <th scope="col">Remarks and approvals</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var r in Model.Revisions.OrderByDescending(r => r.RevisionNo))
-                        {
+                <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                    <table class="ent-table">
+                        <thead>
                             <tr>
-                                <td>@r.RevisionNo</td>
-                                <td><span class="badge @BadgeClass(r.Status)">@StatusText(r.Status)</span></td>
-                                <td>@r.CreatedBy</td>
-                                <td>@r.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
-                                <td>
-                                    @if (!string.IsNullOrWhiteSpace(r.Remarks))
-                                    {
-                                        <div>@r.Remarks</div>
-                                    }
-                                    @foreach (var a in r.Approvals.OrderBy(a => a.DecidedAt))
-                                    {
-                                        <div class="small text-muted">
-                                            @a.Decision by @a.DecidedBy, @a.DecidedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-                                            @if (!string.IsNullOrWhiteSpace(a.Comments)) { <text>: @a.Comments</text> }
-                                        </div>
-                                    }
-                                </td>
+                                <th scope="col">Rev</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">By</th>
+                                <th scope="col">Date (UTC)</th>
+                                <th scope="col">Remarks and approvals</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
-}
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Revisions.OrderByDescending(r => r.RevisionNo))
+                            {
+                                <tr>
+                                    <td>@r.RevisionNo</td>
+                                    <td><span class="ent-chip @ChipClass(r.Status)">@StatusText(r.Status)</span></td>
+                                    <td>@r.CreatedBy</td>
+                                    <td>@r.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(r.Remarks))
+                                        {
+                                            <div>@r.Remarks</div>
+                                        }
+                                        @foreach (var a in r.Approvals.OrderBy(a => a.DecidedAt))
+                                        {
+                                            <div class="small ent-muted">
+                                                @a.Decision by @a.DecidedBy, @a.DecidedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+                                                @if (!string.IsNullOrWhiteSpace(a.Comments))
+                                                {
+                                                    <text>: @a.Comments</text>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+</div>
 
 @section Scripts {
     <script>
