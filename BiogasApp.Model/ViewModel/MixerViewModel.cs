@@ -11,6 +11,9 @@ public class MixerViewModel
     [Display(Name = "Target Slurry TS (%)")]
     public double TargetSlurryTsPercent { get; set; } = 9.0;
 
+    public Guid? FeedScenarioId { get; set; }
+    public string? FeedScenarioName { get; set; }
+
     public List<MixerRowViewModel> Rows { get; set; } = new();
     public List<FeedstockViewModel> AvailableFeedstocks { get; set; } = new();
 

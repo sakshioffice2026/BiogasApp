@@ -6,6 +6,7 @@
     var controllerName = Model.PlantType == 2 ? "Stp" : Model.PlantType == 3 ? "Zld" : "Etp";
     var totalFlow = streams.Sum(s => s.FlowM3PerDay);
     var location = string.IsNullOrWhiteSpace(Model.SiteLocation) ? "-" : Model.SiteLocation;
+    var latestProposal = proposals.OrderByDescending(p => p.VersionNo).FirstOrDefault();
 
     var crumbs = new List<KeyValuePair<string, string?>>
     {
@@ -17,9 +18,9 @@
 @section Styles {
     <style>
         .pj-card {
-            padding: 20px;
-            margin-bottom: 20px;
-            background: #fff;
+            padding: 20px 22px;
+            margin-bottom: 16px;
+            background: var(--ent-surface, #fff);
             border: 1px solid var(--ent-border);
             border-radius: 12px;
         }
@@ -27,9 +28,9 @@
         .pj-head {
             display: flex;
             flex-wrap: wrap;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
-            gap: 14px;
+            gap: 16px;
         }
 
         .pj-title {
@@ -43,32 +44,30 @@
                 margin: 0;
                 font-size: 24px;
                 font-weight: 700;
+                letter-spacing: -.02em;
                 color: var(--ent-navy);
             }
 
-        .pj-sub {
-            margin: 4px 0 0;
-            font-size: 12.5px;
-            color: var(--ent-muted);
+        .pj-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
         }
-
-            .pj-sub strong {
-                color: var(--ent-text-2);
-            }
 
         .pj-meta {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
-            gap: 12px;
-            margin: 16px 0 0;
+            gap: 14px;
+            margin: 18px 0 0;
             padding-top: 16px;
-            border-top: 1px solid #F1F5F9;
+            border-top: 1px solid var(--ent-border);
             font-size: 12.5px;
         }
 
             .pj-meta dt {
-                font-weight: 400;
-                color: #94A3B8;
+                font-weight: 500;
+                color: var(--ent-muted);
             }
 
             .pj-meta dd {
@@ -84,8 +83,36 @@
             color: var(--ent-muted);
         }
 
+        .pj-kpis {
+            margin-bottom: 16px;
+        }
+
+        .pj-kpis .ent-kpi__value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pj-kpis .ent-kpi__value small {
+            margin-left: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ent-muted);
+        }
+
         .pj-steps {
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+        }
+
+        .pj-card-flush {
+            margin-bottom: 16px;
+        }
+
+        .pj-table-wrap {
+            border: 0;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .pj-table-wrap .is-num {
+            font-variant-numeric: tabular-nums;
         }
 
         @@media (max-width: 991.98px) {
@@ -106,11 +133,11 @@
 
     <partial name="_Breadcrumb" model="crumbs" />
 
-    <section class="pj-card">
+    <section class="pj-card" aria-labelledby="pj-title">
         <div class="pj-head">
             <div>
                 <div class="pj-title">
-                    <h1>@Model.Name</h1>
+                    <h1 id="pj-title">@Model.Name</h1>
                     <span class="ent-badge">@Model.ProjectCode</span>
                     <span class="ent-badge is-biogas">@Model.PlantTypeName</span>
                     @if (location != "-")
@@ -118,18 +145,13 @@
                         <span class="ent-badge">@location</span>
                     }
                 </div>
-                <p class="pj-sub">
-                    Client: <strong>@Model.ClientName</strong> &middot;
-                    Industry: <strong>@Model.IndustryTypeName</strong> &middot;
-                    ZLD Required: <strong>@(Model.ZldRequired ? "Yes" : "No")</strong>
-                </p>
             </div>
-            <div class="ent-page__actions">
+            <div class="pj-actions">
                 <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.Id">Open P&amp;ID Editor</a>
+                <a class="ent-btn" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
                 <a class="ent-btn" asp-area="Epc" asp-controller="Drawing" asp-action="Index" asp-route-projectId="@Model.Id">PFD / Drawings</a>
                 <a class="ent-btn" asp-area="Epc" asp-controller="Site" asp-action="Index" asp-route-projectId="@Model.Id">Site Assessment</a>
                 <a class="ent-btn" asp-area="Epc" asp-controller="Layout" asp-action="Index" asp-route-projectId="@Model.Id">Site Layout</a>
-                <a class="ent-btn" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@Model.Id">Stream Intake</a>
                 <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@Model.PlantType">Back to @Model.PlantTypeName</a>
             </div>
         </div>
@@ -148,7 +170,39 @@
         }
     </section>
 
-    <section class="ent-card">
+    <section class="ent-grid ent-grid--4 pj-kpis" aria-label="Project summary">
+        <div class="ent-kpi">
+            <span class="ent-kpi__label">Wastewater streams</span>
+            <span class="ent-kpi__value">@streams.Count</span>
+        </div>
+        <div class="ent-kpi">
+            <span class="ent-kpi__label">Total flow</span>
+            <span class="ent-kpi__value">@totalFlow.ToString("N0")<small>m&sup3;/day</small></span>
+        </div>
+        <div class="ent-kpi">
+            <span class="ent-kpi__label">Proposals</span>
+            <span class="ent-kpi__value">@proposals.Count</span>
+        </div>
+        <div class="ent-kpi">
+            <span class="ent-kpi__label">Latest proposal cost</span>
+            <span class="ent-kpi__value">
+                @if (latestProposal != null)
+                {
+                    <text>@latestProposal.CurrencyCode @latestProposal.TotalCost.ToString("N0")</text>
+                }
+                else
+                {
+                    <text>-</text>
+                }
+            </span>
+        </div>
+    </section>
+
+    <div class="pj-steps">
+        <partial name="_EpcWorkflowSteps" model="Model.Id" />
+    </div>
+
+    <section class="ent-card pj-card-flush">
         <div class="ent-card__head">
             <div>
                 <h2 class="ent-card__title">Wastewater Streams</h2>
@@ -165,7 +219,7 @@
         }
         else
         {
-            <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+            <div class="ent-tablewrap pj-table-wrap">
                 <table class="ent-table">
                     <thead>
                         <tr>
@@ -201,11 +255,7 @@
         }
     </section>
 
-    <div class="pj-steps">
-        <partial name="_EpcWorkflowSteps" model="Model.Id" />
-    </div>
-
-    <section class="ent-card">
+    <section class="ent-card pj-card-flush">
         <div class="ent-card__head">
             <h2 class="ent-card__title">Proposals</h2>
             <span class="ent-page__sub">@proposals.Count proposals</span>
@@ -218,7 +268,7 @@
         }
         else
         {
-            <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+            <div class="ent-tablewrap pj-table-wrap">
                 <table class="ent-table">
                     <thead>
                         <tr>

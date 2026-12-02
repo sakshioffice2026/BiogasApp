@@ -53,10 +53,33 @@ public static class SimulationRunBuilder
         return inputs;
     }
 
-    public static SimulationRun BuildRun(Guid projectId, int version, CalculationResult r) => new()
+    public static List<FeedstockInput> BuildInputs(
+        FeedScenario scenario,
+        IEnumerable<Feedstock> feedstocks)
+    {
+        var mix = scenario.Items
+            .Select(i => new ProjectFeedstockMix
+            {
+                ProjectId = scenario.ProjectId,
+                FeedstockId = i.FeedstockId,
+                DailyTonnageTpd = i.DailyTonnageTpd,
+                CustomTsOverride = i.CustomTsOverride,
+                CustomVsOverride = i.CustomVsOverride
+            })
+            .ToList();
+
+        return BuildInputs(mix, feedstocks);
+    }
+
+    public static SimulationRun BuildRun(
+        Guid projectId,
+        int version,
+        CalculationResult r,
+        Guid? feedScenarioId = null) => new()
     {
         Id = Guid.NewGuid(),
         ProjectId = projectId,
+        FeedScenarioId = feedScenarioId,
         RunVersion = version,
         TotalFeedTpd = (decimal)r.Blending.MFeedTotalTpd,
         BlendedTsPercent = (decimal)r.Blending.BlendedTsPct,

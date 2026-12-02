@@ -28,6 +28,8 @@
     }), jsonOptions);
     var cnPos = Math.Min(100d, Math.Max(0d, Model.BlendedCnRatio / 50d * 100d));
     var tsPos = Math.Min(100d, Math.Max(0d, Model.BlendedTsPercent / 30d * 100d));
+    var scenarioList = ViewData["Scenarios"] as List<BiogasApp.Model.DTOs.FeedScenarioDto> ?? new List<BiogasApp.Model.DTOs.FeedScenarioDto>();
+    var monthNames = CultureInfo.InvariantCulture.DateTimeFormat.AbbreviatedMonthNames;
 }
 @functions {
     static string ZoneIcon(string zone) => zone switch
@@ -47,11 +49,68 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/simulation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/mixer.css" asp-append-version="true" />
+    <style>
+        .mx-scn {
+            display: grid;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .mx-scn__title {
+            margin: 0;
+            font-size: .95rem;
+            font-weight: 700;
+            color: #0F172A;
+        }
+
+        .mx-scn__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+        }
+
+        .mx-scn__grid--wide {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+
+        .mx-scn label {
+            display: block;
+            margin-bottom: 2px;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #64748B;
+        }
+
+        .mx-scn small {
+            color: #64748B;
+            font-size: .76rem;
+        }
+    </style>
 }
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/gauges.js" asp-append-version="true"></script>
     <script src="~/js/mixer.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var picker = document.querySelector('[data-mx-scenario-picker]');
+            if (!picker) { return; }
+            picker.addEventListener('change', function () {
+                var option = picker.options[picker.selectedIndex];
+                var url = option.getAttribute('data-url');
+                if (url) {
+                    window.location.href = url;
+                    return;
+                }
+                var id = document.querySelector('input[name="FeedScenarioId"]');
+                var name = document.querySelector('[data-mx-scenario-name]');
+                if (id) { id.value = ''; }
+                if (name) { name.value = ''; name.focus(); }
+            });
+        })();
+    </script>
 }
 
 <div class="bp-page-head mx-head">
@@ -60,6 +119,7 @@
         <p class="bp-muted mb-0">Project <strong>@Model.ProjectName</strong>. Blend the feedstock and watch the mix balance live.</p>
     </div>
     <div class="mx-head-actions">
+        <a class="bp-btn bp-btn--ghost" asp-action="Scenarios" asp-route-projectId="@Model.ProjectId">Scenarios</a>
         <a class="bp-btn bp-btn--ghost" asp-action="History" asp-route-projectId="@Model.ProjectId">History</a>
         <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.ProjectId" asp-route-details="true">
             <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6" /></svg>
@@ -72,6 +132,7 @@
 
 <form asp-action="Run" method="post" class="mx-form" data-mx-form data-preview-url="@Url.Action("Preview", "Simulation")">
     <input asp-for="ProjectId" type="hidden" />
+    <input asp-for="FeedScenarioId" type="hidden" />
     <div asp-validation-summary="All" class="bp-toast bp-toast--error" role="alert"></div>
     <noscript><p class="bp-toast bp-toast--error">The mixer needs JavaScript to add feedstock and show live gauges.</p></noscript>
 
@@ -139,6 +200,50 @@
         </section>
 
         <section class="mx-panel bp-card" aria-label="Feedstock mix">
+            <div class="mx-scn">
+                <h2 class="mx-scn__title">Feed scenario</h2>
+                <div>
+                    <label for="mx-scn-picker">Scenario</label>
+                    <select id="mx-scn-picker" class="form-select" data-mx-scenario-picker>
+                        <option value="" data-url="@Url.Action("Mixer", "Simulation", new { projectId = Model.ProjectId })" selected="@(Model.FeedScenarioId == null && string.IsNullOrWhiteSpace(Model.FeedScenarioName))">Project mix (no scenario)</option>
+                        @foreach (var sc in scenarioList)
+                        {
+                            <option value="@sc.Id" data-url="@Url.Action("Mixer", "Simulation", new { projectId = Model.ProjectId, scenarioId = sc.Id })" selected="@(Model.FeedScenarioId == sc.Id)">@sc.Name@(sc.IsDesignCase ? " (design case)" : string.Empty)</option>
+                        }
+                        <option value="new" selected="@(Model.FeedScenarioId == null && !string.IsNullOrWhiteSpace(Model.FeedScenarioName))">+ New scenario</option>
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="FeedScenarioName">Scenario name</label>
+                    <input asp-for="FeedScenarioName" class="form-control" maxlength="120" placeholder="For example Harvest season" data-mx-scenario-name />
+                    <small>Enter a name to save this mix as a scenario. Leave empty to run on the project mix.</small>
+                </div>
+                <div class="mx-scn__grid">
+                    <div>
+                        <label asp-for="StartMonth">Season start</label>
+                        <select asp-for="StartMonth" class="form-select">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <option value="@m">@monthNames[m - 1]</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label asp-for="EndMonth">Season end</label>
+                        <select asp-for="EndMonth" class="form-select">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <option value="@m">@monthNames[m - 1]</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label asp-for="OperatingDays">Operating days</label>
+                        <input asp-for="OperatingDays" type="number" min="1" max="365" step="1" class="form-control" inputmode="numeric" />
+                    </div>
+                </div>
+            </div>
+
             <div class="mx-add">
                 <label class="mx-add__label" for="mx-picker">Add feedstock</label>
                 <div class="mx-add__row">

@@ -2,56 +2,58 @@
 @model List<BiogasApp.Model.DTOs.SimulationResultDto>
 @{
     var valid = Model != null && Model.Count >= 2;
-    var a = valid ? Model![0] : null;
-    var b = valid ? Model![1] : null;
-    ViewData["Title"] = valid ? $"Compare v{a!.Version} and v{b!.Version}" : "Compare runs";
+    var runs = valid ? Model! : new List<BiogasApp.Model.DTOs.SimulationResultDto>();
+    var two = runs.Count == 2;
+    ViewData["Title"] = valid ? "Compare " + string.Join(", ", runs.Select(r => "v" + r.Version)) : "Compare runs";
     ViewData["WorkflowStep"] = 3;
     if (valid)
     {
-        ViewData["RunId"] = b!.SimulationRunId;
+        ViewData["RunId"] = runs[runs.Count - 1].SimulationRunId;
     }
 
     var fallbackProjectId = Model?.FirstOrDefault()?.ProjectId ?? Guid.Empty;
+    var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    string Tag(int i) => i < letters.Length ? letters[i].ToString() : (i + 1).ToString();
 
-    var groups = new List<(string Name, List<(string Label, string Unit, int Digits, double A, double B)> Items)>();
+    var groups = new List<(string Name, List<(string Label, string Unit, int Digits, double[] Values)> Items)>();
     IReadOnlyList<(string? Heading, IReadOnlyList<string> Items)> noteGroups = new List<(string? Heading, IReadOnlyList<string> Items)>();
     var notesSummary = string.Empty;
 
     if (valid)
     {
-        groups = new List<(string Name, List<(string Label, string Unit, int Digits, double A, double B)> Items)>
+        double[] V(Func<BiogasApp.Model.DTOs.SimulationResultDto, double> f) => runs.Select(f).ToArray();
+
+        groups = new List<(string Name, List<(string Label, string Unit, int Digits, double[] Values)> Items)>
         {
-            ("Mass balance", new List<(string Label, string Unit, int Digits, double A, double B)>
+            ("Mass balance", new List<(string Label, string Unit, int Digits, double[] Values)>
             {
-                ("Total feed", "TPD", 1, a!.MassBalance.TotalFeedTpd, b!.MassBalance.TotalFeedTpd),
-                ("Blended TS", "%", 1, a.MassBalance.BlendedTsPercent, b.MassBalance.BlendedTsPercent),
-                ("Dilution water", "TPD", 1, a.MassBalance.DilutionWaterRequiredTpd, b.MassBalance.DilutionWaterRequiredTpd),
-                ("Slurry flow", "m\u00B3/day", 1, a.MassBalance.TotalSlurryFlowM3Day, b.MassBalance.TotalSlurryFlowM3Day),
-                ("Blended C:N", "", 1, a.MassBalance.BlendedCnRatio, b.MassBalance.BlendedCnRatio),
-                ("Volatile solids", "kg/day", 0, a.MassBalance.VsTotalKgDay, b.MassBalance.VsTotalKgDay)
+                ("Total feed", "TPD", 1, V(r => r.MassBalance.TotalFeedTpd)),
+                ("Blended TS", "%", 1, V(r => r.MassBalance.BlendedTsPercent)),
+                ("Dilution water", "TPD", 1, V(r => r.MassBalance.DilutionWaterRequiredTpd)),
+                ("Slurry flow", "m\u00B3/day", 1, V(r => r.MassBalance.TotalSlurryFlowM3Day)),
+                ("Blended C:N", "", 1, V(r => r.MassBalance.BlendedCnRatio)),
+                ("Volatile solids", "kg/day", 0, V(r => r.MassBalance.VsTotalKgDay))
             }),
-            ("Digester and gas", new List<(string Label, string Unit, int Digits, double A, double B)>
+            ("Digester and gas", new List<(string Label, string Unit, int Digits, double[] Values)>
             {
-                ("Retention time", "days", 1, a.DigesterKinetics.HrtDays, b.DigesterKinetics.HrtDays),
-                ("Loading rate", "kg VS/m\u00B3/day", 2, a.DigesterKinetics.OlrKgVsM3Day, b.DigesterKinetics.OlrKgVsM3Day),
-                ("Raw biogas", "Nm\u00B3/day", 0, a.DigesterKinetics.RawBiogasNm3Day, b.DigesterKinetics.RawBiogasNm3Day),
-                ("Methane", "%", 1, a.DigesterKinetics.Ch4Percent, b.DigesterKinetics.Ch4Percent),
-                ("Carbon dioxide", "%", 1, a.DigesterKinetics.Co2Percent, b.DigesterKinetics.Co2Percent),
-                ("Hydrogen sulfide", "ppm", 0, a.DigesterKinetics.H2sPpm, b.DigesterKinetics.H2sPpm),
-                ("Net compressed biogas", "kg/day", 0, a.DigesterKinetics.NetCbgKgDay, b.DigesterKinetics.NetCbgKgDay)
+                ("Retention time", "days", 1, V(r => r.DigesterKinetics.HrtDays)),
+                ("Loading rate", "kg VS/m\u00B3/day", 2, V(r => r.DigesterKinetics.OlrKgVsM3Day)),
+                ("Raw biogas", "Nm\u00B3/day", 0, V(r => r.DigesterKinetics.RawBiogasNm3Day)),
+                ("Methane", "%", 1, V(r => r.DigesterKinetics.Ch4Percent)),
+                ("Carbon dioxide", "%", 1, V(r => r.DigesterKinetics.Co2Percent)),
+                ("Hydrogen sulfide", "ppm", 0, V(r => r.DigesterKinetics.H2sPpm)),
+                ("Net compressed biogas", "kg/day", 0, V(r => r.DigesterKinetics.NetCbgKgDay))
             }),
-            ("Equipment", new List<(string Label, string Unit, int Digits, double A, double B)>
+            ("Equipment", new List<(string Label, string Unit, int Digits, double[] Values)>
             {
-                ("Equipment total cost", "", 0, (double)a.EquipmentSizing.Sum(e => e.TotalCost), (double)b.EquipmentSizing.Sum(e => e.TotalCost))
+                ("Equipment total cost", "", 0, V(r => (double)r.EquipmentSizing.Sum(e => e.TotalCost)))
             })
         };
 
-        notesSummary = $"Engine notes (A: {a.Warnings.Count}, B: {b.Warnings.Count})";
-        noteGroups = new List<(string? Heading, IReadOnlyList<string> Items)>
-        {
-            ($"Run A (v{a.Version})", a.Warnings),
-            ($"Run B (v{b.Version})", b.Warnings)
-        };
+        notesSummary = "Engine notes (" + string.Join(", ", runs.Select((r, i) => Tag(i) + ": " + r.Warnings.Count)) + ")";
+        noteGroups = runs
+            .Select((r, i) => ((string?)$"Run {Tag(i)} (v{r.Version})", (IReadOnlyList<string>)r.Warnings))
+            .ToList();
     }
 
     var notesModel = (notesSummary, noteGroups);
@@ -90,55 +92,89 @@
             <div class="sx-head__main">
                 <h1 class="sx-head__title">Compare runs</h1>
                 <div class="sx-head__chips">
-                    <span class="bp-chip bp-chip--simulated">A: v@(a!.Version)</span>
-                    <span class="bp-chip bp-chip--approved">B: v@(b!.Version)</span>
+                    @for (var i = 0; i < runs.Count; i++)
+                    {
+                        <span class="bp-chip @(i == runs.Count - 1 ? "bp-chip--approved" : "bp-chip--simulated")">@Tag(i): v@(runs[i].Version)</span>
+                    }
                 </div>
             </div>
             <div class="sx-head-actions">
-                <a class="bp-btn bp-btn--ghost" asp-action="History" asp-route-projectId="@a.ProjectId">Back to history</a>
-                <a class="bp-btn bp-btn--ghost" asp-action="Dashboard" asp-route-runId="@a.SimulationRunId">Open A</a>
-                <a class="bp-btn bp-btn--ghost" asp-action="Dashboard" asp-route-runId="@b.SimulationRunId">Open B</a>
+                <a class="bp-btn bp-btn--ghost" asp-action="History" asp-route-projectId="@runs[0].ProjectId">Back to history</a>
+                <a class="bp-btn bp-btn--ghost" asp-action="Scenarios" asp-route-projectId="@runs[0].ProjectId">Scenarios</a>
+                @for (var i = 0; i < runs.Count; i++)
+                {
+                    <a class="bp-btn bp-btn--ghost" asp-action="Dashboard" asp-route-runId="@runs[i].SimulationRunId">Open @Tag(i)</a>
+                }
             </div>
         </header>
 
         <section class="bp-card sx-card-flush">
             <div class="sx-scroll-box sx-scroll-box--tall">
                 <table class="sx-table sx-table--compare">
-                    <caption class="visually-hidden">Comparison of run A and run B</caption>
+                    <caption class="visually-hidden">Comparison of @runs.Count runs</caption>
                     <thead>
                         <tr>
                             <th scope="col">Measure</th>
-                            <th scope="col" class="sx-num">A (v@(a.Version))</th>
-                            <th scope="col" class="sx-num">B (v@(b.Version))</th>
-                            <th scope="col" class="sx-num">Change</th>
+                            @for (var i = 0; i < runs.Count; i++)
+                            {
+                                <th scope="col" class="sx-num">@Tag(i) (v@(runs[i].Version))</th>
+                            }
+                            <th scope="col" class="sx-num">@(two ? "Change" : "Range")</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var g in groups)
                         {
-                            <tr class="sx-group"><th scope="rowgroup" colspan="4">@g.Name</th></tr>
+                            <tr class="sx-group"><th scope="rowgroup" colspan="@(runs.Count + 2)">@g.Name</th></tr>
                             foreach (var m in g.Items)
                             {
-                                var delta = m.B - m.A;
-                                var pct = Math.Abs(m.A) > 0.0000001 ? delta / Math.Abs(m.A) * 100d : (double?)null;
                                 var fmt = "N" + m.Digits;
-                                var state = Math.Abs(delta) < 0.0000001 ? "same" : delta > 0 ? "up" : "down";
                                 <tr>
                                     <td>@m.Label@(string.IsNullOrEmpty(m.Unit) ? string.Empty : " (" + m.Unit + ")")</td>
-                                    <td class="sx-num">@m.A.ToString(fmt)</td>
-                                    <td class="sx-num"><strong>@m.B.ToString(fmt)</strong></td>
+                                    @for (var i = 0; i < m.Values.Length; i++)
+                                    {
+                                        <td class="sx-num">
+                                            @if (i == m.Values.Length - 1)
+                                            {
+                                                <strong>@m.Values[i].ToString(fmt)</strong>
+                                            }
+                                            else
+                                            {
+                                                <span>@m.Values[i].ToString(fmt)</span>
+                                            }
+                                        </td>
+                                    }
                                     <td class="sx-num">
-                                        @if (state == "up")
+                                        @if (two)
                                         {
-                                            <span class="sx-up">&#9650; @delta.ToString(fmt)@(pct.HasValue ? " (+" + pct.Value.ToString("N1") + "%)" : string.Empty)</span>
-                                        }
-                                        else if (state == "down")
-                                        {
-                                            <span class="sx-down">&#9660; @Math.Abs(delta).ToString(fmt)@(pct.HasValue ? " (" + pct.Value.ToString("N1") + "%)" : string.Empty)</span>
+                                            var delta = m.Values[1] - m.Values[0];
+                                            var pct = Math.Abs(m.Values[0]) > 0.0000001 ? delta / Math.Abs(m.Values[0]) * 100d : (double?)null;
+                                            var state = Math.Abs(delta) < 0.0000001 ? "same" : delta > 0 ? "up" : "down";
+                                            if (state == "up")
+                                            {
+                                                <span class="sx-up">&#9650; @delta.ToString(fmt)@(pct.HasValue ? " (+" + pct.Value.ToString("N1") + "%)" : string.Empty)</span>
+                                            }
+                                            else if (state == "down")
+                                            {
+                                                <span class="sx-down">&#9660; @Math.Abs(delta).ToString(fmt)@(pct.HasValue ? " (" + pct.Value.ToString("N1") + "%)" : string.Empty)</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="sx-same">No change</span>
+                                            }
                                         }
                                         else
                                         {
-                                            <span class="sx-same">No change</span>
+                                            var min = m.Values.Min();
+                                            var max = m.Values.Max();
+                                            if (Math.Abs(max - min) < 0.0000001)
+                                            {
+                                                <span class="sx-same">No change</span>
+                                            }
+                                            else
+                                            {
+                                                <span>@min.ToString(fmt) to @max.ToString(fmt)</span>
+                                            }
                                         }
                                     </td>
                                 </tr>

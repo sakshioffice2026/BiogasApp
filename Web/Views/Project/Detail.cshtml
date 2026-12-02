@@ -38,6 +38,7 @@
         <div class="ent-page__actions">
             <a class="ent-btn is-primary" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.Id">Open feedstock mixer</a>
             <a class="ent-btn" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@Model.Id">Project checklist</a>
+            <a class="ent-btn" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@Model.Id">Feed scenarios</a>
             <a class="ent-btn" asp-controller="Simulation" asp-action="History" asp-route-projectId="@Model.Id">Simulation history</a>
             <a class="ent-btn" asp-action="Edit" asp-route-id="@Model.Id">Edit details</a>
             @if (Model.Status == ProjectStatus.Archived)

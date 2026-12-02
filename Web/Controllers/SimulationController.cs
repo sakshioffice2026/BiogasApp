@@ -30,6 +30,7 @@ public class SimulationController : Controller
     private readonly IProjectRepository _projects;
     private readonly IFeedstockRepository _feedstocks;
     private readonly ISimulationRepository _simulations;
+    private readonly IFeedScenarioRepository _scenarios;
     private readonly IDashboardRepository _dashboards;
     private readonly ICalculationEngine _engine;
     private readonly UpgradingService _upgrading;
@@ -39,6 +40,7 @@ public class SimulationController : Controller
         IProjectRepository projects,
         IFeedstockRepository feedstocks,
         ISimulationRepository simulations,
+        IFeedScenarioRepository scenarios,
         IDashboardRepository dashboards,
         ICalculationEngine engine,
         UpgradingService upgrading,
@@ -47,6 +49,7 @@ public class SimulationController : Controller
         _projects = projects;
         _feedstocks = feedstocks;
         _simulations = simulations;
+        _scenarios = scenarios;
         _dashboards = dashboards;
         _engine = engine;
         _upgrading = upgrading;
@@ -56,7 +59,7 @@ public class SimulationController : Controller
     // ------------------------------------------------------------------ Mixer
 
     [HttpGet]
-    public async Task<IActionResult> Mixer(Guid projectId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Mixer(Guid projectId, Guid? scenarioId, CancellationToken cancellationToken)
     {
         var project = await _projects.GetByIdAsync(projectId, cancellationToken);
         if (project == null)
@@ -64,7 +67,16 @@ public class SimulationController : Controller
             return NotFound();
         }
 
-        var mix = await _projects.GetFeedstockMixAsync(projectId, cancellationToken);
+        FeedScenario? scenario = null;
+        if (scenarioId.HasValue)
+        {
+            scenario = await _scenarios.GetAsync(scenarioId.Value, cancellationToken);
+            if (scenario == null || scenario.ProjectId != projectId)
+            {
+                return NotFound();
+            }
+        }
+
         var all = await _feedstocks.GetAllAsync(null, null, cancellationToken);
         var names = all.ToDictionary(f => f.Id, f => f.Name);
 
@@ -72,8 +84,30 @@ public class SimulationController : Controller
         {
             ProjectId = project.Id,
             ProjectName = project.Name,
-            AvailableFeedstocks = all.Select(ToFeedstockViewModel).ToList(),
-            Rows = mix.Select(m => new MixerRowViewModel
+            AvailableFeedstocks = all.Select(ToFeedstockViewModel).ToList()
+        };
+
+        if (scenario != null)
+        {
+            model.FeedScenarioId = scenario.Id;
+            model.FeedScenarioName = scenario.Name;
+            model.StartMonth = scenario.StartMonth;
+            model.EndMonth = scenario.EndMonth;
+            model.OperatingDays = scenario.OperatingDays;
+            model.TargetSlurryTsPercent = (double)scenario.TargetSlurryTsPercent;
+            model.Rows = scenario.Items.Select(i => new MixerRowViewModel
+            {
+                FeedstockId = i.FeedstockId,
+                FeedstockName = names.TryGetValue(i.FeedstockId, out var sn) ? sn : string.Empty,
+                DailyTonnageTpd = i.DailyTonnageTpd,
+                CustomTsOverride = i.CustomTsOverride,
+                CustomVsOverride = i.CustomVsOverride
+            }).ToList();
+        }
+        else
+        {
+            var mix = await _projects.GetFeedstockMixAsync(projectId, cancellationToken);
+            model.Rows = mix.Select(m => new MixerRowViewModel
             {
                 FeedstockId = m.FeedstockId,
                 FeedstockName = names.TryGetValue(m.FeedstockId, out var n) ? n : string.Empty,
@@ -81,9 +115,10 @@ public class SimulationController : Controller
                 SeasonalAvailabilityDays = m.SeasonalAvailabilityDays,
                 CustomTsOverride = m.CustomTsOverride,
                 CustomVsOverride = m.CustomVsOverride
-            }).ToList()
-        };
+            }).ToList();
+        }
 
+        await FillScenarioPickerAsync(project.Id, cancellationToken);
         await FillGaugesAsync(model, project, cancellationToken);
         return View(model);
     }
@@ -133,12 +168,20 @@ public class SimulationController : Controller
             model.ProjectName = project.Name;
             var all = await _feedstocks.GetAllAsync(null, null, cancellationToken);
             model.AvailableFeedstocks = all.Select(ToFeedstockViewModel).ToList();
+            await FillScenarioPickerAsync(project.Id, cancellationToken);
             await FillGaugesAsync(model, project, cancellationToken);
             return View(nameof(Mixer), model);
         }
 
         try
         {
+            if (!string.IsNullOrWhiteSpace(model.FeedScenarioName))
+            {
+                var scenarioRun = await SaveAndRunScenarioAsync(project, model, cancellationToken);
+                TempData["Success"] = $"Simulation v{scenarioRun.RunVersion} completed for scenario \"{model.FeedScenarioName.Trim()}\".";
+                return RedirectToAction(nameof(Dashboard), new { runId = scenarioRun.Id });
+            }
+
             var mix = model.Rows.Select(r => new ProjectFeedstockMix
             {
                 Id = Guid.NewGuid(),
@@ -191,7 +234,171 @@ public class SimulationController : Controller
         model.ProjectName = project.Name;
         var feedstocks = await _feedstocks.GetAllAsync(null, null, cancellationToken);
         model.AvailableFeedstocks = feedstocks.Select(ToFeedstockViewModel).ToList();
+        await FillScenarioPickerAsync(project.Id, cancellationToken);
         return View(nameof(Mixer), model);
+    }
+
+    // ------------------------------------------------------------------ Scenarios
+
+    [HttpGet]
+    public async Task<IActionResult> Scenarios(Guid projectId, CancellationToken cancellationToken)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+        if (project == null)
+        {
+            return NotFound();
+        }
+
+        var scenarios = await _scenarios.GetByProjectAsync(projectId, cancellationToken);
+        var latest = await _scenarios.GetLatestRunsByScenarioAsync(projectId, cancellationToken);
+
+        var model = new ScenarioComparisonViewModel
+        {
+            ProjectId = project.Id,
+            ProjectName = project.Name,
+            OlrDesignLimitKgVsM3Day = GetOlrLimit(project.DigesterRegime)
+        };
+
+        foreach (var s in scenarios)
+        {
+            var row = new ScenarioRowViewModel { Scenario = ToScenarioDto(s) };
+            if (latest.TryGetValue(s.Id, out var run))
+            {
+                row.HasRun = true;
+                row.RunId = run.Id;
+                row.RunVersion = run.RunVersion;
+                row.TotalFeedTpd = run.TotalFeedTpd;
+                row.BlendedVsTpd = run.BlendedVsTpd;
+                row.RawBiogasNm3Day = run.RawBiogasNm3Day;
+                row.NetCbgKgDay = run.NetCbgKgDay;
+            }
+
+            model.Scenarios.Add(row);
+        }
+
+        var design = scenarios.FirstOrDefault(x => x.IsDesignCase);
+        if (design != null && latest.TryGetValue(design.Id, out var designRun))
+        {
+            model.DesignWorkingVolumeM3 = await GetDigesterWorkingVolumeAsync(designRun.Id, cancellationToken);
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RunScenario(Guid scenarioId, CancellationToken cancellationToken)
+    {
+        var scenario = await _scenarios.GetAsync(scenarioId, cancellationToken);
+        if (scenario == null)
+        {
+            return NotFound();
+        }
+
+        var project = await _projects.GetByIdAsync(scenario.ProjectId, cancellationToken);
+        if (project == null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            var run = await RunScenarioAsync(project, scenario, cancellationToken);
+            TempData["Success"] = $"Simulation v{run.RunVersion} completed for scenario \"{scenario.Name}\".";
+            return RedirectToAction(nameof(Dashboard), new { runId = run.Id });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            TempData["Error"] = $"{scenario.Name}: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Scenario {ScenarioId} simulation failed", scenarioId);
+            TempData["Error"] = $"{scenario.Name}: simulation failed. Check the feed mix and try again.";
+        }
+
+        return RedirectToAction(nameof(Scenarios), new { projectId = project.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RunAllScenarios(Guid projectId, CancellationToken cancellationToken)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+        if (project == null)
+        {
+            return NotFound();
+        }
+
+        var scenarios = await _scenarios.GetByProjectAsync(projectId, cancellationToken);
+        if (scenarios.Count == 0)
+        {
+            TempData["Error"] = "Add at least one scenario first.";
+            return RedirectToAction(nameof(Scenarios), new { projectId });
+        }
+
+        var completed = 0;
+        var failed = new List<string>();
+
+        foreach (var scenario in scenarios)
+        {
+            try
+            {
+                await RunScenarioAsync(project, scenario, cancellationToken);
+                completed++;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                failed.Add($"{scenario.Name}: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Scenario {ScenarioId} simulation failed", scenario.Id);
+                failed.Add($"{scenario.Name}: simulation failed.");
+            }
+        }
+
+        if (completed > 0)
+        {
+            TempData["Success"] = $"{completed} scenario run(s) completed.";
+        }
+
+        if (failed.Count > 0)
+        {
+            TempData["Error"] = string.Join(" | ", failed);
+        }
+
+        return RedirectToAction(nameof(Scenarios), new { projectId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetDesignScenario(Guid scenarioId, CancellationToken cancellationToken)
+    {
+        var scenario = await _scenarios.GetAsync(scenarioId, cancellationToken);
+        if (scenario == null)
+        {
+            return NotFound();
+        }
+
+        await _scenarios.SetDesignCaseAsync(scenario.ProjectId, scenario.Id, cancellationToken);
+        TempData["Success"] = $"\"{scenario.Name}\" is now the design case.";
+        return RedirectToAction(nameof(Scenarios), new { projectId = scenario.ProjectId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteScenario(Guid scenarioId, CancellationToken cancellationToken)
+    {
+        var scenario = await _scenarios.GetAsync(scenarioId, cancellationToken);
+        if (scenario == null)
+        {
+            return NotFound();
+        }
+
+        await _scenarios.DeleteAsync(scenarioId, cancellationToken);
+        TempData["Success"] = $"Scenario \"{scenario.Name}\" deleted.";
+        return RedirectToAction(nameof(Scenarios), new { projectId = scenario.ProjectId });
     }
 
     // ------------------------------------------------------------------ Results
@@ -267,19 +474,167 @@ public class SimulationController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Compare(Guid runA, Guid runB, CancellationToken cancellationToken)
+    public async Task<IActionResult> Compare(Guid runA, Guid runB, List<Guid>? runIds, CancellationToken cancellationToken)
     {
-        var a = await _simulations.GetResultDtoAsync(runA, cancellationToken);
-        var b = await _simulations.GetResultDtoAsync(runB, cancellationToken);
-        if (a == null || b == null)
+        var ids = runIds is { Count: >= 2 }
+            ? runIds.Distinct().ToList()
+            : new List<Guid> { runA, runB };
+
+        var results = new List<SimulationResultDto>();
+        foreach (var id in ids)
         {
-            return NotFound();
+            var dto = await _simulations.GetResultDtoAsync(id, cancellationToken);
+            if (dto == null)
+            {
+                return NotFound();
+            }
+
+            results.Add(dto);
         }
 
-        return View(new List<SimulationResultDto> { a, b });
+        return View(results);
     }
 
     // ------------------------------------------------------------------ Helpers
+
+    private async Task FillScenarioPickerAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var scenarios = await _scenarios.GetByProjectAsync(projectId, cancellationToken);
+        ViewData["Scenarios"] = scenarios.Select(ToScenarioDto).ToList();
+    }
+
+    private async Task<SimulationRun> SaveAndRunScenarioAsync(
+        Project project,
+        MixerViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var name = model.FeedScenarioName!.Trim();
+        if (await _scenarios.NameExistsAsync(project.Id, name, model.FeedScenarioId, cancellationToken))
+        {
+            throw new InvalidOperationException($"A scenario named \"{name}\" already exists in this project.");
+        }
+
+        var entity = new FeedScenario
+        {
+            Id = model.FeedScenarioId ?? Guid.Empty,
+            ProjectId = project.Id,
+            Name = name,
+            StartMonth = model.StartMonth is >= 1 and <= 12 ? model.StartMonth : 1,
+            EndMonth = model.EndMonth is >= 1 and <= 12 ? model.EndMonth : 12,
+            OperatingDays = model.OperatingDays is >= 1 and <= 365 ? model.OperatingDays : 365,
+            TargetSlurryTsPercent = (decimal)model.TargetSlurryTsPercent,
+            Items = model.Rows.Select(r => new FeedScenarioItem
+            {
+                FeedstockId = r.FeedstockId,
+                DailyTonnageTpd = r.DailyTonnageTpd,
+                CustomTsOverride = r.CustomTsOverride,
+                CustomVsOverride = r.CustomVsOverride
+            }).ToList()
+        };
+
+        if (model.FeedScenarioId.HasValue)
+        {
+            var existing = await _scenarios.GetAsync(model.FeedScenarioId.Value, cancellationToken);
+            if (existing == null || existing.ProjectId != project.Id)
+            {
+                throw new InvalidOperationException("Scenario not found.");
+            }
+
+            entity.Description = existing.Description;
+            await _scenarios.UpdateAsync(entity, cancellationToken);
+        }
+        else
+        {
+            entity = await _scenarios.AddAsync(entity, cancellationToken);
+        }
+
+        var saved = await _scenarios.GetAsync(entity.Id, cancellationToken)
+            ?? throw new InvalidOperationException("Scenario not found.");
+
+        return await RunScenarioAsync(project, saved, cancellationToken);
+    }
+
+    private async Task<SimulationRun> RunScenarioAsync(
+        Project project,
+        FeedScenario scenario,
+        CancellationToken cancellationToken)
+    {
+        var items = scenario.Items.Where(i => i.DailyTonnageTpd > 0).ToList();
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationException("The scenario has no feedstock with a tonnage above zero.");
+        }
+
+        var feedstocks = await _feedstocks.GetByIdsAsync(items.Select(i => i.FeedstockId), cancellationToken);
+        var inputs = SimulationRunBuilder.BuildInputs(
+            new FeedScenario { ProjectId = scenario.ProjectId, Items = items },
+            feedstocks);
+
+        var result = _engine.Run(new CalculationInput(
+            inputs,
+            project.DigesterRegime,
+            project.UpgradingTech,
+            (double)project.AmbientTempMinC,
+            (double)scenario.TargetSlurryTsPercent));
+
+        var version = await _simulations.GetNextRunVersionAsync(project.Id, cancellationToken);
+        var run = SimulationRunBuilder.BuildRun(project.Id, version, result, scenario.Id);
+        var equipment = SimulationRunBuilder.BuildEquipment(run.Id, project.UpgradingTech, result);
+
+        await _simulations.AddRunAsync(run, equipment, cancellationToken);
+
+        if (project.Status == ProjectStatus.Draft)
+        {
+            await _projects.SetStatusAsync(project.Id, ProjectStatus.Simulated, cancellationToken);
+        }
+
+        return run;
+    }
+
+    private async Task<decimal?> GetDigesterWorkingVolumeAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var dto = await _simulations.GetResultDtoAsync(runId, cancellationToken);
+        var digester = dto?.EquipmentSizing.FirstOrDefault(
+            e => e.EquipmentType == BiogasApp.Repositories.Repositories.DashboardRepository.DigesterEquipmentType);
+        if (digester == null)
+        {
+            return null;
+        }
+
+        var perTank = BiogasApp.Repositories.Repositories.DashboardRepository.ReadNumber(digester.ProcessDuty, "workingVolumeM3");
+        if (perTank is null or <= 0)
+        {
+            return null;
+        }
+
+        return (decimal)perTank.Value * Math.Max(digester.Quantity, 1);
+    }
+
+    private static decimal GetOlrLimit(DigesterRegime regime) => regime == DigesterRegime.Thermophilic
+        ? (decimal)BiogasApp.Business.Constants.EngineeringConstants.OlrThermophilicKgVsM3Day
+        : (decimal)BiogasApp.Business.Constants.EngineeringConstants.OlrMesophilicKgVsM3Day;
+
+    private static FeedScenarioDto ToScenarioDto(FeedScenario s) => new()
+    {
+        Id = s.Id,
+        ProjectId = s.ProjectId,
+        Name = s.Name,
+        Description = s.Description,
+        StartMonth = s.StartMonth,
+        EndMonth = s.EndMonth,
+        OperatingDays = s.OperatingDays,
+        TargetSlurryTsPercent = s.TargetSlurryTsPercent,
+        IsDesignCase = s.IsDesignCase,
+        SortOrder = s.SortOrder,
+        Items = s.Items.Select(i => new FeedScenarioItemDto
+        {
+            FeedstockId = i.FeedstockId,
+            FeedstockName = i.Feedstock?.Name ?? string.Empty,
+            DailyTonnageTpd = i.DailyTonnageTpd,
+            CustomTsOverride = i.CustomTsOverride,
+            CustomVsOverride = i.CustomVsOverride
+        }).ToList()
+    };
 
     private async Task FillGaugesAsync(MixerViewModel model, Project project, CancellationToken cancellationToken)
     {
@@ -412,7 +767,7 @@ public class SimulationController : Controller
                 ["transmissionLossKw"] = r.Heat.QTransmissionLossKw
             },
             HeatExchangerUnitCost));
-        
+
 
         list.Add(Equipment(runId, "UPG-101", $"{tech.ToString().ToUpperInvariant()}_UPGRADING_SKID", 1,
             new Dictionary<string, object?>
@@ -469,7 +824,7 @@ public class SimulationController : Controller
                 ["slurryFlowM3Day"] = r.Blending.QSlurryM3Day
             },
             SlurryMixTankUnitCost));
-        
+
 
         list.Add(Equipment(runId, "FT-101", "FEED_TANK", 1,
             new Dictionary<string, object?>

@@ -9,6 +9,83 @@
         new("EPC", null),
         new(filterName == null ? "Projects" : $"Projects - {filterName}", null)
     };
+
+    var zldCount = Model.Count(p => p.ZldRequired);
+    var clientCount = Model.Select(p => p.ClientName).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+    var filters = new (string Label, int? Value)[] { ("All", null), ("ETP", 1), ("STP", 2), ("ZLD", 3) };
+}
+
+@section Styles {
+    <style>
+        .pl-kpis {
+            margin-bottom: 16px;
+        }
+
+        .pl-kpis .ent-kpi__value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pl-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pl-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .pl-bar .ent-toolbar {
+            margin: 0;
+        }
+
+        .pl-code {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: var(--ent-text-2);
+            white-space: nowrap;
+        }
+
+        .pl-name {
+            font-weight: 600;
+        }
+
+        .pl-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .pl-actions form {
+            margin: 0;
+        }
+
+        .pl-zld {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .pl-zld.is-yes {
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .pl-zld.is-no {
+            background: #F1F5F9;
+            color: #475569;
+        }
+    </style>
 }
 
 <div class="ent-page">
@@ -18,7 +95,7 @@
     <header class="ent-page__head">
         <div>
             <h1 class="ent-page__title">Projects@(filterName != null ? $" - {filterName}" : "")</h1>
-            <p class="ent-page__sub">@Model.Count projects</p>
+            <p class="ent-page__sub">Effluent, sewage and zero liquid discharge projects</p>
         </div>
         <div class="ent-page__actions">
             <a class="ent-btn is-primary" asp-action="Create" asp-route-plantType="@(filter ?? 1)">New Project</a>
@@ -27,6 +104,14 @@
 
     @if (Model.Count == 0)
     {
+        <div class="pl-bar">
+            <nav class="pl-filters" aria-label="Filter by plant type">
+                @foreach (var f in filters)
+                {
+                    <a class="ent-btn is-sm @(filter == f.Value ? "is-primary" : string.Empty)" asp-action="Index" asp-route-plantType="@f.Value" aria-current="@(filter == f.Value ? "page" : null)">@f.Label</a>
+                }
+            </nav>
+        </div>
         <section class="ent-card">
             <div class="ent-empty">
                 <span class="ent-empty__title">No projects yet</span>
@@ -36,10 +121,33 @@
     }
     else
     {
-        <div class="ent-toolbar">
-            <div class="ent-search">
-                <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-                <input type="search" placeholder="Search projects" aria-label="Search projects" data-ent-filter="[data-project-row]" data-ent-empty="#projectsEmpty" />
+        <section class="ent-grid ent-grid--3 pl-kpis" aria-label="Project summary">
+            <div class="ent-kpi">
+                <span class="ent-kpi__label">@(filterName ?? "All") projects</span>
+                <span class="ent-kpi__value">@Model.Count</span>
+            </div>
+            <div class="ent-kpi">
+                <span class="ent-kpi__label">Clients</span>
+                <span class="ent-kpi__value">@clientCount</span>
+            </div>
+            <div class="ent-kpi">
+                <span class="ent-kpi__label">ZLD required</span>
+                <span class="ent-kpi__value">@zldCount</span>
+            </div>
+        </section>
+
+        <div class="pl-bar">
+            <nav class="pl-filters" aria-label="Filter by plant type">
+                @foreach (var f in filters)
+                {
+                    <a class="ent-btn is-sm @(filter == f.Value ? "is-primary" : string.Empty)" asp-action="Index" asp-route-plantType="@f.Value" aria-current="@(filter == f.Value ? "page" : null)">@f.Label</a>
+                }
+            </nav>
+            <div class="ent-toolbar">
+                <div class="ent-search">
+                    <svg class="ent-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                    <input type="search" placeholder="Search projects" aria-label="Search projects" data-ent-filter="[data-project-row]" data-ent-empty="#projectsEmpty" />
+                </div>
             </div>
         </div>
 
@@ -61,14 +169,14 @@
                     {
                         var controllerName = item.PlantType == 2 ? "Stp" : item.PlantType == 3 ? "Zld" : "Etp";
                         <tr data-project-row>
-                            <td>@item.ProjectCode</td>
-                            <td><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
+                            <td class="pl-code">@item.ProjectCode</td>
+                            <td class="pl-name"><a asp-action="Details" asp-route-id="@item.Id">@item.Name</a></td>
                             <td>@item.ClientName</td>
                             <td><span class="ent-badge">@item.PlantTypeName</span></td>
                             <td>@item.IndustryTypeName</td>
-                            <td>@(item.ZldRequired ? "Yes" : "No")</td>
+                            <td><span class="pl-zld @(item.ZldRequired ? "is-yes" : "is-no")">@(item.ZldRequired ? "Yes" : "No")</span></td>
                             <td class="is-num">
-                                <div class="ent-page__actions" style="justify-content:flex-end">
+                                <div class="pl-actions">
                                     <a class="ent-btn is-sm" asp-action="Details" asp-route-id="@item.Id">Open</a>
                                     <a class="ent-btn is-sm is-primary" asp-controller="@controllerName" asp-action="Intake" asp-route-projectId="@item.Id">Intake</a>
                                     <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="inline-form" data-confirm="Delete this project?">
