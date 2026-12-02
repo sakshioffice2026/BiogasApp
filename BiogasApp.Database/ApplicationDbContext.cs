@@ -16,6 +16,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectFeedstockMix> ProjectFeedstockMixes => Set<ProjectFeedstockMix>();
     public DbSet<SimulationRun> SimulationRuns => Set<SimulationRun>();
+
+    public DbSet<FeedScenario> FeedScenarios => Set<FeedScenario>();
+    public DbSet<FeedScenarioItem> FeedScenarioItems => Set<FeedScenarioItem>();
     public DbSet<SizedEquipment> SizedEquipment => Set<SizedEquipment>();
     public DbSet<VendorRateCard> VendorRateCards => Set<VendorRateCard>();
     public DbSet<GeneratedArtifact> GeneratedArtifacts => Set<GeneratedArtifact>();
@@ -323,6 +326,52 @@ public class ApplicationDbContext : DbContext
                 .WithMany(p => p.SimulationRuns)
                 .HasForeignKey(x => x.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne<FeedScenario>()
+                .WithMany()
+                .HasForeignKey(x => x.FeedScenarioId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // ---------- feed_scenarios ----------
+        modelBuilder.Entity<FeedScenario>(e =>
+        {
+            e.ToTable("feed_scenarios");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.StartMonth).HasDefaultValue(1);
+            e.Property(x => x.EndMonth).HasDefaultValue(12);
+            e.Property(x => x.OperatingDays).HasDefaultValue(365);
+            e.Property(x => x.TargetSlurryTsPercent).HasPrecision(5, 2);
+            e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+            e.HasIndex(x => new { x.ProjectId, x.Name }).IsUnique().HasDatabaseName("uq_feed_scenarios_project_name");
+
+            e.HasOne(x => x.Project)
+                .WithMany()
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---------- feed_scenario_items ----------
+        modelBuilder.Entity<FeedScenarioItem>(e =>
+        {
+            e.ToTable("feed_scenario_items");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.DailyTonnageTpd).HasPrecision(8, 2);
+            e.Property(x => x.CustomTsOverride).HasPrecision(5, 2);
+            e.Property(x => x.CustomVsOverride).HasPrecision(5, 2);
+            e.HasIndex(x => new { x.FeedScenarioId, x.FeedstockId }).IsUnique().HasDatabaseName("uq_feed_scenario_items_feedstock");
+
+            e.HasOne(x => x.FeedScenario)
+                .WithMany(s => s.Items)
+                .HasForeignKey(x => x.FeedScenarioId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(x => x.Feedstock)
+                .WithMany()
+                .HasForeignKey(x => x.FeedstockId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ---------- sized_equipment ----------

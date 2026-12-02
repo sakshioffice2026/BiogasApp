@@ -207,8 +207,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                           Navy sidebar, white compact header, slate canvas.
-                           Scoped to ent-* so existing bp-* page styles keep working. */
+                                   Navy sidebar, white compact header, slate canvas.
+                                   Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1067,6 +1067,22 @@
             </a>
         }
 
+        @if (isAuth)
+        {
+            <div class="ent-gsearch" id="entSearch" role="search">
+                <svg class="ent-gsearch__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                <input id="entSearchInput"
+                       class="ent-gsearch__input"
+                       type="text"
+                       autocomplete="off"
+                       placeholder="Search projects, tags (EQ-101, AT-201), P&amp;ID..."
+                       aria-label="Global search for projects, equipment tags, and drawings"
+                       data-url="@Url.Action("Global", "Search", new { area = "" })" />
+                <button id="entSearchClear" class="ent-gsearch__clear" type="button" hidden aria-label="Clear search">&#10005;</button>
+                <div id="entSearchPanel" class="ent-gsearch__panel" hidden></div>
+            </div>
+        }
+
         <span class="ent-header__spacer"></span>
 
         @if (isAuth)
@@ -1157,13 +1173,6 @@
                         </a>
                     </li>
                     <li>
-                        <a class="ent-link @Act(On("", "search"))" title="Search"
-                           asp-area="" asp-controller="Search" asp-action="Global"
-                           aria-current="@Cur(On("", "search"))">
-                            @Icon("drawings")<span class="ent-link__label">Search</span>
-                        </a>
-                    </li>
-                    <li>
                         <a class="ent-link @Act(On("", "project", "simulation", "workflow"))" title="Projects"
                            asp-area="" asp-controller="Project" asp-action="Index"
                            aria-current="@Cur(On("", "project", "simulation", "workflow"))">
@@ -1177,7 +1186,7 @@
                             @Icon("plant")<span class="ent-link__label">EPC Hub</span>
                         </a>
                     </li>
-                   
+
                     <li>
                         <a class="ent-link @Act(isDrawingSection)" title="Drawings &amp; P&amp;ID"
                            asp-area="" asp-controller="Cad" asp-action="Projects"
@@ -1222,7 +1231,7 @@
 
                     <li class="ent-nav__divider" role="presentation"></li>
 
-                   
+
                     <li>
                         <a class="ent-link @Act(On("", "reports"))" title="Reports"
                            asp-area="" asp-controller="Reports" asp-action="Index"
@@ -1426,6 +1435,78 @@
             }
         })();
     </script>
+    <script>
+        (function () {
+            var input = document.getElementById('entSearchInput');
+            if (!input) { return; }
+            var box = document.getElementById('entSearch');
+            var panel = document.getElementById('entSearchPanel');
+            var clear = document.getElementById('entSearchClear');
+            var url = input.getAttribute('data-url');
+            var timer = null;
+            var seq = 0;
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function hide() { panel.hidden = true; }
+
+            function render(items, q) {
+                if (!items.length) {
+                    panel.innerHTML = '<div class="ent-gsearch__empty">No matches found for "' + esc(q) + '".</div>';
+                } else {
+                    panel.innerHTML = items.map(function (m) {
+                        return '<a class="ent-gsearch__item" href="' + esc(m.url) + '">' +
+                            '<span style="min-width:0">' +
+                            '<span class="ent-gsearch__title">' + esc(m.title) + '</span>' +
+                            '<span class="ent-gsearch__meta">' + esc(m.meta) + '</span>' +
+                            '</span>' +
+                            '<span class="ent-gsearch__type">' + esc(m.type) + '</span>' +
+                            '</a>';
+                    }).join('');
+                }
+                panel.hidden = false;
+            }
+
+            function run() {
+                var q = input.value.trim();
+                clear.hidden = q.length === 0;
+                if (q.length < 2) { hide(); return; }
+                var id = ++seq;
+                fetch(url + '?q=' + encodeURIComponent(q), {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin'
+                })
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (items) { if (id === seq) { render(items, q); } })
+                    .catch(function () { if (id === seq) { render([], q); } });
+            }
+
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(run, 250);
+            });
+            input.addEventListener('focus', function () {
+                if (input.value.trim().length >= 2) { run(); }
+            });
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { hide(); input.blur(); }
+            });
+            clear.addEventListener('click', function () {
+                input.value = '';
+                clear.hidden = true;
+                hide();
+                input.focus();
+            });
+            document.addEventListener('click', function (e) {
+                if (!box.contains(e.target)) { hide(); }
+            });
+        })();
+    </script>
+
 
     @await RenderSectionAsync("Scripts", required: false)
 

@@ -309,32 +309,7 @@
         </article>
     </section>
 
-    <div class="db-split">
-        <section class="db-card">
-            <div class="db-head">
-                <div>
-                    <h2 class="ent-card__title">EPC Workflow Tracker</h2>
-                    <p class="db-sub">Stage progression across EPC projects</p>
-                </div>
-                <a asp-area="Epc" asp-controller="Project" asp-action="Index">All EPC projects &rarr;</a>
-            </div>
-            <div class="db-stack">
-                @for (var i = 0; i < epc.WorkflowStages.Count; i++)
-                {
-                    var stage = epc.WorkflowStages[i];
-                    <div>
-                        <div class="db-row">
-                            <span>@(i + 1). @stage.Name</span>
-                            <span>@stage.Percent% (@stage.CompletedCount / @stage.TotalCount)</span>
-                        </div>
-                        <div class="db-bar" role="progressbar" aria-label="@stage.Name" aria-valuenow="@stage.Percent" aria-valuemin="0" aria-valuemax="100">
-                            <i style="width:@(stage.Percent)%;background:@stageTones[i % stageTones.Length]"></i>
-                        </div>
-                    </div>
-                }
-            </div>
-        </section>
-
+   
         <section class="db-card">
             <div class="db-head">
                 <div>

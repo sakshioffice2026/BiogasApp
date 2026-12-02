@@ -4,6 +4,8 @@ public class SimulationRun
 {
     public Guid Id { get; set; }
     public Guid ProjectId { get; set; }
+
+    public Guid? FeedScenarioId { get; set; }
     public int RunVersion { get; set; } = 1;
     public decimal TotalFeedTpd { get; set; }
     public decimal BlendedTsPercent { get; set; }

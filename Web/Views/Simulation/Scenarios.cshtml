@@ -1,0 +1,592 @@
+@using System.Globalization
+@using BiogasApp.Model.ViewModel
+@model BiogasApp.Model.ViewModel.ScenarioComparisonViewModel
+@{
+    ViewData["Title"] = "Feed scenarios - " + Model.ProjectName;
+    var inv = CultureInfo.InvariantCulture;
+
+    string StatusText(ScenarioLoadingStatus s) => s switch
+    {
+        ScenarioLoadingStatus.NotRun => "Not run",
+        ScenarioLoadingStatus.Unknown => "Run design case first",
+        ScenarioLoadingStatus.UnderLoaded => "Under-loaded",
+        ScenarioLoadingStatus.Healthy => "Healthy",
+        ScenarioLoadingStatus.NearLimit => "Near limit",
+        ScenarioLoadingStatus.Overloaded => "Overloaded",
+        _ => string.Empty
+    };
+
+    string StatusClass(ScenarioLoadingStatus s) => s switch
+    {
+        ScenarioLoadingStatus.Healthy => "sc-tag--ok",
+        ScenarioLoadingStatus.NearLimit => "sc-tag--warn",
+        ScenarioLoadingStatus.UnderLoaded => "sc-tag--warn",
+        ScenarioLoadingStatus.Overloaded => "sc-tag--bad",
+        _ => "sc-tag--idle"
+    };
+
+    string BarClass(ScenarioLoadingStatus s) => s switch
+    {
+        ScenarioLoadingStatus.Healthy => "sc-fill--ok",
+        ScenarioLoadingStatus.NearLimit => "sc-fill--warn",
+        ScenarioLoadingStatus.UnderLoaded => "sc-fill--warn",
+        ScenarioLoadingStatus.Overloaded => "sc-fill--bad",
+        _ => "sc-fill--idle"
+    };
+
+    string Pct(decimal value, decimal max) =>
+        max <= 0 ? "0" : Math.Min(100m, Math.Max(0m, value / max * 100m)).ToString("0.#", inv);
+}
+@section Styles {
+    <style>
+        .sc-wrap {
+            display: grid;
+            gap: 18px;
+        }
+
+        .sc-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+            .sc-head h1 {
+                margin: 0 0 2px;
+                font-size: 1.35rem;
+                font-weight: 700;
+                letter-spacing: -.01em;
+                color: #0F172A;
+            }
+
+            .sc-head p {
+                margin: 0;
+                color: #64748B;
+                font-size: .88rem;
+            }
+
+        .sc-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+            .sc-actions form {
+                margin: 0;
+            }
+
+            .sc-actions .bp-btn,
+            .sc-card .bp-btn {
+                text-decoration: none;
+            }
+
+        .sc-note {
+            padding: 10px 14px;
+            border: 1px solid #FDE68A;
+            border-radius: 8px;
+            background: #FFFBEB;
+            color: #78350F;
+            font-size: .85rem;
+        }
+
+        .sc-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 14px;
+        }
+
+        .sc-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 14px 16px;
+            border: 1px solid #E2E8F0;
+            border-top: 3px solid #2563EB;
+            border-radius: 12px;
+            background: #FFFFFF;
+        }
+
+        .sc-card--design {
+            border-top-color: #059669;
+        }
+
+        .sc-card__top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+            .sc-card__top strong {
+                font-size: .95rem;
+                font-weight: 700;
+                color: #0F172A;
+            }
+
+        .sc-season {
+            font-size: .78rem;
+            color: #64748B;
+        }
+
+        .sc-feed {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.1;
+        }
+
+            .sc-feed small {
+                margin-left: 4px;
+                font-size: .76rem;
+                font-weight: 600;
+                color: #64748B;
+            }
+
+        .sc-items {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            font-size: .8rem;
+            color: #475569;
+            line-height: 1.8;
+        }
+
+            .sc-items li {
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+        .sc-card__foot {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: auto;
+            padding-top: 6px;
+        }
+
+            .sc-card__foot form {
+                margin: 0;
+            }
+
+            .sc-card__foot .bp-btn {
+                padding: 4px 10px;
+                font-size: .78rem;
+            }
+
+        .sc-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: .72rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .sc-tag--ok {
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .sc-tag--warn {
+            background: #FFFBEB;
+            color: #92400E;
+        }
+
+        .sc-tag--bad {
+            background: #FEF2F2;
+            color: #991B1B;
+        }
+
+        .sc-tag--idle {
+            background: #F1F5F9;
+            color: #475569;
+        }
+
+        .sc-tag--design {
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .sc-panel {
+            padding: 16px 18px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            background: #FFFFFF;
+        }
+
+            .sc-panel h2 {
+                margin: 0 0 12px;
+                font-size: 1rem;
+                font-weight: 700;
+                color: #0F172A;
+            }
+
+        .sc-bars {
+            display: grid;
+            gap: 10px;
+        }
+
+        .sc-bar {
+            display: grid;
+            grid-template-columns: 150px minmax(0, 1fr) 90px;
+            align-items: center;
+            gap: 10px;
+            font-size: .82rem;
+            color: #334155;
+        }
+
+        .sc-track {
+            height: 10px;
+            border-radius: 5px;
+            background: #F1F5F9;
+            overflow: hidden;
+        }
+
+        .sc-fill {
+            height: 100%;
+            border-radius: 5px;
+            background: #2563EB;
+        }
+
+        .sc-fill--ok {
+            background: #059669;
+        }
+
+        .sc-fill--warn {
+            background: #D97706;
+        }
+
+        .sc-fill--bad {
+            background: #DC2626;
+        }
+
+        .sc-fill--idle {
+            background: #94A3B8;
+        }
+
+        .sc-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sc-scroll {
+            overflow-x: auto;
+        }
+
+        .sc-table {
+            width: 100%;
+            min-width: 640px;
+            border-collapse: collapse;
+            font-size: .85rem;
+        }
+
+            .sc-table th {
+                padding: 6px 8px;
+                text-align: left;
+                font-weight: 600;
+                font-size: .76rem;
+                color: #64748B;
+                border-bottom: 1px solid #E2E8F0;
+            }
+
+            .sc-table td {
+                padding: 9px 8px;
+                border-bottom: 1px solid #F1F5F9;
+                vertical-align: middle;
+                color: #0F172A;
+            }
+
+            .sc-table th.sc-num,
+            .sc-table td.sc-num {
+                text-align: right;
+            }
+
+        .sc-loadcell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 170px;
+        }
+
+            .sc-loadcell .sc-track {
+                flex: 1;
+            }
+
+        .sc-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .sc-stat {
+            padding: 14px 16px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            background: #FFFFFF;
+        }
+
+            .sc-stat span {
+                display: block;
+                font-size: .78rem;
+                font-weight: 600;
+                color: #64748B;
+            }
+
+            .sc-stat strong {
+                display: block;
+                margin-top: 4px;
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: #0F172A;
+            }
+
+                .sc-stat strong small {
+                    margin-left: 4px;
+                    font-size: .76rem;
+                    font-weight: 600;
+                    color: #64748B;
+                }
+
+            .sc-stat em {
+                display: block;
+                margin-top: 2px;
+                font-style: normal;
+                font-size: .76rem;
+                color: #64748B;
+            }
+
+        .sc-empty {
+            padding: 28px;
+            border: 1px dashed #CBD5E1;
+            border-radius: 12px;
+            text-align: center;
+            color: #64748B;
+            background: #FFFFFF;
+        }
+
+            .sc-empty strong {
+                display: block;
+                margin-bottom: 4px;
+                color: #0F172A;
+            }
+
+        .sc-fineprint {
+            margin: 10px 0 0;
+            font-size: .76rem;
+            color: #64748B;
+        }
+
+        @@media (max-width: 640px) {
+            .sc-bar {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+
+            .sc-bar .sc-num {
+                text-align: left;
+            }
+        }
+    </style>
+}
+
+<div class="sc-wrap">
+
+    <header class="sc-head">
+        <div>
+            <h1>Feed scenarios</h1>
+            <p>@Model.ProjectName &middot; compare seasonal and variable feed cases.</p>
+        </div>
+        <div class="sc-actions">
+            <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.ProjectId">Back to project</a>
+            <a class="bp-btn bp-btn--ghost" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.ProjectId">+ Add scenario</a>
+            @if (Model.Scenarios.Count > 0)
+            {
+                <form asp-controller="Simulation" asp-action="RunAllScenarios" method="post">
+                    <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                    <button type="submit" class="bp-btn bp-btn--primary">Run all scenarios</button>
+                </form>
+            }
+        </div>
+    </header>
+
+    @if (Model.Scenarios.Count == 0)
+    {
+        <div class="sc-empty">
+            <strong>No scenarios yet</strong>
+            Add a scenario for each feed case, such as harvest season, monsoon and lean season.
+            <div style="margin-top:12px">
+                <a class="bp-btn bp-btn--primary" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.ProjectId">Add first scenario</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (Model.DaysLookInconsistent)
+        {
+            <div class="sc-note" role="status">
+                Scenario operating days add up to @Model.TotalOperatingDays, not 365. Annual output is weighted by these days, so check them.
+            </div>
+        }
+
+        <section class="sc-cards" aria-label="Scenarios">
+            @foreach (var row in Model.Scenarios)
+            {
+                var s = row.Scenario;
+                <article class="sc-card @(s.IsDesignCase ? "sc-card--design" : string.Empty)">
+                    <div class="sc-card__top">
+                        <strong>@s.Name</strong>
+                        @if (s.IsDesignCase)
+                        {
+                            <span class="sc-tag sc-tag--design">Design case</span>
+                        }
+                    </div>
+                    <div class="sc-season">@s.SeasonLabel &middot; @s.OperatingDays days</div>
+                    <div class="sc-feed">@s.TotalFeedTpd.ToString("N1")<small>TPD feed</small></div>
+                    <ul class="sc-items">
+                        @foreach (var item in s.Items)
+                        {
+                            <li><span>@item.FeedstockName</span><span>@item.DailyTonnageTpd.ToString("N1") t</span></li>
+                        }
+                    </ul>
+                    <div class="sc-card__foot">
+                        <form asp-controller="Simulation" asp-action="RunScenario" method="post">
+                            <input type="hidden" name="scenarioId" value="@s.Id" />
+                            <button type="submit" class="bp-btn bp-btn--primary">Run</button>
+                        </form>
+                        <a class="bp-btn bp-btn--ghost" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.ProjectId" asp-route-scenarioId="@s.Id">Edit mix</a>
+                        @if (!s.IsDesignCase)
+                        {
+                            <form asp-controller="Simulation" asp-action="SetDesignScenario" method="post">
+                                <input type="hidden" name="scenarioId" value="@s.Id" />
+                                <button type="submit" class="bp-btn bp-btn--ghost">Make design case</button>
+                            </form>
+                        }
+                        <form asp-controller="Simulation" asp-action="DeleteScenario" method="post" onsubmit="return confirm('Delete this scenario?');">
+                            <input type="hidden" name="scenarioId" value="@s.Id" />
+                            <button type="submit" class="bp-btn bp-btn--ghost">Delete</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </section>
+
+        @if (Model.HasResults)
+        {
+            <section class="sc-panel" aria-labelledby="sc-raw-title">
+                <h2 id="sc-raw-title">Raw biogas by scenario (Nm&sup3;/day)</h2>
+                <div class="sc-bars">
+                    @foreach (var row in Model.Scenarios.Where(r => r.HasRun))
+                    {
+                        <div class="sc-bar">
+                            <span>@row.Scenario.Name</span>
+                            <div class="sc-track" role="img" aria-label="@row.Scenario.Name raw biogas @row.RawBiogasNm3Day.ToString("N0") normal cubic metres per day">
+                                <div class="sc-fill" style="width:@Pct(row.RawBiogasNm3Day, Model.MaxRawBiogasNm3Day)%"></div>
+                            </div>
+                            <span class="sc-num">@row.RawBiogasNm3Day.ToString("N0")</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="sc-panel" aria-labelledby="sc-out-title">
+                <h2 id="sc-out-title">Output and digester loading</h2>
+                <div class="sc-scroll">
+                    <table class="sc-table">
+                        <thead>
+                            <tr>
+                                <th>Scenario</th>
+                                <th class="sc-num">Feed TPD</th>
+                                <th class="sc-num">Raw Nm&sup3;/day</th>
+                                <th class="sc-num">Net CBG kg/day</th>
+                                <th>Loading vs design limit</th>
+                                <th>Run</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Scenarios)
+                            {
+                                var status = Model.GetStatus(row);
+                                var load = Model.GetLoadingPercent(row);
+                                <tr>
+                                    <td>@row.Scenario.Name</td>
+                                    <td class="sc-num">@row.Scenario.TotalFeedTpd.ToString("N1")</td>
+                                    @if (row.HasRun)
+                                    {
+                                        <td class="sc-num">@row.RawBiogasNm3Day.ToString("N0")</td>
+                                        <td class="sc-num">@row.NetCbgKgDay.ToString("N0")</td>
+                                    }
+                                    else
+                                    {
+                                        <td class="sc-num">-</td>
+                                        <td class="sc-num">-</td>
+                                    }
+                                    <td>
+                                        <div class="sc-loadcell">
+                                            @if (load.HasValue)
+                                            {
+                                                <div class="sc-track"><div class="sc-fill @BarClass(status)" style="width:@Pct(load.Value, 100m)%"></div></div>
+                                                <span>@load.Value.ToString("N0")%</span>
+                                            }
+                                            <span class="sc-tag @StatusClass(status)">@StatusText(status)</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (row.HasRun && row.RunId.HasValue)
+                                        {
+                                            <a asp-controller="Simulation" asp-action="Dashboard" asp-route-runId="@row.RunId">v@(row.RunVersion)</a>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="sc-fineprint">
+                    Loading is each scenario's volatile solids load divided by the design-case digester volume
+                    (@(Model.DesignWorkingVolumeM3.HasValue ? Model.DesignWorkingVolumeM3.Value.ToString("N0") + " m\u00B3" : "not available yet")),
+                    compared with a limit of @Model.OlrDesignLimitKgVsM3Day.ToString("N1") kg VS/m&sup3;/day.
+                    Flag thresholds (under @Model.UnderLoadedPercent.ToString("N0")%, near limit from @Model.NearLimitPercent.ToString("N0")%) are defaults, not validated design criteria.
+                </p>
+            </section>
+
+            <section class="sc-summary" aria-label="Annual summary">
+                <div class="sc-stat">
+                    <span>Guaranteed CBG (lowest case)</span>
+                    <strong>@(Model.GuaranteedCbgKgDay.HasValue ? Model.GuaranteedCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
+                    <em>Lowest net CBG across completed runs</em>
+                </div>
+                <div class="sc-stat">
+                    <span>Weighted average</span>
+                    <strong>@(Model.WeightedAverageCbgKgDay.HasValue ? Model.WeightedAverageCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
+                    <em>Weighted by operating days</em>
+                </div>
+                <div class="sc-stat">
+                    <span>Annual CBG estimate</span>
+                    <strong>@(Model.AnnualCbgTonnes.HasValue ? Model.AnnualCbgTonnes.Value.ToString("N0") : "-")<small>t/year</small></strong>
+                    <em>Preliminary estimate from simulation runs</em>
+                </div>
+            </section>
+
+            @if (Model.MissingRunCount > 0)
+            {
+                <p class="sc-fineprint">@Model.MissingRunCount scenario(s) have not been run and are left out of the totals.</p>
+            }
+        }
+        else
+        {
+            <div class="sc-empty">
+                <strong>No results yet</strong>
+                Run the scenarios to compare gas output and digester loading.
+            </div>
+        }
+    }
+
+</div>

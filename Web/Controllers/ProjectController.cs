@@ -20,7 +20,13 @@ public class ProjectController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, ProjectStatus? status, CancellationToken cancellationToken)
+    public IActionResult Index()
+    {
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Biogas(string? search, ProjectStatus? status, CancellationToken cancellationToken)
     {
         var model = await _projects.GetIndexAsync(search, status, cancellationToken);
 

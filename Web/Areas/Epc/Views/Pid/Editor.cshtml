@@ -6,7 +6,9 @@
     ViewData["FullBleed"] = true;
     var statuses = Enum.GetNames(typeof(PidApprovalStatus));
 }
-
+@section Styles {
+    <link rel="stylesheet" href="~/css/pid-editor.css" asp-append-version="true" />
+}
 <div id="pidEditor"
      data-diagram-id="@Model.DiagramKey"
      data-readonly="@(Model.IsReadOnly ? "true" : "false")"
