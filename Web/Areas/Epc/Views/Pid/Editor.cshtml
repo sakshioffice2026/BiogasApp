@@ -1,194 +1,615 @@
-@model BiogasApp.Epc.Model.ViewModel.EpcPidEditorViewModel
+@model BiogasApp.Model.DTOs.CommonDatasheetDto
+@using System.Globalization
 @using BiogasApp.Database.Enums
 @{
-    Layout = "_Layout";
-    ViewData["Title"] = "P&ID editor";
-    ViewData["FullBleed"] = true;
-    var statuses = Enum.GetNames(typeof(PidApprovalStatus));
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pid-editor.css" asp-append-version="true" />
-}
-<div id="pidEditor"
-     data-diagram-id="@Model.DiagramKey"
-     data-readonly="@(Model.IsReadOnly ? "true" : "false")"
-     data-data-url="@Url.Action("Data", "Pid", new { area = "Epc" })"
-     data-save-url="@Url.Action("Save", "Pid", new { area = "Epc" })"
-     data-status-url="@Url.Action("SetStatus", "Pid", new { area = "Epc" })"
-     data-revision-url="@Url.Action("NewRevision", "Pid", new { area = "Epc" })">
+    ViewData["Title"] = "Datasheet " + Model.Tag;
 
-    @Html.AntiForgeryToken()
+    var system = Model.SourceSystem.ToString();
+    var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
+    var saved = Model.DatasheetId.HasValue;
+    var vendor = Model.Vendor ?? new BiogasApp.Model.DTOs.CommonDatasheetVendorDto();
 
-    <div class="pe-card pe-head">
-        <div>
-            <h1>P&amp;ID editor</h1>
-            <div class="pe-meta">
-                @Model.ProjectName -
-                <span id="drawingNoText">@Model.DrawingNo</span>
-                <span id="revisionText">Rev @Model.RevisionNo</span>
-                <span id="statusBadge" class="badge text-bg-secondary">@Model.StatusName</span>
-            </div>
-        </div>
-        <div class="pe-group">
-            <a class="ent-btn is-sm" asp-area="Epc" asp-controller="Pid" asp-action="Index"
-               asp-route-projectId="@Model.ProjectId" asp-route-pidDiagramId="@Model.PidDiagramId">Back</a>
-            <div class="dropdown">
-                <button type="button" class="ent-btn is-sm is-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
-                <ul class="dropdown-menu dropdown-menu-end ent-menu">
-                    <li>
-                        <form method="post" asp-area="Epc" asp-controller="Pid" asp-action="ExportPdf">
-                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                            <input type="hidden" name="pidDiagramId" value="@Model.PidDiagramId" />
-                            <button type="submit" class="dropdown-item">Drawing (PDF)</button>
-                        </form>
-                    </li>
-                    <li>
-                        <form method="post" asp-area="Epc" asp-controller="Pid" asp-action="ExportDxf">
-                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                            <input type="hidden" name="pidDiagramId" value="@Model.PidDiagramId" />
-                            <button type="submit" class="dropdown-item">Drawing (DXF)</button>
-                        </form>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    @if (Model.IsReadOnly)
+    string ChipClass(DatasheetStatus s) => s switch
     {
-        <div class="alert alert-info py-2 small mb-0">
-            This drawing is approved and read-only. Start a new revision to edit it.
-        </div>
-    }
+        DatasheetStatus.Approved => "is-ok",
+        DatasheetStatus.InReview => "is-warn",
+        DatasheetStatus.Rejected => "is-bad",
+        _ => string.Empty
+    };
+    string StatusText(DatasheetStatus s) => s == DatasheetStatus.InReview ? "In review" : s.ToString();
+    string Num(decimal? v) => v?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
-    <div id="pidMessage" class="d-none"></div>
+    string SourceText(DatasheetValueSource s) => s switch
+    {
+        DatasheetValueSource.Calculated => "Calculated",
+        DatasheetValueSource.Manual => "Manual",
+        _ => "Vendor"
+    };
+    string SourceClass(DatasheetValueSource s) => s switch
+    {
+        DatasheetValueSource.Calculated => "is-info",
+        DatasheetValueSource.Manual => "is-warn",
+        _ => "is-ok"
+    };
 
-    <div class="pe-card pe-toolbar">
-        <div class="pe-group">
-            <button type="button" class="ent-btn is-sm" id="btnTogglePalette" title="Show or hide symbols">Symbols</button>
-            <button type="button" class="ent-btn is-sm is-primary" id="btnSave" disabled>Save</button>
-            <button type="button" class="ent-btn is-sm" id="btnUndo" title="Undo (Ctrl+Z)" disabled>Undo</button>
-            <button type="button" class="ent-btn is-sm" id="btnRedo" title="Redo (Ctrl+Y)" disabled>Redo</button>
-            <button type="button" class="ent-btn is-sm" id="btnConnect" title="Draw a pipe between two equipment items">Connect</button>
-            <button type="button" class="ent-btn is-sm is-danger" id="btnDelete" title="Delete selected (Delete key)" disabled>Delete</button>
+    var groups = new[]
+    {
+        (Group: DatasheetFieldGroup.Process, Title: "Process data"),
+        (Group: DatasheetFieldGroup.Mechanical, Title: "Mechanical data"),
+        (Group: DatasheetFieldGroup.Utilities, Title: "Utilities"),
+        (Group: DatasheetFieldGroup.Notes, Title: "Notes")
+    };
+
+    var calcCount = Model.Fields.Count(f => f.Source == DatasheetValueSource.Calculated);
+    var manualCount = Model.Fields.Count(f => f.Source == DatasheetValueSource.Manual);
+    var vendorCount = Model.Fields.Count - calcCount - manualCount;
+
+    var crumbs = new List<KeyValuePair<string, string?>>
+    {
+        new("Datasheets", Url.Action("Index", new { system = "", projectId = "" })),
+        new("Register", Url.Action("Index", new { system = system, projectId = Model.SourceProjectId })),
+        new(Model.Tag, null)
+    };
+}
+
+@section Styles {
+    <style>
+        .dse-note {
+            margin: 0;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            color: var(--ent-text-2);
+            background: var(--ent-amber-tint);
+            border: 1px solid var(--ent-border);
+            border-left: 3px solid var(--ent-amber);
+            border-radius: var(--ent-radius-sm);
+        }
+
+            .dse-note strong {
+                color: var(--ent-navy);
+            }
+
+        .dse-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .dse-main {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .dse-aside {
+            position: sticky;
+            top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .dse-title-name {
+            font-weight: 400;
+            color: var(--ent-muted);
+        }
+
+        .dse-table {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dse-param {
+            font-weight: 500;
+        }
+
+        .dse-basis {
+            margin-top: 2px;
+            font-size: 11.5px;
+            font-weight: 400;
+            color: var(--ent-muted);
+        }
+
+        .dse-unit {
+            color: var(--ent-muted);
+            white-space: nowrap;
+        }
+
+        .dse-input {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dse-input.is-changed {
+            background: var(--ent-amber-tint);
+            border-color: var(--ent-amber);
+        }
+
+        .dse-kv {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 14px;
+            margin: 0;
+            font-size: 13px;
+        }
+
+            .dse-kv dt {
+                font-weight: 500;
+                color: var(--ent-muted);
+            }
+
+            .dse-kv dd {
+                margin: 0;
+                text-align: right;
+                font-weight: 600;
+                color: var(--ent-navy);
+                font-variant-numeric: tabular-nums;
+            }
+
+        .dse-sources {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            font-size: 13px;
+        }
+
+            .dse-sources li {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+        .dse-count {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--ent-navy);
+        }
+
+        .dse-decide {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dse-decide__btns {
+            display: flex;
+            gap: 8px;
+        }
+
+            .dse-decide__btns .ent-btn {
+                flex: 1 1 0;
+            }
+
+        .dse-label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: var(--ent-muted);
+        }
+
+        .dse-savebar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dse-dirty {
+            display: none;
+            flex: 0 0 auto;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ent-amber);
+        }
+
+        .dse-dirty.is-on {
+            display: inline;
+        }
+
+        .dse-rev-note {
+            font-size: 12px;
+            color: var(--ent-muted);
+        }
+
+        @@media (max-width: 991.98px) {
+            .dse-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .dse-aside {
+                position: static;
+                order: -1;
+            }
+        }
+    </style>
+}
+
+<div class="ent-page">
+
+    <partial name="_Breadcrumb" model="crumbs" />
+
+    <header class="ent-page__head">
+        <div>
+            <h1 class="ent-page__title">@Model.Tag <span class="dse-title-name">@Model.Name</span></h1>
+            <p class="ent-page__sub">
+                @Model.EquipmentType, quantity @Model.Quantity
+                <span class="ent-chip @ChipClass(Model.Status) ms-2">@StatusText(Model.Status)</span>
+                @if (saved)
+                {
+                    <span class="ms-1">Rev @Model.CurrentRevisionNo</span>
+                }
+            </p>
         </div>
-        <div class="pe-group" role="group" aria-label="Zoom">
-            <button type="button" class="ent-btn is-sm" id="btnZoomOut" aria-label="Zoom out">-</button>
-            <button type="button" class="ent-btn is-sm" id="btnZoomFit">Fit</button>
-            <button type="button" class="ent-btn is-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
+        <div class="ent-page__actions">
+            <a class="ent-btn" asp-action="ExportPdf" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+               asp-route-equipmentId="@Model.SourceEquipmentId">PDF</a>
+            <a class="ent-btn" asp-action="ExportExcel" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId"
+               asp-route-equipmentId="@Model.SourceEquipmentId">Excel</a>
+            <a class="ent-btn" asp-action="Index" asp-route-system="@system" asp-route-projectId="@Model.SourceProjectId">Back to register</a>
         </div>
+    </header>
+
+    <p class="dse-note" role="note">
+        <strong>Preliminary values.</strong>
+        Calculated values are estimates, not validated engineering designs. Saving creates a draft;
+        a datasheet is validated only when a revision is approved.
+    </p>
+
+    <div class="dse-layout">
+
+        <div class="dse-main">
+
+            <form asp-action="Save" method="post" id="dsForm" class="dse-main">
+                <input type="hidden" name="SourceSystem" value="@system" />
+                <input type="hidden" name="SourceProjectId" value="@Model.SourceProjectId" />
+                <input type="hidden" name="SourceEquipmentId" value="@Model.SourceEquipmentId" />
+
+                @foreach (var g in groups)
+                {
+                    var indexes = Enumerable.Range(0, Model.Fields.Count).Where(i => Model.Fields[i].Group == g.Group).ToList();
+                    if (indexes.Count == 0) { continue; }
+
+                    <section class="ent-card" aria-labelledby="grp-@g.Group">
+                        <div class="ent-card__head">
+                            <h2 class="ent-card__title" id="grp-@g.Group">@g.Title</h2>
+                            <span class="ent-page__sub">@indexes.Count @(indexes.Count == 1 ? "field" : "fields")</span>
+                        </div>
+                        <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                            <table class="ent-table dse-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" style="width:34%">Parameter</th>
+                                        <th scope="col">Value</th>
+                                        <th scope="col" style="width:12%">Unit</th>
+                                        <th scope="col" style="width:14%">Source</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var i in indexes)
+                                    {
+                                        var f = Model.Fields[i];
+                                        <tr>
+                                            <td>
+                                                <div class="dse-param">@f.Label</div>
+                                                @if (!string.IsNullOrWhiteSpace(f.BasisRef))
+                                                {
+                                                    <div class="dse-basis">Basis: @f.BasisRef</div>
+                                                }
+                                                <input type="hidden" name="Fields[@i].Group" value="@f.Group" />
+                                                <input type="hidden" name="Fields[@i].Key" value="@f.Key" />
+                                                <input type="hidden" name="Fields[@i].Label" value="@f.Label" />
+                                                <input type="hidden" name="Fields[@i].Unit" value="@f.Unit" />
+                                                <input type="hidden" name="Fields[@i].SortOrder" value="@f.SortOrder" />
+                                                <input type="hidden" name="Fields[@i].BasisRef" value="@f.BasisRef" />
+                                                <input type="hidden" name="Fields[@i].Source" value="@f.Source" data-ds-source />
+                                            </td>
+                                            <td>
+                                                <input class="form-control form-control-sm dse-input" type="text" maxlength="1000"
+                                                       name="Fields[@i].Value" value="@f.Value" data-ds-value data-orig="@f.Value"
+                                                       aria-label="@f.Label" />
+                                            </td>
+                                            <td class="dse-unit">@f.Unit</td>
+                                            <td><span class="ent-chip @SourceClass(f.Source)" data-ds-source-text>@SourceText(f.Source)</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                }
+
+                <section class="ent-card" aria-labelledby="grp-vendor">
+                    <div class="ent-card__head">
+                        <h2 class="ent-card__title" id="grp-vendor">Vendor data</h2>
+                    </div>
+                    <div class="ent-card__body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vVendor">Vendor name</label>
+                                <input class="form-control" id="vVendor" name="Vendor.VendorName" maxlength="150" value="@vendor.VendorName" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vQuote">Quote reference</label>
+                                <input class="form-control" id="vQuote" name="Vendor.QuoteRef" maxlength="100" value="@vendor.QuoteRef" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vMake">Make</label>
+                                <input class="form-control" id="vMake" name="Vendor.Make" maxlength="150" value="@vendor.Make" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vModel">Model</label>
+                                <input class="form-control" id="vModel" name="Vendor.Model" maxlength="150" value="@vendor.Model" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vMaterial">Material</label>
+                                <input class="form-control" id="vMaterial" name="Vendor.Material" maxlength="150" value="@vendor.Material" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vWeight">Weight (kg)</label>
+                                <input class="form-control" id="vWeight" name="Vendor.WeightKg" type="number" step="any" min="0" value="@Num(vendor.WeightKg)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vPrice">Price</label>
+                                <input class="form-control" id="vPrice" name="Vendor.Price" type="number" step="any" min="0" value="@Num(vendor.Price)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vCurrency">Currency</label>
+                                <input class="form-control" id="vCurrency" name="Vendor.Currency" maxlength="10" value="@vendor.Currency" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="dse-label" for="vDelivery">Delivery (weeks)</label>
+                                <input class="form-control" id="vDelivery" name="Vendor.DeliveryWeeks" type="number" step="1" min="0"
+                                       value="@(vendor.DeliveryWeeks?.ToString(CultureInfo.InvariantCulture))" />
+                            </div>
+                            <div class="col-12">
+                                <label class="dse-label" for="vRemarks">Vendor remarks</label>
+                                <textarea class="form-control" id="vRemarks" name="Vendor.Remarks" rows="2" maxlength="500">@vendor.Remarks</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="ent-next">
+                    <div class="dse-savebar" style="flex:1 1 auto">
+                        <label class="visually-hidden" for="dsRemarks">Revision remarks</label>
+                        <textarea class="form-control" id="dsRemarks" name="Remarks" rows="1" maxlength="500" placeholder="Revision remarks" style="flex:1 1 auto"></textarea>
+                        <span class="dse-dirty" id="dsDirty" role="status" aria-live="polite">Unsaved changes</span>
+                    </div>
+                    <button type="submit" class="ent-btn is-primary">Save as draft</button>
+                </div>
+            </form>
+
+            @if (saved)
+            {
+                <section class="ent-card" aria-labelledby="grp-history">
+                    <div class="ent-card__head">
+                        <h2 class="ent-card__title" id="grp-history">Revision history</h2>
+                        <span class="ent-page__sub">@Model.Revisions.Count @(Model.Revisions.Count == 1 ? "revision" : "revisions")</span>
+                    </div>
+                    @if (Model.Revisions.Count == 0)
+                    {
+                        <div class="ent-empty">
+                            <span class="ent-empty__title">No revisions yet</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ent-tablewrap" style="border:0;border-radius:0 0 10px 10px">
+                            <table class="ent-table dse-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Rev</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">By</th>
+                                        <th scope="col">Date (UTC)</th>
+                                        <th scope="col">Remarks and approvals</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var r in Model.Revisions.OrderByDescending(r => r.RevisionNo))
+                                    {
+                                        <tr>
+                                            <td>@r.RevisionNo</td>
+                                            <td><span class="ent-chip @ChipClass(r.Status)">@StatusText(r.Status)</span></td>
+                                            <td>@r.CreatedBy</td>
+                                            <td>@r.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                                            <td>
+                                                @if (!string.IsNullOrWhiteSpace(r.Remarks))
+                                                {
+                                                    <div>@r.Remarks</div>
+                                                }
+                                                @foreach (var a in r.Approvals.OrderBy(a => a.DecidedAt))
+                                                {
+                                                    <div class="dse-basis">
+                                                        @a.Decision by @a.DecidedBy, @a.DecidedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+                                                        @if (!string.IsNullOrWhiteSpace(a.Comments))
+                                                        {
+                                                            <text>: @a.Comments</text>
+                                                        }
+                                                    </div>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+
+        <aside class="dse-aside" aria-label="Datasheet summary">
+
+            <section class="ent-card" aria-labelledby="sum-title">
+                <div class="ent-card__head">
+                    <h2 class="ent-card__title" id="sum-title">Summary</h2>
+                </div>
+                <div class="ent-card__body">
+                    <dl class="dse-kv">
+                        <dt>Status</dt>
+                        <dd><span class="ent-chip @ChipClass(Model.Status)">@StatusText(Model.Status)</span></dd>
+                        <dt>Revision</dt>
+                        <dd>@(saved ? Model.CurrentRevisionNo.ToString() : "Not saved")</dd>
+                        <dt>Fields</dt>
+                        <dd>@Model.Fields.Count</dd>
+                    </dl>
+                </div>
+            </section>
+
+            <section class="ent-card" aria-labelledby="src-title">
+                <div class="ent-card__head">
+                    <h2 class="ent-card__title" id="src-title">Value sources</h2>
+                </div>
+                <div class="ent-card__body">
+                    <ul class="dse-sources">
+                        <li><span class="ent-chip is-info">Calculated</span><span class="dse-count" id="dsCntCalc">@calcCount</span></li>
+                        <li><span class="ent-chip is-warn">Manual</span><span class="dse-count" id="dsCntManual">@manualCount</span></li>
+                        <li><span class="ent-chip is-ok">Vendor</span><span class="dse-count" id="dsCntVendor">@vendorCount</span></li>
+                    </ul>
+                </div>
+            </section>
+
+            @if (saved)
+            {
+                <section class="ent-card" aria-labelledby="rev-title">
+                    <div class="ent-card__head">
+                        <h2 class="ent-card__title" id="rev-title">Review and approval</h2>
+                    </div>
+                    <div class="ent-card__body">
+                        @if (Model.Status == DatasheetStatus.Draft)
+                        {
+                            <form asp-action="Decide" method="post" class="dse-decide">
+                                <input type="hidden" name="system" value="@system" />
+                                <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
+                                <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
+                                <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
+                                <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
+                                <div>
+                                    <label class="dse-label" for="subComments">Comments</label>
+                                    <input class="form-control" id="subComments" name="Comments" maxlength="1000" />
+                                </div>
+                                <div class="dse-decide__btns">
+                                    <button type="submit" name="Decision" value="Submitted" class="ent-btn is-primary">Submit for review</button>
+                                </div>
+                                <p class="dse-rev-note mb-0">Save any edits as a draft first. The review applies to the saved revision.</p>
+                            </form>
+                        }
+                        else if (Model.Status == DatasheetStatus.InReview && isAdmin)
+                        {
+                            <form asp-action="Decide" method="post" class="dse-decide">
+                                <input type="hidden" name="system" value="@system" />
+                                <input type="hidden" name="projectId" value="@Model.SourceProjectId" />
+                                <input type="hidden" name="equipmentId" value="@Model.SourceEquipmentId" />
+                                <input type="hidden" name="DatasheetId" value="@Model.DatasheetId" />
+                                <input type="hidden" name="RevisionNo" value="@Model.CurrentRevisionNo" />
+                                <div>
+                                    <label class="dse-label" for="decComments">Comments</label>
+                                    <input class="form-control" id="decComments" name="Comments" maxlength="1000" />
+                                </div>
+                                <div class="dse-decide__btns">
+                                    <button type="submit" name="Decision" value="Approved" class="ent-btn is-primary">Approve</button>
+                                    <button type="submit" name="Decision" value="Rejected" class="ent-btn is-danger">Reject</button>
+                                </div>
+                            </form>
+                        }
+                        else if (Model.Status == DatasheetStatus.InReview)
+                        {
+                            <p class="dse-rev-note mb-0">Submitted for review. An administrator will approve or reject it.</p>
+                        }
+                        else
+                        {
+                            <p class="dse-rev-note mb-0">Latest revision is @StatusText(Model.Status).</p>
+                        }
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="ent-card" aria-labelledby="rev-title">
+                    <div class="ent-card__head">
+                        <h2 class="ent-card__title" id="rev-title">Review and approval</h2>
+                    </div>
+                    <div class="ent-card__body">
+                        <p class="dse-rev-note mb-0">Save this datasheet as a draft to enable review and approval.</p>
+                    </div>
+                </section>
+            }
+
+        </aside>
     </div>
 
-    <div class="pe-shell">
-        <div class="pe-card pe-left" id="pidLeft">
-            <div class="pe-pane-head">Symbols @(Model.IsReadOnly ? "" : "(click to add)")</div>
-            <div id="pidLegend"></div>
-        </div>
-
-        <div class="pe-card pe-main">
-            <div id="pidCanvas"></div>
-            <div class="pe-hint">
-                Drag equipment to move. Select a pipe, then click a valve symbol to add one. Wheel zooms, drag background pans.
-            </div>
-        </div>
-
-        <div class="pe-card pe-right">
-            <div class="pe-tabs" role="tablist">
-                <button class="active" id="tabProps" type="button" data-bs-toggle="tab" data-bs-target="#paneProps" role="tab">Properties</button>
-                <button id="tabDrawing" type="button" data-bs-toggle="tab" data-bs-target="#paneDrawing" role="tab">Drawing</button>
-            </div>
-
-            <div class="tab-content p-3">
-                <div class="tab-pane fade show active" id="paneProps" role="tabpanel">
-                    <div id="pidProps"></div>
-                </div>
-
-                <div class="tab-pane fade" id="paneDrawing" role="tabpanel">
-                    <div class="mb-2">
-                        <label class="form-label small text-muted mb-1" for="diagramTitle">Title</label>
-                        <input type="text" class="form-control form-control-sm" id="diagramTitle" maxlength="200" placeholder="Drawing title" value="@Model.Title" />
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small text-muted mb-1" for="statusSelect">Approval</label>
-                        <select class="form-select form-select-sm" id="statusSelect" aria-label="Status">
-                            @foreach (var s in statuses)
-                            {
-                                <option value="@s" selected="@(s == Model.StatusName)">@s</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="mb-2">
-                        <input type="text" class="form-control form-control-sm" id="statusRemarks" maxlength="500" placeholder="Remarks" aria-label="Remarks" />
-                    </div>
-                    <div class="pe-group">
-                        <button type="button" class="ent-btn is-sm is-primary" id="btnSetStatus">Apply status</button>
-                        <button type="button" class="ent-btn is-sm" id="btnNewRevision" disabled>New revision</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
 
 @section Scripts {
-    <script src="~/js/undo-redo.js" asp-append-version="true"></script>
-    <script src="~/js/pid-symbols.js" asp-append-version="true"></script>
-    <script src="~/js/pid-editor.js" asp-append-version="true"></script>
     <script>
         (function () {
-            var props = document.getElementById('pidProps');
-            var tabProps = document.getElementById('tabProps');
-            if (props && tabProps && window.bootstrap) {
-                new MutationObserver(function () {
-                    var t = props.textContent || '';
-                    if (t.indexOf('Click an item') < 0 && t.indexOf('Loading') < 0) {
-                        bootstrap.Tab.getOrCreateInstance(tabProps).show();
-                    }
-                }).observe(props, { childList: true });
+            var form = document.getElementById('dsForm');
+            if (!form) return;
+
+            var dirtyBadge = document.getElementById('dsDirty');
+            var cnt = {
+                Calculated: document.getElementById('dsCntCalc'),
+                Manual: document.getElementById('dsCntManual'),
+                Vendor: document.getElementById('dsCntVendor')
+            };
+            var chipClass = { Calculated: 'is-info', Manual: 'is-warn', Vendor: 'is-ok' };
+            var submitting = false;
+            var dirty = false;
+
+            function setDirty(on) {
+                dirty = on;
+                if (dirtyBadge) dirtyBadge.classList.toggle('is-on', on);
             }
 
-            var toggle = document.getElementById('btnTogglePalette');
-            var left = document.getElementById('pidLeft');
-            if (toggle && left) {
-                toggle.addEventListener('click', function () {
-                    left.classList.toggle('d-none');
+            function recount() {
+                var totals = { Calculated: 0, Manual: 0, Vendor: 0 };
+                document.querySelectorAll('[data-ds-source]').forEach(function (src) {
+                    var v = src.value;
+                    if (totals.hasOwnProperty(v)) totals[v]++;
+                    else totals.Vendor++;
+                });
+                Object.keys(cnt).forEach(function (k) {
+                    if (cnt[k]) cnt[k].textContent = totals[k];
                 });
             }
 
-            /* Zoom percentage, measured against the fitted view width */
-            var canvas = document.getElementById('pidCanvas');
-            var fit = document.getElementById('btnZoomFit');
-            if (!canvas || !fit) return;
+            /* Mark a field as Manual once its value differs from the loaded value. */
+            document.querySelectorAll('[data-ds-value]').forEach(function (input) {
+                input.addEventListener('input', function () {
+                    var row = input.closest('tr');
+                    var src = row.querySelector('[data-ds-source]');
+                    var txt = row.querySelector('[data-ds-source-text]');
+                    var original = input.getAttribute('data-orig');
+                    var changed = input.value !== original;
 
-            var fitWidth = 0;
+                    input.classList.toggle('is-changed', changed);
 
-            function viewWidth() {
-                var svg = canvas.querySelector('svg[viewBox]');
-                return svg ? parseFloat(svg.getAttribute('viewBox').split(' ')[2]) : 0;
-            }
+                    if (changed) {
+                        src.value = 'Manual';
+                        txt.textContent = 'Manual';
+                        txt.className = 'ent-chip ' + chipClass.Manual;
+                    }
 
-            function showZoom() {
-                var width = viewWidth();
-                if (!width) return;
-                if (!fitWidth) fitWidth = width;
-                var percent = Math.round(fitWidth / width * 100);
-                fit.textContent = percent === 100 ? 'Fit (100%)' : percent + '%';
-            }
-
-            new MutationObserver(showZoom).observe(canvas, {
-                subtree: true,
-                childList: true,
-                attributes: true,
-                attributeFilter: ['viewBox']
+                    recount();
+                });
             });
 
-            // Registered after the editor's own handler, so the view is already fitted here.
-            fit.addEventListener('click', function () {
-                fitWidth = viewWidth();
-                showZoom();
-            });
+            form.addEventListener('input', function () { setDirty(true); });
+            form.addEventListener('submit', function () { submitting = true; });
 
-            showZoom();
+            window.addEventListener('beforeunload', function (e) {
+                if (dirty && !submitting) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
         })();
     </script>
 }

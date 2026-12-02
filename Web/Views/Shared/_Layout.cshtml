@@ -1098,6 +1098,13 @@
                     <span>New</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end ent-menu">
+                    @if (projectSystem == "Biogas" && bioProjectId != Guid.Empty)
+                    {
+                        <li><h6 class="dropdown-header ent-menu__label">This project</h6></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Feed scenario</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Compare scenarios</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                    }
                     <li><a class="dropdown-item" asp-area="" asp-controller="Project" asp-action="Create">Biogas project</a></li>
                     <li><a class="dropdown-item" asp-area="Epc" asp-controller="Project" asp-action="Create">EPC project</a></li>
                     <li><hr class="dropdown-divider" /></li>
@@ -1304,7 +1311,9 @@
                     }
                     else
                     {
-                        <a class="ent-tab @Act(On("", "simulation"))" aria-current="@Cur(On("", "simulation"))"
+                        <a class="ent-tab @Act(On("", "project"))" aria-current="@Cur(On("", "project"))"
+                           asp-area="" asp-controller="Project" asp-action="Detail" asp-route-id="@bioProjectId">Overview</a>
+                        <a class="ent-tab @Act(On("", "simulation") && action != "scenarios")" aria-current="@Cur(On("", "simulation") && action != "scenarios")"
                            asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Simulation</a>
                         <a class="ent-tab @Act(On("", "workflow"))" aria-current="@Cur(On("", "workflow"))"
                            asp-area="" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@bioProjectId">Checklist</a>

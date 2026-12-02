@@ -443,6 +443,62 @@
         </article>
     </section>
 
+    @if (Model.FeaturedProjectId.HasValue)
+    {
+        var scn = Model.Scenarios;
+        <section class="ent-card" aria-labelledby="db-scn-title">
+            <div class="ent-card__head">
+                <div>
+                    <h2 class="ent-card__title" id="db-scn-title">Seasonal feed scenarios</h2>
+                    <span class="ent-page__sub">@Model.FeaturedProjectName</span>
+                </div>
+                <a class="ent-btn is-sm" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@Model.FeaturedProjectId">Open scenarios</a>
+            </div>
+
+            @if (scn.ScenarioCount == 0)
+            {
+                <div class="ent-empty">
+                    <span class="ent-empty__title">No feed scenarios yet</span>
+                    <span>Add Harvest, Monsoon or Lean season mixes to see guaranteed and average CBG.</span>
+                    <a class="ent-btn is-primary is-sm" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.FeaturedProjectId">Add first scenario</a>
+                </div>
+            }
+            else
+            {
+                <div class="ent-card__body">
+                    <div class="ent-grid ent-grid--4">
+                        <article class="ent-kpi">
+                            <span class="ent-kpi__label">Scenarios</span>
+                            <span class="ent-kpi__value">@scn.ScenarioCount</span>
+                            <span class="ent-kpi__label">
+                                @scn.RunCount simulated
+                                @if (scn.MissingRunCount > 0)
+                                {
+                                    <span class="ent-chip is-warn">@scn.MissingRunCount not run</span>
+                                }
+                            </span>
+                        </article>
+                        <article class="ent-kpi">
+                            <span class="ent-kpi__label">Guaranteed CBG</span>
+                            <span class="ent-kpi__value">@(scn.GuaranteedCbgKgDay?.ToString("N0") ?? "-") <small class="ent-muted">kg/day</small></span>
+                            <span class="ent-kpi__label">Lowest scenario</span>
+                        </article>
+                        <article class="ent-kpi">
+                            <span class="ent-kpi__label">Weighted average CBG</span>
+                            <span class="ent-kpi__value">@(scn.WeightedAverageCbgKgDay?.ToString("N0") ?? "-") <small class="ent-muted">kg/day</small></span>
+                            <span class="ent-kpi__label">By operating days</span>
+                        </article>
+                        <article class="ent-kpi">
+                            <span class="ent-kpi__label">Annual estimate</span>
+                            <span class="ent-kpi__value">@(scn.AnnualCbgTonnes?.ToString("N0") ?? "-") <small class="ent-muted">t/year</small></span>
+                            <span class="ent-kpi__label">@(string.IsNullOrEmpty(scn.DesignScenarioName) ? "No design case set" : "Design case: " + scn.DesignScenarioName)</span>
+                        </article>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+
     <div class="ent-grid ent-grid--2">
         <section class="ent-card">
             <div class="ent-card__head">

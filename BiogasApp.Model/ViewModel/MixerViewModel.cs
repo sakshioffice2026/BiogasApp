@@ -14,6 +14,18 @@ public class MixerViewModel
     public Guid? FeedScenarioId { get; set; }
     public string? FeedScenarioName { get; set; }
 
+    [Range(1, 12)]
+    [Display(Name = "Season start")]
+    public int StartMonth { get; set; } = 1;
+
+    [Range(1, 12)]
+    [Display(Name = "Season end")]
+    public int EndMonth { get; set; } = 12;
+
+    [Range(1, 365)]
+    [Display(Name = "Operating days")]
+    public int OperatingDays { get; set; } = 365;
+
     public List<MixerRowViewModel> Rows { get; set; } = new();
     public List<FeedstockViewModel> AvailableFeedstocks { get; set; } = new();
 

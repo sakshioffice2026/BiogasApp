@@ -46,7 +46,30 @@ public class DashboardOverviewDto
     public Guid? FeaturedRunId { get; set; }
     public string? FeaturedProjectName { get; set; }
 
+    /// <summary>Feed scenario summary of the featured Biogas project. Empty when it has no scenarios.</summary>
+    public DashboardScenarioSummaryDto Scenarios { get; set; } = new();
+
     public DashboardEpcSummaryDto Epc { get; set; } = new();
+}
+
+public class DashboardScenarioSummaryDto
+{
+    public int ScenarioCount { get; set; }
+
+    /// <summary>Scenarios that have at least one simulation run.</summary>
+    public int RunCount { get; set; }
+
+    public int MissingRunCount => ScenarioCount - RunCount;
+
+    /// <summary>Lowest net CBG of the scenarios that have a run. Null until one has been run.</summary>
+    public decimal? GuaranteedCbgKgDay { get; set; }
+
+    /// <summary>Net CBG weighted by each scenario's operating days.</summary>
+    public decimal? WeightedAverageCbgKgDay { get; set; }
+
+    public decimal? AnnualCbgTonnes { get; set; }
+
+    public string? DesignScenarioName { get; set; }
 }
 
 public class DashboardKpiStripDto

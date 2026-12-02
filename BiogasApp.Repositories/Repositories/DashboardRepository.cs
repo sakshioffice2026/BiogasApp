@@ -83,6 +83,59 @@ public class DashboardRepository : IDashboardRepository
     public Task<int> GetTotalRunCountAsync(CancellationToken cancellationToken = default) =>
         _db.SimulationRuns.CountAsync(cancellationToken);
 
+    /// <summary>
+    /// Feed scenario KPIs for one project, from the latest run of each scenario.
+    /// Guaranteed CBG is the lowest net CBG of the scenarios that have a run.
+    /// Weighted average and annual estimate are weighted by scenario operating days.
+    /// </summary>
+    private async Task<DashboardScenarioSummaryDto> BuildScenarioSummaryAsync(
+        Guid projectId, CancellationToken cancellationToken)
+    {
+        var summary = new DashboardScenarioSummaryDto();
+
+        var scenarios = await _db.FeedScenarios.AsNoTracking()
+            .Where(s => s.ProjectId == projectId)
+            .Select(s => new { s.Id, s.Name, s.OperatingDays, s.IsDesignCase })
+            .ToListAsync(cancellationToken);
+
+        summary.ScenarioCount = scenarios.Count;
+        if (scenarios.Count == 0)
+            return summary;
+
+        summary.DesignScenarioName = scenarios.FirstOrDefault(s => s.IsDesignCase)?.Name;
+
+        var scenarioRuns = await _db.SimulationRuns.AsNoTracking()
+            .Where(r => r.ProjectId == projectId && r.FeedScenarioId != null)
+            .OrderByDescending(r => r.RunVersion)
+            .Select(r => new { r.FeedScenarioId, r.NetCbgKgDay })
+            .ToListAsync(cancellationToken);
+
+        var latestNetCbg = new Dictionary<Guid, decimal>();
+        foreach (var run in scenarioRuns)
+        {
+            var key = run.FeedScenarioId!.Value;
+            if (!latestNetCbg.ContainsKey(key))
+                latestNetCbg[key] = run.NetCbgKgDay;
+        }
+
+        var withRuns = scenarios.Where(s => latestNetCbg.ContainsKey(s.Id)).ToList();
+        summary.RunCount = withRuns.Count;
+        if (withRuns.Count == 0)
+            return summary;
+
+        summary.GuaranteedCbgKgDay = withRuns.Min(s => latestNetCbg[s.Id]);
+
+        var totalDays = withRuns.Sum(s => s.OperatingDays);
+        if (totalDays > 0)
+        {
+            var weighted = withRuns.Sum(s => latestNetCbg[s.Id] * s.OperatingDays);
+            summary.WeightedAverageCbgKgDay = weighted / totalDays;
+            summary.AnnualCbgTonnes = weighted / 1000m;
+        }
+
+        return summary;
+    }
+
     public async Task<DashboardOverviewDto> GetOverviewAsync(Guid? projectId, CancellationToken cancellationToken = default)
     {
         var dto = new DashboardOverviewDto();
@@ -121,6 +174,7 @@ public class DashboardRepository : IDashboardRepository
             dto.FeaturedProjectId = featuredId;
             dto.FeaturedProjectName = NameOf(featuredId.Value);
             dto.FeaturedRunId = latestRuns.TryGetValue(featuredId.Value, out var fr) ? fr.Id : (Guid?)null;
+            dto.Scenarios = await BuildScenarioSummaryAsync(featuredId.Value, cancellationToken);
         }
 
         var recent = projects.OrderByDescending(p => p.CreatedAt).Take(5).ToList();

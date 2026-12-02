@@ -64,7 +64,7 @@ builder.Services.AddScoped<GasTreatmentService>();
 builder.Services.AddScoped<GasHolderService>();
 builder.Services.AddScoped<PumpPipingService>();
 builder.Services.AddScoped<UtilitiesService>();
-
+builder.Services.AddScoped<IFeedScenarioRepository, FeedScenarioRepository>();
 // ---------- Common datasheets (Biogas + EPC) ----------
 builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasDatasheetSourceAdapter>();
 builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasApp.Epc.Business.Services.EpcDatasheetSourceAdapter>();
@@ -79,6 +79,7 @@ builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.ISiteLayoutRepos
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.ILayoutService, BiogasApp.Epc.Business.Layout.LayoutService>();
 builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.IPidRepository, BiogasApp.Epc.Repositories.Repositories.PidRepository>();
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.IPidService, BiogasApp.Epc.Business.Pid.PidService>();
+
 // ---------- CAD generation (built-in layout engine) ----------
 builder.Services.AddScoped<ICadGeneration, CadGenerationRepository>();
 builder.Services.AddHttpClient<IReceptorProvider, OsmReceptorProvider>(client =>
