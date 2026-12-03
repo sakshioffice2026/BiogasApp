@@ -223,7 +223,7 @@
             --ent-emerald-tint: #ECFDF5;
             --ent-text: #0F172A;
             --ent-text-2: #334155;
-            --ent-muted: #64748B;
+            --ent-muted: #475569;
             --ent-side-text: #CBD5E1;
             --ent-side-muted: #64748B;
             --ent-header-h: 56px;
@@ -643,6 +643,8 @@
 
         .ent-footer {
             display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
             justify-content: space-between;
             margin-top: 32px;
             padding-top: 14px;
@@ -728,6 +730,43 @@
             .ent-tabs::-webkit-scrollbar {
                 display: none;
             }
+
+        /* Fade the right edge so users can see the tab bar scrolls */
+        .ent-tabs {
+            scroll-snap-type: x proximity;
+            -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            padding-right: 28px;
+        }
+
+            .ent-tabs .ent-tab {
+                scroll-snap-align: center;
+            }
+
+        /* Readable helper text and a clear keyboard focus ring everywhere */
+        .bp-muted,
+        .text-muted,
+        .fs-help,
+        .form-text {
+            color: #475569 !important;
+        }
+
+        .ent-body a:focus-visible,
+        .ent-body button:focus-visible,
+        .ent-body select:focus-visible,
+        .ent-body input:focus-visible,
+        .ent-body textarea:focus-visible,
+        .ent-body summary:focus-visible {
+            outline: 3px solid var(--ent-blue-2);
+            outline-offset: 2px;
+        }
+
+        .ent-units {
+            display: block;
+            flex-basis: 100%;
+            font-size: 12px;
+            color: var(--ent-muted);
+        }
 
         .ent-tab {
             display: inline-flex;
@@ -1311,8 +1350,14 @@
                     }
                     else
                     {
+                        <a class="ent-tab @Act(On("", "project"))" aria-current="@Cur(On("", "project"))"
+                           asp-area="" asp-controller="Project" asp-action="Detail" asp-route-id="@bioProjectId">Overview</a>
                         <a class="ent-tab @Act(On("", "simulation") && action != "scenarios" && action != "risk")" aria-current="@Cur(On("", "simulation") && action != "scenarios" && action != "risk")"
                            asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Simulation</a>
+                        <a class="ent-tab @Act(On("", "workflow"))" aria-current="@Cur(On("", "workflow"))"
+                           asp-area="" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@bioProjectId">Checklist</a>
+                        <a class="ent-tab @Act(On("", "dashboard"))" aria-current="@Cur(On("", "dashboard"))"
+                           asp-area="" asp-controller="Dashboard" asp-action="Index" asp-route-projectId="@bioProjectId">Dashboard</a>
                         <a class="ent-tab @Act(On("", "simulation") && action == "scenarios")" aria-current="@Cur(On("", "simulation") && action == "scenarios")"
                            asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Scenarios</a>
                         <a class="ent-tab @Act(On("", "simulation") && action == "risk")" aria-current="@Cur(On("", "simulation") && action == "risk")"
@@ -1382,6 +1427,10 @@
                     <footer class="ent-footer">
                         <span>&copy; @DateTime.Now.Year BiogasApp</span>
                         <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        <span class="ent-units">
+                            Units: length in metres (m); gas in Nm&sup3;/day (normal cubic metres per day) and kg/day;
+                            feed in tonnes per day (TPD); power in kW; temperature in &deg;C.
+                        </span>
                     </footer>
                 }
 
@@ -1514,6 +1563,14 @@
         })();
     </script>
 
+    <script>
+        (function () {
+            var active = document.querySelector('.ent-tabs .ent-tab.is-active');
+            if (active && active.scrollIntoView) {
+                active.scrollIntoView({ inline: 'center', block: 'nearest' });
+            }
+        })();
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 

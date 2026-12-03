@@ -128,6 +128,22 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Friendly 404 page for browser requests (other status codes are left alone).
+app.UseStatusCodePages(context =>
+{
+    var http = context.HttpContext;
+    var wantsHtml = http.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
+
+    if (http.Response.StatusCode == StatusCodes.Status404NotFound
+        && wantsHtml
+        && !http.Request.Path.StartsWithSegments("/Home/NotFound"))
+    {
+        http.Response.Redirect("/Home/NotFound");
+    }
+
+    return Task.CompletedTask;
+});
 app.UseRouting();
 
 app.UseAuthentication();

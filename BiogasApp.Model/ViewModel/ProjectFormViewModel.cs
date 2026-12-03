@@ -20,11 +20,11 @@ public class ProjectFormViewModel : IValidatableObject
 
     [Range(1, 10000)]
     [Display(Name = "Plot Length X (m)")]
-    public double PlotLengthM { get; set; }
+    public double PlotLengthM { get; set; } = 60;
 
     [Range(1, 10000)]
     [Display(Name = "Plot Width Y (m)")]
-    public double PlotWidthM { get; set; }
+    public double PlotWidthM { get; set; } = 50;
 
     [Range(-50, 60)]
     [Display(Name = "Ambient Temp Min (°C)")]

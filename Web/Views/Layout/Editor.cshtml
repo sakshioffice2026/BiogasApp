@@ -5,8 +5,6 @@
     var hazards = new[] { "Cascade", "Compressor", "Dispenser", "GasVessel", "DigesterGas", "Scrubber", "Flare", "Electrical", "Building", "Tank", "OpenYard", "Other" };
 }
 
-
-
 <div class="layout-editor"
      id="layoutEditor"
      data-project-id="@Model.ProjectId"
@@ -36,7 +34,13 @@
         </div>
     </div>
 
-    <div class="alert alert-warning py-2 small mb-2">@LayoutEditorViewModel.DraftNotice</div>
+    <div class="alert alert-warning py-2 mb-2" role="note">
+        <strong>Safety notice.</strong> @LayoutEditorViewModel.DraftNotice
+        <span class="d-block small">
+            This layout is a draft to help planning. A qualified safety engineer must review the distances and zones
+            before anything is built, and downloaded drawings carry the same restriction.
+        </span>
+    </div>
 
     @if (!Model.IsPlotReady)
     {

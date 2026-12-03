@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Something went wrong";
+    var requestId = ViewData["RequestId"] as string;
+}
+
+<section class="pj-empty bp-card" aria-labelledby="er-title" style="max-width: 40rem; margin: 3rem auto; text-align: center; padding: 2rem;">
+    <p class="bp-muted mb-1" aria-hidden="true" style="font-size: 3rem; font-weight: 700; line-height: 1;">Oops</p>
+    <h1 id="er-title" class="h3">Something went wrong on our side</h1>
+    <p class="bp-muted">
+        Your work up to your last save is safe. Please try again in a moment.
+        If the problem continues, tell your administrator and share the reference below.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(requestId))
+    {
+        <p class="small mb-3">Reference: <code>@requestId</code></p>
+    }
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+        <a class="bp-btn bp-btn--primary" href="javascript:history.back()">Go back</a>
+        <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Biogas">Go to projects</a>
+        <a class="bp-btn bp-btn--ghost" asp-controller="Home" asp-action="Index">Home</a>
+    </div>
+</section>

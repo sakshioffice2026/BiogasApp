@@ -9,8 +9,17 @@
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/project.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/project-legacy.css" asp-append-version="true" />
+    <style>
+        .pj-row-btn { padding: .35rem .75rem; font-size: .85rem; min-height: 0; white-space: nowrap; }
+        .pj-tools { display: flex; flex-wrap: wrap; gap: .35rem; }
+        .pj-row-actions { display: inline-flex; flex-wrap: nowrap; gap: .35rem; align-items: center; justify-content: flex-end; }
+        .pj-row-actions form { margin: 0; }
+        .pj-steps { display: grid; gap: .75rem; margin: 1rem auto 1.25rem; max-width: 34rem; padding: 0; list-style: none; text-align: left; counter-reset: pjstep; }
+        .pj-steps li { counter-increment: pjstep; display: flex; gap: .75rem; align-items: flex-start; }
+        .pj-steps li::before { content: counter(pjstep); flex: 0 0 1.75rem; height: 1.75rem; border-radius: 50%; background: #1d4ed8; color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; }
+    </style>
 }
-<link rel="stylesheet" href="~/css/project-legacy.css" asp-append-version="true" />
 @section Scripts {
     <script src="~/js/project.js" asp-append-version="true"></script>
     <script>
@@ -78,7 +87,12 @@
         else
         {
             <h2>Build your first biogas plant</h2>
-            <p class="bp-muted">Add a site, pick the process and blend your feedstock to size the plant.</p>
+            <p class="bp-muted">It takes about five minutes to get a first result. You do not need any prior knowledge.</p>
+            <ol class="pj-steps">
+                <li><span><strong>Describe the site.</strong> Name, country, plot size and the usual temperature range.</span></li>
+                <li><span><strong>Blend your feedstock.</strong> Choose what goes into the digester, such as cow dung or food waste, and how many tonnes per day.</span></li>
+                <li><span><strong>Run the simulation.</strong> See how much gas and bio-methane the plant makes, then plan the layout and drawings.</span></li>
+            </ol>
             <a class="bp-btn bp-btn--flame" asp-action="Create">Create a project</a>
         }
     </section>
@@ -91,12 +105,9 @@ else
                 <tr>
                     <th scope="col">Project</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Checklist</th>
-                    <th scope="col">Layout</th>
-                    <th scope="col">P&amp;ID</th>
-                    <th scope="col">Site</th>
-                    <th scope="col">CAD drawings</th>
-                    <th scope="col" class="text-end">Actions</th>
+                    <th scope="col">Start here</th>
+                    <th scope="col">Tools</th>
+                    <th scope="col" class="text-end">Manage</th>
                 </tr>
             </thead>
             <tbody>
@@ -105,54 +116,59 @@ else
                     latestRuns.TryGetValue(p.Id, out var runId);
                     <tr>
                         <td>
-                            <a class="fw-semibold text-decoration-none" asp-action="Detail" asp-route-id="@p.Id">@p.Name</a>
+                            <a class="fw-semibold text-decoration-none"
+                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id">@p.Name</a>
                             <div class="small bp-muted">@p.LocationCountry</div>
                         </td>
                         <td>
                             <span class="bp-chip bp-chip--@(p.Status.Css())">@p.Status.Label()</span>
                         </td>
                         <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id">Checklist</a>
+                            <a class="bp-btn bp-btn--primary pj-row-btn"
+                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id"
+                               aria-label="Open project details and checklist for @p.Name">Project details</a>
                         </td>
                         <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Layout" asp-action="Editor" asp-route-projectId="@p.Id">Layout</a>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Pid" asp-action="Index" asp-route-projectId="@p.Id">P&amp;ID</a>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-controller="Site" asp-action="Edit" asp-route-projectId="@p.Id">Site</a>
-                        </td>
-                        <td>
-                            @if (runId.HasValue)
-                            {
-                                <a class="btn btn-sm btn-outline-secondary"
-                                   asp-controller="Cad" asp-action="Index" asp-route-runId="@runId.Value">CAD drawings</a>
-                            }
-                            else
-                            {
-                                <span class="small bp-muted">Run a simulation first</span>
-                            }
+                            <div class="pj-tools">
+                                <a class="bp-btn bp-btn--ghost pj-row-btn"
+                                   asp-controller="Site" asp-action="Edit" asp-route-projectId="@p.Id">Site</a>
+                                <a class="bp-btn bp-btn--ghost pj-row-btn"
+                                   asp-controller="Layout" asp-action="Editor" asp-route-projectId="@p.Id">Layout</a>
+                                <a class="bp-btn bp-btn--ghost pj-row-btn"
+                                   asp-controller="Pid" asp-action="Index" asp-route-projectId="@p.Id">P&amp;ID</a>
+                                @if (runId.HasValue)
+                                {
+                                    <a class="bp-btn bp-btn--ghost pj-row-btn"
+                                       asp-controller="Cad" asp-action="Index" asp-route-runId="@runId.Value">CAD drawings</a>
+                                }
+                                else
+                                {
+                                    <span class="small bp-muted align-self-center">CAD drawings: run a simulation first</span>
+                                }
+                            </div>
                         </td>
                         <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary"
-                               asp-action="Edit" asp-route-id="@p.Id"
-                               aria-label="Edit @p.Name">Edit</a>
-                            <a class="btn btn-sm btn-outline-primary"
-                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id"
-                               aria-label="Project details @p.Name">Project details</a>
-                            <button type="button" class="btn btn-sm btn-outline-danger"
-                                    data-bs-toggle="modal" data-bs-target="#pj-delete"
-                                    data-name="@p.Name"
-                                    data-url="@Url.Action("Delete", "Project", new { id = p.Id })"
-                                    aria-label="Delete @p.Name">
-                                Delete
-
-                            </button>
+                            <div class="pj-row-actions">
+                                <a class="bp-btn bp-btn--ghost pj-row-btn"
+                                   asp-action="Edit" asp-route-id="@p.Id"
+                                   aria-label="Edit @p.Name">Edit</a>
+                                @if (p.Status != ProjectStatus.Archived)
+                                {
+                                    <form asp-action="SetStatus" asp-route-id="@p.Id" method="post">
+                                        <input type="hidden" name="status" value="@((int)ProjectStatus.Archived)" />
+                                        <button type="submit" class="bp-btn bp-btn--ghost pj-row-btn"
+                                                title="Hide this project from active work. You can restore it later by editing its status."
+                                                aria-label="Archive @p.Name">Archive</button>
+                                    </form>
+                                }
+                                <button type="button" class="bp-btn pj-btn-danger pj-row-btn"
+                                        data-bs-toggle="modal" data-bs-target="#pj-delete"
+                                        data-name="@p.Name"
+                                        data-url="@Url.Action("Delete", "Project", new { id = p.Id })"
+                                        aria-label="Delete @p.Name">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 }
@@ -168,7 +184,8 @@ else
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-0">You are about to delete <strong data-pj-delete-name></strong>. This cannot be undone.</p>
+                    <p>You are about to delete <strong data-pj-delete-name></strong>. All its simulations, layouts and drawings will be removed. This cannot be undone.</p>
+                    <p class="mb-0 bp-muted">Not sure? Choose Keep project, then use Archive to hide it without losing anything.</p>
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="bp-btn bp-btn--ghost" data-bs-dismiss="modal">Keep project</button>

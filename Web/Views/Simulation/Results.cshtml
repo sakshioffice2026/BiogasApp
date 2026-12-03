@@ -15,10 +15,59 @@
         (IReadOnlyList<(string? Heading, IReadOnlyList<string> Items)>)new List<(string? Heading, IReadOnlyList<string> Items)> { (null, Model.Warnings) });
     var equipmentModel = ((IReadOnlyList<BiogasApp.Model.DTOs.EquipmentSizingDto>)Model.EquipmentSizing, true, "res");
     var digestateModel = (Model.Digestate, Model.Dispatch);
+
+    // Plain-language summary. Rule-of-thumb checks only, not a design approval.
+    var hrt = Convert.ToDouble(dk.HrtDays, inv);
+    var olr = Convert.ToDouble(dk.OlrKgVsM3Day, inv);
+    var ch4 = Convert.ToDouble(dk.Ch4Percent, inv);
+    var h2s = Convert.ToDouble(dk.H2sPpm, inv);
+    var blendTs = Convert.ToDouble(mb.BlendedTsPercent, inv);
+    var blendCn = Convert.ToDouble(mb.BlendedCnRatio, inv);
+    var rawBiogas = Convert.ToDouble(dk.RawBiogasNm3Day, inv);
+    var netCbg = Convert.ToDouble(dk.NetCbgKgDay, inv);
+
+    var checks = new List<(string Name, bool Ok, string Message)>
+    {
+        ("Time in the digester", hrt >= 15 && hrt <= 60,
+            hrt < 15 ? "The material stays only " + hrt.ToString("N0") + " days. That is short, so gas production may be incomplete."
+            : hrt > 60 ? "The material stays " + hrt.ToString("N0") + " days. That is long, so the tank may be larger than needed."
+            : "The material stays about " + hrt.ToString("N0") + " days, which is a normal range."),
+        ("Daily loading of the digester", olr <= 4.5,
+            olr > 4.5 ? "The load of " + olr.ToString("N1") + " kg VS per m\u00B3 per day is high. The digester may be overloaded."
+            : "The load of " + olr.ToString("N1") + " kg VS per m\u00B3 per day is within a normal range."),
+        ("Feed mix balance (C:N)", blendCn >= 15 && blendCn <= 35,
+            blendCn < 15 ? "The mix has too much nitrogen (C:N " + blendCn.ToString("N0") + "). Add a carbon-rich feedstock to avoid ammonia build-up."
+            : blendCn > 35 ? "The mix has too little nitrogen (C:N " + blendCn.ToString("N0") + "). Add a nitrogen-rich feedstock such as manure."
+            : "C:N of " + blendCn.ToString("N0") + " is good for digestion (ideal is about 20 to 30)."),
+        ("Slurry thickness (TS)", blendTs >= 4 && blendTs <= 12,
+            blendTs > 12 ? "The slurry is thick (" + blendTs.ToString("N1") + "% solids) and may be hard to pump. Add dilution water."
+            : blendTs < 4 ? "The slurry is very thin (" + blendTs.ToString("N1") + "% solids), so tanks will be larger than needed."
+            : "Slurry of " + blendTs.ToString("N1") + "% solids can be pumped and mixed normally."),
+        ("Methane in the gas", ch4 >= 50,
+            ch4 < 50 ? "Methane is only " + ch4.ToString("N0") + "%. The gas is weaker than usual; check the feedstock values."
+            : "Methane of " + ch4.ToString("N0") + "% is a normal level for biogas."),
+        ("Hydrogen sulfide (H\u2082S)", h2s <= 3000,
+            h2s > 3000 ? "H\u2082S is high at " + h2s.ToString("N0") + " ppm. Plan strong gas cleaning."
+            : "H\u2082S of " + h2s.ToString("N0") + " ppm can be handled with standard gas cleaning.")
+    };
+    var okCount = checks.Count(c => c.Ok);
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/simulation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/workflow.css" asp-append-version="true" />
+    <style>
+        .sx-brief { margin-bottom: 1rem; }
+        .sx-brief__lead { font-size: 1.1rem; margin: .25rem 0 .75rem; }
+        .sx-brief__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+        .sx-brief__item { display: flex; gap: .6rem; align-items: flex-start; }
+        .sx-brief__tag { flex: 0 0 auto; min-width: 6.5rem; text-align: center; font-size: .78rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
+        .sx-brief__tag--ok { color: #166534; background: #dcfce7; }
+        .sx-brief__tag--check { color: #92400e; background: #fef3c7; }
+        .sx-brief details { margin-top: .75rem; }
+        .sx-brief dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .5rem 0 0; }
+        .sx-brief dt { font-weight: 600; }
+        .sx-brief dd { margin: 0; }
+    </style>
 }
 @section Scripts {
     <script src="~/js/workflow-spy.js" asp-append-version="true"></script>
@@ -26,6 +75,42 @@
 
 <div class="sx-page sx-page--results">
     <partial name="_SimulationHeader" model="headerModel" />
+
+    <section class="sx-brief bp-card" aria-labelledby="sx-brief-title">
+        <h2 class="sm-card-title" id="sx-brief-title">In short</h2>
+        <p class="sx-brief__lead">
+            This plant makes about <strong>@rawBiogas.ToString("N0") Nm&sup3; of raw biogas per day</strong>.
+            After cleaning and compressing, that gives about <strong>@netCbg.ToString("N0") kg per day of bio-methane (CBG)</strong>,
+            which is the fuel you can sell or use.
+        </p>
+        <p class="mb-2"><strong>@okCount of @checks.Count quick checks look normal.</strong> These checks use common rules of thumb. They are a guide, not a design approval.</p>
+
+        <ul class="sx-brief__list">
+            @foreach (var c in checks)
+            {
+                <li class="sx-brief__item">
+                    <span class="sx-brief__tag @(c.Ok ? "sx-brief__tag--ok" : "sx-brief__tag--check")">@(c.Ok ? "\u2713 Looks normal" : "! Worth a check")</span>
+                    <span><strong>@c.Name.</strong> @c.Message</span>
+                </li>
+            }
+        </ul>
+
+        <details>
+            <summary>What do these terms mean?</summary>
+            <dl>
+                <dt>TPD</dt><dd>Tonnes per day.</dd>
+                <dt>TS</dt><dd>Total solids: the dry part of a material.</dd>
+                <dt>VS</dt><dd>Volatile solids: the part of the dry matter that turns into gas.</dd>
+                <dt>C:N</dt><dd>Carbon to nitrogen ratio of the feed mix.</dd>
+                <dt>Retention time</dt><dd>How many days the material stays inside the digester.</dd>
+                <dt>Loading rate</dt><dd>How much volatile solids go into each cubic metre of digester per day.</dd>
+                <dt>Nm&sup3;</dt><dd>Normal cubic metre: a volume of gas measured at standard conditions.</dd>
+                <dt>CBG</dt><dd>Compressed bio-gas: cleaned bio-methane compressed for transport or sale.</dd>
+                <dt>PSA</dt><dd>Pressure swing adsorption: a way to clean the gas.</dd>
+                <dt>H&#8322;S</dt><dd>Hydrogen sulfide: a harmful, corrosive gas that must be removed.</dd>
+            </dl>
+        </details>
+    </section>
 
     <nav class="sx-pills" aria-label="Result sections">
         <a class="sx-pill" href="#sm-massbalance">Mass balance</a>

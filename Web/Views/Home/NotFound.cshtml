@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Page not found";
+}
+
+<section class="pj-empty bp-card" aria-labelledby="nf-title" style="max-width: 40rem; margin: 3rem auto; text-align: center; padding: 2rem;">
+    <p class="bp-muted mb-1" aria-hidden="true" style="font-size: 3rem; font-weight: 700; line-height: 1;">404</p>
+    <h1 id="nf-title" class="h3">We could not find that page</h1>
+    <p class="bp-muted">
+        The link may be old, the address may have a typing mistake, or the project may have been deleted.
+        Nothing is wrong with your data.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+        <a class="bp-btn bp-btn--primary" asp-controller="Project" asp-action="Biogas">Go to projects</a>
+        <a class="bp-btn bp-btn--ghost" asp-controller="Dashboard" asp-action="Index">Open dashboard</a>
+        <a class="bp-btn bp-btn--ghost" asp-controller="Reports" asp-action="Index">View reports</a>
+    </div>
+
+    <p class="bp-muted small mt-4 mb-0">
+        Still stuck? Use the search box at the top and type the project name.
+    </p>
+</section>

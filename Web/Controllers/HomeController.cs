@@ -23,5 +23,20 @@ public class HomeController : Controller
         return View();
     }
 
- 
+    [Route("Home/NotFound")]
+    public IActionResult PageNotFound(int? code)
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        return View("NotFound");
+    }
+
+    [Route("Home/Error")]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        var requestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
+        _logger.LogError("Unhandled error. Request id {RequestId}", requestId);
+        ViewData["RequestId"] = requestId;
+        return View("Error");
+    }
 }

@@ -1,5 +1,6 @@
 using BiogasApp.Database.Entities;
 using BiogasApp.Database.Enums;
+using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -10,12 +11,18 @@ public class ProjectController : Controller
 {
     private readonly IProjectRepository _projects;
     private readonly ISimulationRepository _simulations;
+    private readonly ISiteRepository _sites;
     private readonly ILogger<ProjectController> _logger;
 
-    public ProjectController(IProjectRepository projects, ISimulationRepository simulations, ILogger<ProjectController> logger)
+    public ProjectController(
+        IProjectRepository projects,
+        ISimulationRepository simulations,
+        ISiteRepository sites,
+        ILogger<ProjectController> logger)
     {
         _projects = projects;
         _simulations = simulations;
+        _sites = sites;
         _logger = logger;
     }
 
@@ -92,7 +99,24 @@ public class ProjectController : Controller
         };
 
         var created = await _projects.AddAsync(project, cancellationToken);
-        TempData["Success"] = "Project created. Next: Step 2 of 7, blend your feedstock.";
+
+        // Keep the plot size the user already typed, so the checklist does not ask for it again.
+        try
+        {
+            await _sites.SaveAsync(new SiteDto
+            {
+                ProjectId = created.Id,
+                InputMode = "Rectangle",
+                RectLengthM = model.PlotLengthM,
+                RectWidthM = model.PlotWidthM
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not save the initial plot for project {ProjectId}", created.Id);
+        }
+
+        TempData["Success"] = "Project created. Next: Step 2 of 6, blend your feedstock.";
         return RedirectToAction("Mixer", "Simulation", new { projectId = created.Id });
     }
 

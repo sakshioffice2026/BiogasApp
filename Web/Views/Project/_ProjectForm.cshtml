@@ -4,6 +4,7 @@
 
 @{
     var isEdit = Model.Id.HasValue;
+    var plotArea = Model.PlotLengthM * Model.PlotWidthM;
 }
 
 <form asp-action="@(isEdit ? "Edit" : "Create")"
@@ -91,7 +92,8 @@
                            class="form-control"
                            inputmode="decimal"
                            data-plot-length
-                           aria-required="true" />
+                           aria-required="true"
+                           aria-describedby="pj-plot-help" />
 
                     <span asp-validation-for="PlotLengthM" class="field-validation-error"></span>
                 </div>
@@ -104,7 +106,8 @@
                            class="form-control"
                            inputmode="decimal"
                            data-plot-width
-                           aria-required="true" />
+                           aria-required="true"
+                           aria-describedby="pj-plot-help" />
 
                     <span asp-validation-for="PlotWidthM" class="field-validation-error"></span>
                 </div>
@@ -113,10 +116,15 @@
 
         @if (!isEdit)
         {
+            <p class="bp-muted" id="pj-plot-help">
+                Enter the length and width of the land in metres. The plot area (length x width) must be at least
+                2,500 m&sup2;, for example 50 m x 50 m. You can adjust the exact plot corners later.
+            </p>
+
             <p class="pj-plot" data-plot-output aria-live="polite">
                 Plot area
-                <strong data-plot-value>0 m&sup2;</strong>
-                <span data-plot-note>Needs at least 2,500 m&sup2;</span>
+                <strong data-plot-value>@plotArea.ToString("N0") m&sup2;</strong>
+                <span data-plot-note>@Html.Raw(plotArea >= 2500 ? "Meets the 2,500 m&sup2; minimum" : "Needs at least 2,500 m&sup2;")</span>
             </p>
         }
 
@@ -127,6 +135,11 @@
     <section class="pj-section bp-card" aria-labelledby="pj-climate-heading" data-pj-step="2">
         <h2 class="pj-section__title" id="pj-climate-heading">Climate</h2>
 
+        <p class="bp-muted" id="pj-climate-help">
+            Enter the coldest and hottest outside air temperature the site normally sees in a year, in &deg;C
+            (for example 8 and 42). The minimum must be lower than the maximum. It is used to size heating for the digester.
+        </p>
+
         <div class="pj-fields">
             <div class="pj-field">
                 <label asp-for="AmbientTempMinC" class="form-label"></label>
@@ -134,6 +147,7 @@
                 <input asp-for="AmbientTempMinC"
                        class="form-control"
                        inputmode="decimal"
+                       aria-describedby="pj-climate-help"
                        data-temp-min />
 
                 <span asp-validation-for="AmbientTempMinC" class="field-validation-error"></span>
@@ -145,6 +159,7 @@
                 <input asp-for="AmbientTempMaxC"
                        class="form-control"
                        inputmode="decimal"
+                       aria-describedby="pj-climate-help"
                        data-temp-max />
 
                 <span asp-validation-for="AmbientTempMaxC" class="field-validation-error"></span>
@@ -165,6 +180,11 @@
     <!-- REGULATORY CODE -->
     <section class="pj-section bp-card" aria-labelledby="pj-regulatory-heading" data-pj-step="3">
         <h2 class="pj-section__title" id="pj-regulatory-heading">Regulatory code</h2>
+
+        <p class="bp-muted">
+            This is the safety rule book used for distances and hazardous zones. PESO is the safety authority rule used in India.
+            ATEX is the explosive-atmosphere rule used in the EU. Choose the one that applies where the plant will be built.
+        </p>
 
         <div class="pj-choices">
             @foreach (var v in Enum.GetValues<RegulatoryStandard>())
@@ -199,6 +219,11 @@
     <section class="pj-section bp-card" aria-labelledby="pj-regime-heading" data-pj-step="4">
         <h2 class="pj-section__title" id="pj-regime-heading">Digester regime</h2>
 
+        <p class="bp-muted">
+            This is the temperature the digester is kept at. Mesophilic (about 35 to 40 &deg;C) is slower but stable and needs less heat,
+            so it is the usual choice. Thermophilic (about 50 to 55 &deg;C) is faster but needs more heat and closer control.
+        </p>
+
         <div class="pj-choices">
             @foreach (var v in Enum.GetValues<DigesterRegime>())
             {
@@ -231,6 +256,12 @@
     <!-- UPGRADING TECHNOLOGY -->
     <section class="pj-section bp-card" aria-labelledby="pj-tech-heading" data-pj-step="5">
         <h2 class="pj-section__title" id="pj-tech-heading">Upgrading technology</h2>
+
+        <p class="bp-muted">
+            Upgrading cleans raw biogas into pipeline-quality bio-methane (CBG). PSA means pressure swing adsorption,
+            Membrane uses gas-separation filters, and HPWS means high-pressure water scrubbing. If unsure, keep PSA.
+            You can compare the options after the simulation.
+        </p>
 
         <div class="pj-choices">
             @foreach (var v in Enum.GetValues<UpgradingTech>())
@@ -273,7 +304,13 @@
 
                     <select asp-for="Status"
                             asp-items="Html.GetEnumSelectList<ProjectStatus>()"
-                            class="form-select"></select>
+                            class="form-select"
+                            aria-describedby="pj-status-help"></select>
+
+                    <small class="bp-muted" id="pj-status-help">
+                        Draft: still planning. Simulated: a simulation has been run. Approved: ready to build.
+                        Archived: kept for records and hidden from active work. Archive a project instead of deleting it.
+                    </small>
                 </div>
             </div>
         </section>

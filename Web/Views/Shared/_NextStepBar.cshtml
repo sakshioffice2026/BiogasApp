@@ -41,7 +41,7 @@
 {
     <div class="ent-next" data-wf-next>
         <div class="ent-next__text">
-            <small class="ent-muted" data-wf-next-hint>@(step > 0 ? $"Step {step} of 6" : "Next step")</small>
+            <small class="ent-muted" data-wf-next-hint>@(step > 0 ? $"Step {Math.Min(step, 6)} of 6" : "Next step")</small>
             <strong data-wf-next-label>@label</strong>
         </div>
         @if (submit)

@@ -4,10 +4,6 @@
     bool isRule = Model.Kind != "Setting";
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
-}
-
 <div class="mb-3">
     <h1 class="h4 mb-0">Edit @(isRule ? "distance rule" : "setting")</h1>
     <div class="text-muted">@Model.Title</div>

@@ -26,6 +26,26 @@
 
         <input asp-for="Id" type="hidden" />
 
+        @if (!isEdit)
+        {
+            <!-- Quick start presets -->
+            <section class="fs-section bp-card" aria-labelledby="fs-preset-title">
+                <h2 class="fs-section__title" id="fs-preset-title">Quick start (optional)</h2>
+                <p class="bp-muted">
+                    Not sure about the numbers? Pick a common material to fill in typical values.
+                    These are general starting figures. Replace them with your lab results when you have them.
+                </p>
+                <div class="d-flex flex-wrap gap-2" role="group" aria-label="Typical feedstock presets">
+                    <button type="button" class="bp-btn bp-btn--ghost" data-fs-preset='{"name":"Cow dung","cat":"Manure","ts":12,"vs":80,"cn":20,"den":1000,"bmp":0.20,"deg":0.85,"cost":0}'>Cow dung</button>
+                    <button type="button" class="bp-btn bp-btn--ghost" data-fs-preset='{"name":"Poultry litter","cat":"Manure","ts":25,"vs":75,"cn":10,"den":600,"bmp":0.25,"deg":0.85,"cost":0}'>Poultry litter</button>
+                    <button type="button" class="bp-btn bp-btn--ghost" data-fs-preset='{"name":"Food waste","cat":"Msw","ts":25,"vs":90,"cn":15,"den":700,"bmp":0.45,"deg":0.85,"cost":0}'>Food waste</button>
+                    <button type="button" class="bp-btn bp-btn--ghost" data-fs-preset='{"name":"Napier grass","cat":"Agro","ts":22,"vs":90,"cn":30,"den":400,"bmp":0.30,"deg":0.85,"cost":0}'>Napier grass</button>
+                    <button type="button" class="bp-btn bp-btn--ghost" data-fs-preset='{"name":"Press mud","cat":"Industrial","ts":25,"vs":80,"cn":25,"den":700,"bmp":0.20,"deg":0.85,"cost":0}'>Press mud</button>
+                </div>
+                <p class="fs-help mb-0" data-fs-preset-note aria-live="polite"></p>
+            </section>
+        }
+
         <!-- Identity -->
         <section class="fs-section bp-card">
             <h2 class="fs-section__title">Identity</h2>
@@ -47,6 +67,7 @@
             </div>
 
             <p class="form-label mt-3 mb-2" id="fs-cat-label">Category</p>
+            <p class="fs-help">Pick the closest group: Agro (crops and residues), Manure (animal waste), Industrial (factory by-products), Msw (municipal and food waste).</p>
 
             <div class="fs-choices"
                  role="radiogroup"
@@ -101,11 +122,14 @@
                            inputmode="decimal"
                            autocomplete="off"
                            data-fs-ts
+                           data-fs-range="1,95,Total solids"
                            aria-required="true" />
 
                     <span class="fs-help">
-                        Total solids, as a share of fresh matter
+                        Total solids: the dry part of the material, as a percent of its fresh weight.
+                        Typical: cow dung 8 to 15, food waste 20 to 30.
                     </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="TsPercent"
                           class="field-validation-error"></span>
@@ -122,13 +146,15 @@
                            inputmode="decimal"
                            autocomplete="off"
                            data-fs-vs
+                           data-fs-range="40,98,Volatile solids"
                            aria-required="true" />
 
                     <span class="fs-help"
                           data-fs-vs-note
                           aria-live="polite">
-                        Volatile solids, as a share of total solids
+                        Volatile solids: the part of the dry matter that can turn into gas. Typical: 70 to 95.
                     </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="VsPercentOfTs"
                           class="field-validation-error"></span>
@@ -143,13 +169,15 @@
                            inputmode="decimal"
                            autocomplete="off"
                            data-fs-cn
+                           data-fs-range="5,100,C:N ratio"
                            aria-required="true" />
 
                     <span class="fs-help"
                           data-fs-cn-note
                           aria-live="polite">
-                        Ideal C:N for digestion is about 20 to 30.
+                        Carbon to nitrogen ratio. Ideal C:N for digestion is about 20 to 30.
                     </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="CnRatio"
                           class="field-validation-error"></span>
@@ -166,7 +194,13 @@
                            inputmode="decimal"
                            autocomplete="off"
                            data-fs-density
+                           data-fs-range="50,1500,Bulk density"
                            aria-required="true" />
+
+                    <span class="fs-help">
+                        Weight of one cubic metre of the material as received. Typical: 300 to 1,100.
+                    </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="BulkDensityKgM3"
                           class="field-validation-error"></span>
@@ -190,11 +224,14 @@
                            inputmode="decimal"
                            autocomplete="off"
                            data-fs-bmp
+                           data-fs-range="0.05,0.7,Biochemical methane potential"
                            aria-required="true" />
 
                     <span class="fs-help">
-                        Biochemical methane potential
+                        Biochemical methane potential: how much gas one kg of volatile solids can produce.
+                        Typical: 0.2 to 0.5. A lab test gives the exact value.
                     </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="BmpNm3PerKgVs"
                           class="field-validation-error"></span>
@@ -208,11 +245,14 @@
                     <input asp-for="DegradationFactor"
                            class="form-control"
                            inputmode="decimal"
-                           autocomplete="off" />
+                           autocomplete="off"
+                           data-fs-range="0.3,1,Degradation factor" />
 
                     <span class="fs-help">
-                        Share of VS that actually breaks down in the digester
+                        Share of volatile solids that actually breaks down in the digester. Typical: 0.6 to 0.9.
+                        If unsure, keep the default 0.85.
                     </span>
+                    <span class="fs-help text-warning-emphasis" data-fs-warn hidden></span>
 
                     <span asp-validation-for="DegradationFactor"
                           class="field-validation-error"></span>
@@ -230,7 +270,8 @@
                            data-fs-cost />
 
                     <span class="fs-help">
-                        Used as the starting cost when this feedstock is added to a blend
+                        Price per ton of material delivered to the plant. Enter 0 if it is free or unknown.
+                        Used as the starting cost when this feedstock is added to a blend.
                     </span>
 
                     <span asp-validation-for="DefaultCostPerTon"
@@ -285,3 +326,78 @@
         </p>
     </aside>
 </div>
+
+<script>
+    (function () {
+        var form = document.querySelector('.fs-form');
+        if (!form) { return; }
+
+        function fire(el) {
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function setValue(id, value) {
+            var el = document.getElementById(id);
+            if (!el) { return; }
+            el.value = value;
+            fire(el);
+        }
+
+        function checkRange(input) {
+            var spec = input.getAttribute('data-fs-range');
+            var field = input.closest('.fs-field');
+            var warn = field ? field.querySelector('[data-fs-warn]') : null;
+            if (!spec || !warn) { return; }
+
+            var parts = spec.split(',');
+            var min = parseFloat(parts[0]);
+            var max = parseFloat(parts[1]);
+            var label = parts.slice(2).join(',');
+            var raw = (input.value || '').toString().replace(',', '.');
+            var num = parseFloat(raw);
+
+            if (raw === '' || isNaN(num) || (num >= min && num <= max)) {
+                warn.hidden = true;
+                warn.textContent = '';
+                return;
+            }
+
+            warn.hidden = false;
+            warn.textContent = 'Check this value: ' + label + ' is usually between ' + min + ' and ' + max + '. You can still save it if it is correct.';
+        }
+
+        var rangeInputs = form.querySelectorAll('[data-fs-range]');
+        rangeInputs.forEach(function (input) {
+            input.addEventListener('input', function () { checkRange(input); });
+            input.addEventListener('change', function () { checkRange(input); });
+            checkRange(input);
+        });
+
+        form.querySelectorAll('[data-fs-preset]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var data;
+                try { data = JSON.parse(btn.getAttribute('data-fs-preset')); } catch (e) { return; }
+
+                var nameEl = document.getElementById('Name');
+                if (nameEl && !nameEl.value) { nameEl.value = data.name; fire(nameEl); }
+
+                var cat = document.getElementById('cat-' + data.cat);
+                if (cat) { cat.checked = true; fire(cat); }
+
+                setValue('TsPercent', data.ts);
+                setValue('VsPercentOfTs', data.vs);
+                setValue('CnRatio', data.cn);
+                setValue('BulkDensityKgM3', data.den);
+                setValue('BmpNm3PerKgVs', data.bmp);
+                setValue('DegradationFactor', data.deg);
+                setValue('DefaultCostPerTon', data.cost);
+
+                var note = form.querySelector('[data-fs-preset-note]');
+                if (note) {
+                    note.textContent = 'Typical values for ' + data.name.toLowerCase() + ' filled in. Please check them against your lab results.';
+                }
+            });
+        });
+    })();
+</script>
