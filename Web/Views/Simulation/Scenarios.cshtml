@@ -300,10 +300,10 @@
                 color: #0F172A;
             }
 
-            .sc-table th.sc-num,
-            .sc-table td.sc-num {
-                text-align: right;
-            }
+                .sc-table th.sc-num,
+                .sc-table td.sc-num {
+                    text-align: right;
+                }
 
         .sc-loadcell {
             display: flex;
@@ -386,9 +386,9 @@
                 gap: 4px;
             }
 
-            .sc-bar .sc-num {
-                text-align: left;
-            }
+                .sc-bar .sc-num {
+                    text-align: left;
+                }
         }
     </style>
 }
@@ -403,6 +403,19 @@
         <div class="sc-actions">
             <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.ProjectId">Back to project</a>
             <a class="bp-btn bp-btn--ghost" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.ProjectId">+ Add scenario</a>
+            @{
+                var compareRuns = Model.Scenarios.Where(r => r.HasRun && r.RunId.HasValue).ToList();
+            }
+            @if (compareRuns.Count >= 2)
+            {
+                <form asp-controller="Simulation" asp-action="Compare" method="get">
+                    @foreach (var r in compareRuns)
+                    {
+                        <input type="hidden" name="runIds" value="@r.RunId" />
+                    }
+                    <button type="submit" class="bp-btn bp-btn--ghost">Compare latest runs</button>
+                </form>
+            }
             @if (Model.Scenarios.Count > 0)
             {
                 <form asp-controller="Simulation" asp-action="RunAllScenarios" method="post">
@@ -551,7 +564,7 @@
                 </div>
                 <p class="sc-fineprint">
                     Loading is each scenario's volatile solids load divided by the design-case digester volume
-                    (@(Model.DesignWorkingVolumeM3.HasValue ? Model.DesignWorkingVolumeM3.Value.ToString("N0") + " m\u00B3" : "not available yet")),
+                    (@(Model.DesignWorkingVolumeM3.HasValue? Model.DesignWorkingVolumeM3.Value.ToString("N0") + " m\u00B3" : "not available yet")),
                     compared with a limit of @Model.OlrDesignLimitKgVsM3Day.ToString("N1") kg VS/m&sup3;/day.
                     Flag thresholds (under @Model.UnderLoadedPercent.ToString("N0")%, near limit from @Model.NearLimitPercent.ToString("N0")%) are defaults, not validated design criteria.
                 </p>
@@ -560,17 +573,17 @@
             <section class="sc-summary" aria-label="Annual summary">
                 <div class="sc-stat">
                     <span>Guaranteed CBG (lowest case)</span>
-                    <strong>@(Model.GuaranteedCbgKgDay.HasValue ? Model.GuaranteedCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
+                    <strong>@(Model.GuaranteedCbgKgDay.HasValue? Model.GuaranteedCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
                     <em>Lowest net CBG across completed runs</em>
                 </div>
                 <div class="sc-stat">
                     <span>Weighted average</span>
-                    <strong>@(Model.WeightedAverageCbgKgDay.HasValue ? Model.WeightedAverageCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
+                    <strong>@(Model.WeightedAverageCbgKgDay.HasValue? Model.WeightedAverageCbgKgDay.Value.ToString("N0") : "-")<small>kg/day</small></strong>
                     <em>Weighted by operating days</em>
                 </div>
                 <div class="sc-stat">
                     <span>Annual CBG estimate</span>
-                    <strong>@(Model.AnnualCbgTonnes.HasValue ? Model.AnnualCbgTonnes.Value.ToString("N0") : "-")<small>t/year</small></strong>
+                    <strong>@(Model.AnnualCbgTonnes.HasValue? Model.AnnualCbgTonnes.Value.ToString("N0") : "-")<small>t/year</small></strong>
                     <em>Preliminary estimate from simulation runs</em>
                 </div>
             </section>

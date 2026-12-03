@@ -87,6 +87,25 @@
             color: #64748B;
             font-size: .76rem;
         }
+
+        /* The scenario block makes the panel taller than the fixed mixer height, so let the layout grow. */
+        .mx-layout {
+            height: auto;
+            min-height: 520px;
+        }
+
+        .mx-panel {
+            min-height: 0;
+        }
+
+        .mx-list {
+            flex: 0 0 auto;
+            min-height: 120px;
+        }
+
+        .mx-rows {
+            max-height: 340px;
+        }
     </style>
 }
 @section Scripts {
@@ -109,6 +128,35 @@
                 if (id) { id.value = ''; }
                 if (name) { name.value = ''; name.focus(); }
             });
+        })();
+        (function () {
+            var start = document.querySelector('select[name="StartMonth"]');
+            var end = document.querySelector('select[name="EndMonth"]');
+            var days = document.querySelector('[data-mx-operating-days]');
+            if (!start || !end || !days) { return; }
+            var monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+            var edited = false;
+            days.addEventListener('input', function () { edited = true; });
+            function seasonDays() {
+                var s = parseInt(start.value, 10);
+                var e = parseInt(end.value, 10);
+                if (!s || !e) { return null; }
+                var total = 0;
+                var m = s;
+                for (var i = 0; i < 12; i++) {
+                    total += monthDays[m - 1];
+                    if (m === e) { break; }
+                    m = m === 12 ? 1 : m + 1;
+                }
+                return total;
+            }
+            function sync() {
+                if (edited) { return; }
+                var d = seasonDays();
+                if (d) { days.value = d; }
+            }
+            start.addEventListener('change', sync);
+            end.addEventListener('change', sync);
         })();
     </script>
 }
@@ -239,7 +287,7 @@
                     </div>
                     <div>
                         <label asp-for="OperatingDays">Operating days</label>
-                        <input asp-for="OperatingDays" type="number" min="1" max="365" step="1" class="form-control" inputmode="numeric" />
+                        <input asp-for="OperatingDays" type="number" min="1" max="366" step="1" class="form-control" inputmode="numeric" data-mx-operating-days />
                     </div>
                 </div>
             </div>
