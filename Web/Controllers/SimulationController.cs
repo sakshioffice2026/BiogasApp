@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BiogasApp.Business.Engine;
+using BiogasApp.Business.Financial;
 using BiogasApp.Business.Rules;
 using BiogasApp.Database.Entities;
 using BiogasApp.Database.Enums;
@@ -25,6 +26,9 @@ public class SimulationController : Controller
     private const decimal ExcavationRatePerM3 = 300m;
     private const decimal SteelRatePerTon = 65000m;
 
+    // Starting CBG price (INR/kg) on the Risk page; the user can change it there.
+    private const double DefaultCbgPricePerKg = 55.0;
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly IProjectRepository _projects;
@@ -34,6 +38,8 @@ public class SimulationController : Controller
     private readonly IDashboardRepository _dashboards;
     private readonly ICalculationEngine _engine;
     private readonly UpgradingService _upgrading;
+    private readonly IProposalExport _proposals;
+    private readonly SensitivityAnalyzer _sensitivity;
     private readonly ILogger<SimulationController> _logger;
 
     public SimulationController(
@@ -44,6 +50,8 @@ public class SimulationController : Controller
         IDashboardRepository dashboards,
         ICalculationEngine engine,
         UpgradingService upgrading,
+        IProposalExport proposals,
+        SensitivityAnalyzer sensitivity,
         ILogger<SimulationController> logger)
     {
         _projects = projects;
@@ -53,6 +61,8 @@ public class SimulationController : Controller
         _dashboards = dashboards;
         _engine = engine;
         _upgrading = upgrading;
+        _proposals = proposals;
+        _sensitivity = sensitivity;
         _logger = logger;
     }
 
@@ -455,6 +465,96 @@ public class SimulationController : Controller
         }
 
         return View(result);
+    }
+
+    // ------------------------------------------------------------------ Risk analysis
+
+    [HttpGet]
+    public async Task<IActionResult> Risk(Guid projectId, Guid? runId, CancellationToken cancellationToken)
+    {
+        var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+        if (project == null)
+        {
+            return NotFound();
+        }
+
+        var run = runId.HasValue
+            ? await _simulations.GetRunAsync(runId.Value, cancellationToken)
+            : await _simulations.GetLatestRunAsync(projectId, cancellationToken);
+
+        if (runId.HasValue && (run == null || run.ProjectId != projectId))
+        {
+            return NotFound();
+        }
+
+        var model = new RiskViewModel
+        {
+            ProjectId = project.Id,
+            ProjectName = project.Name,
+            RunId = run?.Id,
+            HasRun = run != null,
+            FinancialInputs = new FinancialInputsDto { CbgSellingPricePerKg = DefaultCbgPricePerKg }
+        };
+
+        if (run != null)
+        {
+            try
+            {
+                model.Baseline = await _proposals.GetFinancialBaselineAsync(
+                    run.Id, model.FinancialInputs, null, cancellationToken);
+            }
+            catch (KeyNotFoundException)
+            {
+                model.HasRun = false;
+            }
+        }
+
+        ViewData["ProjectId"] = project.Id;
+        ViewData["ProjectName"] = project.Name;
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RunSensitivity(
+        [FromBody] SensitivityRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (request == null || request.Ranges == null || request.Ranges.Count == 0 || request.Ranges.Count > 10)
+        {
+            return BadRequest(new { error = "Provide between 1 and 10 ranges." });
+        }
+
+        if (request.Ranges.Any(r => r.LowPercent <= -100 || r.HighPercent <= -100 ||
+                                    r.LowPercent > 1000 || r.HighPercent > 1000))
+        {
+            return BadRequest(new { error = "Range percentages must be between -100 and 1000." });
+        }
+
+        var run = request.RunId.HasValue
+            ? await _simulations.GetRunAsync(request.RunId.Value, cancellationToken)
+            : await _simulations.GetLatestRunAsync(request.ProjectId, cancellationToken);
+
+        if (run == null || run.ProjectId != request.ProjectId)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            var baseline = await _proposals.GetFinancialBaselineAsync(
+                run.Id, request.FinancialInputs ?? new FinancialInputsDto(), null, cancellationToken);
+
+            return Json(_sensitivity.Analyze(baseline, request.Ranges));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpGet]

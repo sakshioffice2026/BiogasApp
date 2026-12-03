@@ -1,0 +1,196 @@
+@model BiogasApp.Model.ViewModel.RiskViewModel
+@{
+    ViewData["Title"] = "Risk analysis";
+    ViewData["ProjectId"] = Model.ProjectId;
+    if (Model.RunId.HasValue)
+    {
+        ViewData["RunId"] = Model.RunId.Value;
+    }
+    var b = Model.Baseline;
+    var fi = Model.FinancialInputs;
+}
+
+<div class="bp-page-head">
+    <div>
+        <h1>Risk analysis</h1>
+        <p class="bp-muted mb-0">@Model.ProjectName</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="bp-btn bp-btn--ghost" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.ProjectId">Back to project</a>
+        <a class="bp-btn bp-btn--ghost" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@Model.ProjectId">Scenarios</a>
+        @if (Model.RunId.HasValue)
+        {
+            <a class="bp-btn bp-btn--ghost" asp-controller="Proposal" asp-action="Financials" asp-route-runId="@Model.RunId.Value">Financials</a>
+        }
+    </div>
+</div>
+
+@if (!Model.HasRun || b == null)
+{
+    <section class="bp-card p-4">
+        <h2 class="h5 mb-2">No simulation run yet</h2>
+        <p class="bp-muted mb-3">Run a simulation first. Risk analysis needs CAPEX, OPEX and gas output from a completed run.</p>
+        <a class="bp-btn bp-btn--flame" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@Model.ProjectId">Go to simulation</a>
+    </section>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-5">
+            <form id="riskForm"
+                  class="bp-card p-4"
+                  novalidate
+                  data-url="@Url.Action("RunSensitivity", "Simulation")"
+                  data-project-id="@Model.ProjectId"
+                  data-run-id="@Model.RunId">
+                @Html.AntiForgeryToken()
+
+                <h2 class="h5 mb-3">From simulation run</h2>
+                <dl class="row mb-4 small">
+                    <dt class="col-6 fw-normal bp-muted">CAPEX</dt>
+                    <dd class="col-6 text-end mb-1">@b.CapexTotal.ToString("N0")</dd>
+                    <dt class="col-6 fw-normal bp-muted">OPEX per year</dt>
+                    <dd class="col-6 text-end mb-1">@b.OpexAnnual.ToString("N0")</dd>
+                    <dt class="col-6 fw-normal bp-muted">Net CBG (kg/day)</dt>
+                    <dd class="col-6 text-end mb-1">@b.NetCbgKgDay.ToString("N0")</dd>
+                    <dt class="col-6 fw-normal bp-muted">FOM (t/day)</dt>
+                    <dd class="col-6 text-end mb-0">@b.FomTpd.ToString("N2")</dd>
+                </dl>
+                <p class="bp-muted small mb-4">
+                    CAPEX is the sized equipment cost. Civil works are included only when a rate card is applied.
+                </p>
+
+                <h2 class="h5 mb-3">Financial inputs</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <label class="form-label small" for="riskCbg">CBG price (per kg)</label>
+                        <input id="riskCbg" class="form-control form-control-sm" type="number" step="any" min="0" inputmode="decimal" value="@fi.CbgSellingPricePerKg" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="riskFom">FOM price (per ton)</label>
+                        <input id="riskFom" class="form-control form-control-sm" type="number" step="any" min="0" inputmode="decimal" value="@fi.FomSellingPricePerTon" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="riskDisc">Discount rate (%)</label>
+                        <input id="riskDisc" class="form-control form-control-sm" type="number" step="any" min="0" max="100" inputmode="decimal" value="@fi.DiscountRatePercent" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="riskLife">Project life (years)</label>
+                        <input id="riskLife" class="form-control form-control-sm" type="number" step="1" min="1" max="50" inputmode="numeric" value="@fi.ProjectLifeYears" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="riskDebt">Debt ratio (%)</label>
+                        <input id="riskDebt" class="form-control form-control-sm" type="number" step="any" min="0" max="100" inputmode="decimal" value="@fi.DebtRatioPercent" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small" for="riskInt">Interest rate (%)</label>
+                        <input id="riskInt" class="form-control form-control-sm" type="number" step="any" min="0" max="100" inputmode="decimal" value="@fi.InterestRatePercent" />
+                    </div>
+                </div>
+
+                <h2 class="h5 mb-1">Ranges</h2>
+                <p class="bp-muted small mb-3">Percent change from the base value. Use a negative number for a decrease.</p>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Input</th>
+                                <th scope="col" style="width:6.5rem">Low (%)</th>
+                                <th scope="col" style="width:6.5rem">High (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="riskRanges">
+                            @foreach (var r in Model.Ranges)
+                            {
+                                <tr data-key="@r.Key" data-label="@r.Label">
+                                    <td>@r.Label</td>
+                                    <td><input class="form-control form-control-sm js-low" type="number" step="any" value="@r.LowPercent" aria-label="@r.Label low percent" /></td>
+                                    <td><input class="form-control form-control-sm js-high" type="number" step="any" value="@r.HighPercent" aria-label="@r.Label high percent" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4 d-flex align-items-center gap-3">
+                    <button type="submit" id="riskRun" class="bp-btn bp-btn--flame">Run analysis</button>
+                    <span id="riskStatus" class="bp-muted small" role="status" aria-live="polite"></span>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <section class="bp-card p-4 mb-3" aria-label="Base metrics">
+                <h2 class="h5 mb-3">Base case result</h2>
+                <div class="row g-3 text-center" id="riskBase">
+                    <div class="col-6 col-md-3"><div class="bp-muted small">IRR</div><div class="h5 mb-0" data-base="irr">&ndash;</div></div>
+                    <div class="col-6 col-md-3"><div class="bp-muted small">NPV</div><div class="h5 mb-0" data-base="npv">&ndash;</div></div>
+                    <div class="col-6 col-md-3"><div class="bp-muted small">Payback (years)</div><div class="h5 mb-0" data-base="payback">&ndash;</div></div>
+                    <div class="col-6 col-md-3"><div class="bp-muted small">Min DSCR</div><div class="h5 mb-0" data-base="dscr">&ndash;</div></div>
+                </div>
+            </section>
+
+            <section class="bp-card p-4 mb-3" aria-label="Tornado chart">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <h2 class="h5 mb-0">Tornado chart</h2>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Chart metric">
+                        <input type="radio" class="btn-check" name="riskMetric" id="riskMetricNpv" value="npv" autocomplete="off" checked />
+                        <label class="btn btn-outline-secondary" for="riskMetricNpv">NPV</label>
+                        <input type="radio" class="btn-check" name="riskMetric" id="riskMetricIrr" value="irr" autocomplete="off" />
+                        <label class="btn btn-outline-secondary" for="riskMetricIrr">IRR</label>
+                    </div>
+                </div>
+                <p class="bp-muted small">Bars show how far each input moves the result from the base case. The longest bar is the biggest risk.</p>
+                <div style="position:relative; height:280px">
+                    <canvas id="riskTornado" role="img" aria-label="Tornado chart of input sensitivity"></canvas>
+                </div>
+                <p id="riskEmpty" class="bp-muted small mt-2 mb-0">Run the analysis to see the chart.</p>
+            </section>
+
+            <section class="bp-card p-4 mb-3" aria-label="Best base worst">
+                <h2 class="h5 mb-3">Best / Base / Worst</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Case</th>
+                                <th scope="col" class="text-end">IRR (%)</th>
+                                <th scope="col" class="text-end">NPV</th>
+                                <th scope="col" class="text-end">Payback (years)</th>
+                                <th scope="col" class="text-end">Min DSCR</th>
+                            </tr>
+                        </thead>
+                        <tbody id="riskCases"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="bp-card p-4" aria-label="Sensitivity details">
+                <h2 class="h5 mb-3">Details by input</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Input</th>
+                                <th scope="col" class="text-end">IRR at low (%)</th>
+                                <th scope="col" class="text-end">IRR at high (%)</th>
+                                <th scope="col" class="text-end">NPV at low</th>
+                                <th scope="col" class="text-end">NPV at high</th>
+                            </tr>
+                        </thead>
+                        <tbody id="riskItems"></tbody>
+                    </table>
+                </div>
+                <p class="bp-muted small mt-3 mb-0">
+                    Each input is changed on its own while the others stay at base values. Gas yield changes revenue only and does not resize equipment.
+                </p>
+            </section>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/risk.js" asp-append-version="true"></script>
+}

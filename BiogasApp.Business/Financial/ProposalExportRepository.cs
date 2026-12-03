@@ -125,6 +125,24 @@ public class ProposalExportRepository : IProposalExport
         return BuildPdf(data, metrics);
     }
 
+    /// <summary>
+    /// CAPEX, OPEX components and revenue drivers for a run. Used by risk analysis to
+    /// re-evaluate the financial model with changed inputs.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">Run or project not found.</exception>
+    /// <exception cref="ArgumentException">A financial input is out of range.</exception>
+    public async Task<FinancialBaselineDto> GetFinancialBaselineAsync(
+        Guid simulationRunId,
+        FinancialInputsDto inputs,
+        IReadOnlyDictionary<string, decimal>? rateOverrides = null,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateInputs(inputs);
+
+        var data = await LoadDataAsync(simulationRunId, ToRateMap(rateOverrides), cancellationToken);
+        return await BuildBaselineAsync(data, inputs, cancellationToken);
+    }
+
     // ------------------------------------------------------------------ data loading
 
     private sealed record EquipmentLine(string Tag, string Type, int Quantity, decimal UnitCost, decimal TotalCost);
@@ -227,7 +245,7 @@ public class ProposalExportRepository : IProposalExport
 
     // ------------------------------------------------------------------ financials
 
-    private async Task<FinancialMetricsDto> EvaluateAsync(
+    private async Task<FinancialBaselineDto> BuildBaselineAsync(
         ProposalData data,
         FinancialInputsDto input,
         CancellationToken cancellationToken)
@@ -243,8 +261,26 @@ public class ProposalExportRepository : IProposalExport
         Math.Min(m.SeasonalAvailabilityDays <= 0 ? days : m.SeasonalAvailabilityDays, days));
 
         var electricityCost = (double)data.Run.ParasiticPowerKw * 24.0 * days * _assumptions.ElectricityTariffPerKwh;
-        var maintenance = capex * _assumptions.OmPercentOfCapexPerYear / 100.0;
-        var opex = feedstockCost + electricityCost + maintenance + _assumptions.LabourAndOverheadPerYear;
+
+        return new FinancialBaselineDto
+        {
+            CapexTotal = capex,
+            FeedstockCostPerYear = feedstockCost,
+            ElectricityCostPerYear = electricityCost,
+            OmPercentOfCapexPerYear = _assumptions.OmPercentOfCapexPerYear,
+            LabourAndOverheadPerYear = _assumptions.LabourAndOverheadPerYear,
+            NetCbgKgDay = (double)data.Run.NetCbgKgDay,
+            FomTpd = data.SolidCakeTpd,
+            Inputs = input
+        };
+    }
+
+    private async Task<FinancialMetricsDto> EvaluateAsync(
+        ProposalData data,
+        FinancialInputsDto input,
+        CancellationToken cancellationToken)
+    {
+        var baseline = await BuildBaselineAsync(data, input, cancellationToken);
 
         var result = FinancialModel.Evaluate(
             new FinancialInputs(
@@ -254,10 +290,10 @@ public class ProposalExportRepository : IProposalExport
                 input.ProjectLifeYears,
                 input.DebtRatioPercent,
                 input.InterestRatePercent),
-            capexTotal: capex,
-            opexAnnual: opex,
-            netCbgKgDay: (double)data.Run.NetCbgKgDay,
-            fomTpd: data.SolidCakeTpd);
+            capexTotal: baseline.CapexTotal,
+            opexAnnual: baseline.OpexAnnual,
+            netCbgKgDay: baseline.NetCbgKgDay,
+            fomTpd: baseline.FomTpd);
 
         return new FinancialMetricsDto
         {

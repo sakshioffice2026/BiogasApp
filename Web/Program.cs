@@ -46,6 +46,7 @@ builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<IRateCardRepository, RateCardRepository>();
 builder.Services.AddScoped<IRazorViewRenderer, RazorViewRenderRepository>();
 builder.Services.AddScoped<IProposalExport, ProposalExportRepository>();
+builder.Services.AddSingleton<SensitivityAnalyzer>();
 builder.Services.AddScoped<ExceptionHandlerRepository>();
 builder.Services.AddScoped<IEnquiryRepository, EnquiryRepository>();
 builder.Services.AddScoped<IEnquiryProposalRepository, EnquiryProposalRepository>();

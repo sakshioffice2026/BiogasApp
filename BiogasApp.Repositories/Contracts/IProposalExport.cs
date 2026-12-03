@@ -17,4 +17,16 @@ public interface IProposalExport
         Guid simulationRunId,
         FinancialMetricsDto metrics,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the CAPEX, OPEX components and revenue drivers for a run,
+    /// so risk analysis can re-evaluate the financial model with changed inputs.
+    /// </summary>
+  
+
+    Task<FinancialBaselineDto> GetFinancialBaselineAsync(
+    Guid simulationRunId,
+    FinancialInputsDto inputs,
+    IReadOnlyDictionary<string, decimal>? rateOverrides = null,
+    CancellationToken cancellationToken = default);
 }
