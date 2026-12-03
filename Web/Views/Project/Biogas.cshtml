@@ -142,12 +142,16 @@ else
                             <a class="btn btn-sm btn-outline-primary"
                                asp-action="Edit" asp-route-id="@p.Id"
                                aria-label="Edit @p.Name">Edit</a>
+                            <a class="btn btn-sm btn-outline-primary"
+                               asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@p.Id"
+                               aria-label="Project details @p.Name">Project details</a>
                             <button type="button" class="btn btn-sm btn-outline-danger"
                                     data-bs-toggle="modal" data-bs-target="#pj-delete"
                                     data-name="@p.Name"
                                     data-url="@Url.Action("Delete", "Project", new { id = p.Id })"
                                     aria-label="Delete @p.Name">
                                 Delete
+
                             </button>
                         </td>
                     </tr>

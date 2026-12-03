@@ -78,6 +78,14 @@
     var eqSection = eqTitle ? eqTitle.closest("section") : null;
     if (eqSection) panels[panels.length - 1].extra.push(eqSection);
 
+
+    var techCard = document.querySelector(".sx-tech-card");
+    if (techCard) {
+        for (var t = 0; t < panels.length; t++) {
+            if (panels[t].id === "sm-upgrading") panels[t].extra.push(techCard);
+        }
+    }
+
     layout.classList.add("sm-wizard");
 
     var current = -1;

@@ -1311,14 +1311,8 @@
                     }
                     else
                     {
-                        <a class="ent-tab @Act(On("", "project"))" aria-current="@Cur(On("", "project"))"
-                           asp-area="" asp-controller="Project" asp-action="Detail" asp-route-id="@bioProjectId">Overview</a>
                         <a class="ent-tab @Act(On("", "simulation") && action != "scenarios" && action != "risk")" aria-current="@Cur(On("", "simulation") && action != "scenarios" && action != "risk")"
                            asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Simulation</a>
-                        <a class="ent-tab @Act(On("", "workflow"))" aria-current="@Cur(On("", "workflow"))"
-                           asp-area="" asp-controller="Workflow" asp-action="Checklist" asp-route-projectId="@bioProjectId">Checklist</a>
-                        <a class="ent-tab @Act(On("", "dashboard"))" aria-current="@Cur(On("", "dashboard"))"
-                           asp-area="" asp-controller="Dashboard" asp-action="Index" asp-route-projectId="@bioProjectId">Dashboard</a>
                         <a class="ent-tab @Act(On("", "simulation") && action == "scenarios")" aria-current="@Cur(On("", "simulation") && action == "scenarios")"
                            asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Scenarios</a>
                         <a class="ent-tab @Act(On("", "simulation") && action == "risk")" aria-current="@Cur(On("", "simulation") && action == "risk")"
