@@ -1,8 +1,10 @@
 using BiogasApp.Database;
+using BiogasApp.Database.Entities;
 using BiogasApp.Database.Enums;
 using BiogasApp.Model;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
+using BiogasApp.Utilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace BiogasApp.Repositories.Repositories;
@@ -132,6 +134,49 @@ public class AdminRepository : IAdminRepository
 
         user.Modules = modules;
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> CreateUserAsync(
+        AdminCreateUserViewModel model,
+        Guid tenantId,
+        AppModule modules,
+        CancellationToken cancellationToken = default)
+    {
+        var email = model.Email.Trim().ToLowerInvariant();
+
+        if (await _db.AppUsers.AnyAsync(u => u.Email == email, cancellationToken))
+            return false;
+
+        var roleExists = await _db.UserRoles.AnyAsync(r => r.Id == model.RoleId, cancellationToken);
+        if (!roleExists)
+            return false;
+
+        var user = new AppUser
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            RoleId = model.RoleId,
+            FullName = model.FullName.Trim(),
+            Email = email,
+            PasswordHash = Encryp_Decrypt.Encryptdata(model.Password),
+            Modules = modules,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _db.AppUsers.Add(user);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            _db.Entry(user).State = EntityState.Detached;
+            return false;
+        }
+
+        return true;
     }
     public Task<List<ExceptionLogItemViewModel>> GetRecentExceptionsAsync(
         int count = 50,

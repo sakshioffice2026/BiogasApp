@@ -1,0 +1,96 @@
+@using BiogasApp.Database.Enums
+@model BiogasApp.Model.ViewModel.AdminCreateUserViewModel
+@{
+    ViewData["Title"] = "Create user";
+    var roles = ViewData["Roles"] as List<BiogasApp.Model.UserRoleModel> ?? new List<BiogasApp.Model.UserRoleModel>();
+    var tenants = ViewData["Tenants"] as List<BiogasApp.Model.TenantModel>;
+    var isPlatform = User.IsInRole("SuperAdmin");
+    var tenantModules = ViewData["TenantModules"] is AppModule tm ? tm : AppModule.All;
+    var tenantHasBiogas = isPlatform || tenantModules.HasFlag(AppModule.Biogas);
+    var tenantHasEpc = isPlatform || tenantModules.HasFlag(AppModule.Epc);
+}
+
+<div class="bp-page-head">
+    <div>
+        <h1>Create user</h1>
+        <p class="bp-muted mb-0">Add a user and choose their role and module access.</p>
+    </div>
+    <a class="bp-btn bp-btn--ghost" asp-action="Users">Back to users</a>
+</div>
+
+<form method="post" asp-action="CreateUser" class="bp-card p-4" novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="row g-3">
+        @if (isPlatform && tenants != null)
+        {
+            <div class="col-12 col-md-6">
+                <label class="form-label" asp-for="TenantId">Tenant</label>
+                <select class="form-select" asp-for="TenantId">
+                    <option value="">Select tenant</option>
+                    @foreach (var t in tenants)
+                    {
+                        <option value="@t.Id" selected="@(Model.TenantId == t.Id)">@t.Name</option>
+                    }
+                </select>
+                <span class="text-danger small" asp-validation-for="TenantId"></span>
+            </div>
+        }
+
+        <div class="col-12 col-md-6">
+            <label class="form-label" asp-for="RoleId">Role</label>
+            <select class="form-select" asp-for="RoleId">
+                <option value="">Select role</option>
+                @foreach (var r in roles)
+                {
+                    <option value="@r.Id" selected="@(Model.RoleId == r.Id)">@r.Name</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="RoleId"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label" asp-for="FullName">Full name</label>
+            <input class="form-control" asp-for="FullName" autocomplete="off" />
+            <span class="text-danger small" asp-validation-for="FullName"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label" asp-for="Email">Email</label>
+            <input class="form-control" asp-for="Email" type="email" autocomplete="off" />
+            <span class="text-danger small" asp-validation-for="Email"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label" asp-for="Password">Password</label>
+            <input class="form-control" asp-for="Password" type="password" autocomplete="new-password" />
+            <span class="text-danger small" asp-validation-for="Password"></span>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <span class="form-label d-block">Module access</span>
+            <div class="d-flex align-items-center gap-4 mt-2">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="Biogas" name="Biogas" value="true"
+                           checked="@(Model.Biogas && tenantHasBiogas)" disabled="@(!tenantHasBiogas)" />
+                    <label class="form-check-label" for="Biogas">Biogas</label>
+                </div>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="Epc" name="Epc" value="true"
+                           checked="@(Model.Epc && tenantHasEpc)" disabled="@(!tenantHasEpc)" />
+                    <label class="form-check-label" for="Epc">EPC</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="bp-btn bp-btn--flame">Create user</button>
+        <a class="bp-btn bp-btn--ghost" asp-action="Users">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

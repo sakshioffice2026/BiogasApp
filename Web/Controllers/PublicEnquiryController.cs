@@ -129,6 +129,12 @@ public class PublicEnquiryController : Controller
         return RedirectToAction(nameof(ThankYou));
     }
 
+    [HttpGet]
+    public IActionResult ThankYou()
+    {
+        ViewData["EnquiryNo"] = TempData["EnquiryNo"];
+        return View();
+    }
     private async Task<bool> IsActiveTenantAsync(Guid id, CancellationToken cancellationToken)
     {
         var tenant = await _tenants.GetByIdAsync(id, cancellationToken);

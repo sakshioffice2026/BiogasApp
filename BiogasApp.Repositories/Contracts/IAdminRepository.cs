@@ -25,4 +25,7 @@ public interface IAdminRepository
         CancellationToken cancellationToken = default);
 
     Task SetUserModulesAsync(Guid userId, AppModule modules, CancellationToken cancellationToken = default);
+
+
+    Task<bool> CreateUserAsync(AdminCreateUserViewModel model,Guid tenantId,AppModule modules, CancellationToken cancellationToken = default);
 }

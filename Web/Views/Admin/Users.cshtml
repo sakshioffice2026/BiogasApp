@@ -16,7 +16,10 @@
         <h1>Users</h1>
         <p class="bp-muted mb-0">@Model.Count @(Model.Count == 1 ? "user" : "users")</p>
     </div>
-    <a class="bp-btn bp-btn--ghost" asp-action="Index">Back to admin</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="bp-btn bp-btn--flame" asp-action="CreateUser">Add user</a>
+        <a class="bp-btn bp-btn--ghost" asp-action="Index">Back to admin</a>
+    </div>
 </div>
 
 @if (Model.Count == 0)

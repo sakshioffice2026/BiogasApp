@@ -23,6 +23,29 @@ public class AdminUserViewModel
     public DateTime CreatedAt { get; set; }
 }
 
+public class AdminCreateUserViewModel
+{
+    [Required, StringLength(150)]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required, EmailAddress, StringLength(200)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, StringLength(100, MinimumLength = 8)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+
+    [Required]
+    [Display(Name = "Role")]
+    public int RoleId { get; set; }
+
+    public Guid? TenantId { get; set; }
+
+    public bool Biogas { get; set; } = true;
+
+    public bool Epc { get; set; } = true;
+}
 public class RateCardViewModel
 {
     public Guid? Id { get; set; }

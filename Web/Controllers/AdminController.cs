@@ -107,6 +107,65 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> CreateUser(CancellationToken cancellationToken)
+    {
+        await FillCreateUserViewDataAsync(cancellationToken);
+        return View(new AdminCreateUserViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateUser(AdminCreateUserViewModel model, CancellationToken cancellationToken)
+    {
+        var isPlatform = User.IsInRole(PlatformRole);
+        var tenantId = isPlatform ? model.TenantId : CurrentTenantId();
+
+        if (tenantId == null)
+        {
+            ModelState.AddModelError(nameof(model.TenantId), "Select a tenant.");
+        }
+
+        var roles = await _admin.GetRolesAsync(cancellationToken);
+        var role = roles.FirstOrDefault(r => r.Id == model.RoleId);
+        if (role == null)
+        {
+            ModelState.AddModelError(nameof(model.RoleId), "Select a role.");
+        }
+        else if (!isPlatform &&
+                 string.Equals(role.Name, PlatformRole, StringComparison.OrdinalIgnoreCase))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await FillCreateUserViewDataAsync(cancellationToken);
+            return View(model);
+        }
+
+        var tenant = await _tenants.GetByIdAsync(tenantId!.Value, cancellationToken);
+        if (tenant == null)
+        {
+            return NotFound();
+        }
+
+        var modules = AppModule.None;
+        if (model.Biogas) modules |= AppModule.Biogas;
+        if (model.Epc) modules |= AppModule.Epc;
+        modules &= tenant.Modules;
+
+        var created = await _admin.CreateUserAsync(model, tenant.Id, modules, cancellationToken);
+        if (!created)
+        {
+            ModelState.AddModelError(nameof(model.Email), "This email is already registered.");
+            await FillCreateUserViewDataAsync(cancellationToken);
+            return View(model);
+        }
+
+        TempData["Success"] = "User created.";
+        return RedirectToAction(nameof(Users));
+    }
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetUserModules(Guid id, bool biogas, bool epc, CancellationToken cancellationToken)
@@ -389,6 +448,25 @@ public class AdminController : Controller
         return users.Any(u => u.Id == userId);
     }
 
+    private async Task FillCreateUserViewDataAsync(CancellationToken cancellationToken)
+    {
+        var roles = await _admin.GetRolesAsync(cancellationToken);
+        var isPlatform = User.IsInRole(PlatformRole);
+
+        ViewData["Roles"] = isPlatform
+            ? roles
+            : roles.Where(r => !string.Equals(r.Name, PlatformRole, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (isPlatform)
+        {
+            ViewData["Tenants"] = await _tenants.GetAllAsync(cancellationToken);
+        }
+        else
+        {
+            var tenant = await _tenants.GetByIdAsync(CurrentTenantId() ?? Guid.Empty, cancellationToken);
+            ViewData["TenantModules"] = tenant?.Modules ?? AppModule.None;
+        }
+    }
     private static RateCardViewModel ToViewModel(VendorRateCard c) => new()
     {
         Id = c.Id,
