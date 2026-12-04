@@ -1,9 +1,12 @@
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Database.Entities;
 
-public class SimulationRun
+public class SimulationRun : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid ProjectId { get; set; }
+    public Guid TenantId { get; set; }
 
     public Guid? FeedScenarioId { get; set; }
     public int RunVersion { get; set; } = 1;

@@ -1,12 +1,14 @@
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
-public class PidDiagram
+public class PidDiagram : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid ProjectId { get; set; }
     public Guid SimulationRunId { get; set; }
+    public Guid TenantId { get; set; }
     public string DrawingNo { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public int RevisionNo { get; set; } = 1;

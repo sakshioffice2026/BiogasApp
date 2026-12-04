@@ -13,7 +13,7 @@ public static class RolePermissionMap
             [SuperAdmin] = new HashSet<string>(Permissions.All, StringComparer.OrdinalIgnoreCase),
 
             [ClientAdmin] = new HashSet<string>(
-                Permissions.All.Where(p => p != Permissions.AdminTenants),
+                Permissions.All.Where(p => p != Permissions.AdminTenants && p != Permissions.RulesEdit),
                 StringComparer.OrdinalIgnoreCase),
 
             [SalesPerson] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

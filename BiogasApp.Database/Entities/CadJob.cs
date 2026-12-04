@@ -1,11 +1,13 @@
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
-public class CadJob
+public class CadJob : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid SimulationRunId { get; set; }
+    public Guid TenantId { get; set; }
 
     public Guid? SiteLayoutId { get; set; }
     public CadJobStatus Status { get; set; } = CadJobStatus.Queued;

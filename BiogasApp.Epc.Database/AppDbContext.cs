@@ -68,7 +68,6 @@ public class AppDbContext : DbContext
             e.Property(x => x.PlantType).HasConversion<byte>();
             e.Property(x => x.IndustryType).HasConversion<byte>();
             e.HasQueryFilter(x => !x.IsDeleted && (AllTenants || x.TenantId == CurrentTenantId));
-            e.HasQueryFilter(x => !x.IsDeleted);
         });
 
         modelBuilder.Entity<EnquiryStream>(e =>
@@ -108,8 +107,7 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.SourceProposal)
                 .WithMany()
                 .HasForeignKey(x => x.SourceProposalId);
-                          e.HasQueryFilter(x => !x.IsDeleted && (AllTenants || x.TenantId == CurrentTenantId));
-            e.HasQueryFilter(x => !x.IsDeleted);
+            e.HasQueryFilter(x => !x.IsDeleted && (AllTenants || x.TenantId == CurrentTenantId));
         });
 
         modelBuilder.Entity<WastewaterStream>(e =>
@@ -143,13 +141,13 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.Project)
                 .WithMany(p => p.Proposals)
                 .HasForeignKey(x => x.ProjectId)
-                .e.HasOne(x => x.Enquiry)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Enquiry)
                 .WithMany(p => p.Proposals)
                 .HasForeignKey(x => x.EnquiryId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
-       
-    });
+        });
 
         modelBuilder.Entity<ProposalLineItem>(e =>
         {
@@ -240,6 +238,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<DrawingRecord>(e =>
         {
             e.ToTable("epc_drawing_records");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
             e.Property(x => x.DrawingNo).HasMaxLength(50);
             e.Property(x => x.FileName).HasMaxLength(250);
             e.Property(x => x.FilePath).HasMaxLength(500);
@@ -273,8 +272,8 @@ public class AppDbContext : DbContext
                     .WithMany()
                     .HasForeignKey(x => x.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
-                            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
-                        });
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        });
 
         modelBuilder.Entity<SiteReceptor>(e =>
         {
@@ -309,6 +308,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<SiteLayout>(e =>
         {
             e.ToTable("epc_site_layouts");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
             e.HasIndex(x => new { x.ProjectId, x.VersionNo }).IsUnique();
             e.Property(x => x.RoadsJson).HasColumnType("longtext");
             e.Property(x => x.WarningsJson).HasColumnType("longtext");
@@ -335,6 +335,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PidDiagram>(e =>
         {
             e.ToTable("epc_pid_diagrams");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
             e.HasIndex(x => new { x.ProjectId, x.RevisionNo }).IsUnique();
             e.Property(x => x.DrawingNo).HasMaxLength(50);
             e.Property(x => x.Title).HasMaxLength(250);
@@ -478,7 +479,7 @@ public class AppDbContext : DbContext
             e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
         });
     }
-    
+
 
     public override int SaveChanges()
     {

@@ -134,3 +134,4 @@ public class PublicEnquiryController : Controller
         var tenant = await _tenants.GetByIdAsync(id, cancellationToken);
         return tenant is { IsActive: true };
     }
+}

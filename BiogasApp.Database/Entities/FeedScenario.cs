@@ -1,3 +1,5 @@
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Database.Entities;
 
 /// <summary>
@@ -5,10 +7,11 @@ namespace BiogasApp.Database.Entities;
 /// "Monsoon" or "Lean season". Each scenario owns its own feedstock mix and can
 /// be simulated separately.
 /// </summary>
-public class FeedScenario
+public class FeedScenario : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid ProjectId { get; set; }
+    public Guid TenantId { get; set; }
 
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }

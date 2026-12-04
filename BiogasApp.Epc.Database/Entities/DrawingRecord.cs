@@ -1,10 +1,12 @@
-﻿
 using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Epc.Database.Entities;
 
-public class DrawingRecord : BaseEntity
+public class DrawingRecord : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
+
     public long ProjectId { get; set; }
 
     public DrawingType DrawingType { get; set; }

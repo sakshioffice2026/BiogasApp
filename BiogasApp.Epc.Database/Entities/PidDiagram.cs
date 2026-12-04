@@ -1,7 +1,11 @@
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Epc.Database.Entities;
 
-public class PidDiagram : BaseEntity
+public class PidDiagram : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
+
     public long ProjectId { get; set; }
 
     public string DrawingNo { get; set; } = string.Empty;

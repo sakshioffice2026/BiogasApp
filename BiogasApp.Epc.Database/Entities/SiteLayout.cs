@@ -1,7 +1,11 @@
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Epc.Database.Entities;
 
-public class SiteLayout : BaseEntity
+public class SiteLayout : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
+
     public long ProjectId { get; set; }
 
     public int VersionNo { get; set; } = 1;

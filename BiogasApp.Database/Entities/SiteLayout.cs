@@ -1,12 +1,14 @@
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
-public class SiteLayout
+public class SiteLayout : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid SimulationRunId { get; set; }
     public Guid ProjectId { get; set; }
+    public Guid TenantId { get; set; }
     public int VersionNo { get; set; }
     public LayoutOrigin Origin { get; set; }
     public Guid? RuleSetId { get; set; }

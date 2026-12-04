@@ -1222,6 +1222,18 @@ public class ApplicationDbContext : DbContext
             .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Datasheet>()
             .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SimulationRun>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<FeedScenario>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<GeneratedArtifact>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<CadJob>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SiteLayout>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<PidDiagram>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Web.Controllers;
 
-[Authorize(Roles = AdminController.PlatformRole + "," + AdminController.ClientRole)]
 public class EnquiryProposalController : Controller
 {
     private readonly IEnquiryProposalRepository _proposals;
