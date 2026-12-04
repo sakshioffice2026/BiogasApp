@@ -1,6 +1,7 @@
 using System.Text;
 using BiogasApp.Database.Entities;
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -8,9 +9,18 @@ namespace BiogasApp.Database;
 
 public class ApplicationDbContext : DbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+    private readonly ITenantContext? _tenant;
+
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options,
+        ITenantContext? tenant = null) : base(options)
     {
+        _tenant = tenant;
     }
+
+    private Guid? CurrentTenantId => _tenant?.TenantId;
+
+    private bool AllTenants => _tenant?.ViewAllTenants ?? false;
 
     public DbSet<Feedstock> Feedstocks => Set<Feedstock>();
     public DbSet<Project> Projects => Set<Project>();
@@ -1196,6 +1206,61 @@ public class ApplicationDbContext : DbContext
             foreach (var property in entityType.GetProperties())
             {
                 property.SetColumnName(ToSnakeCase(property.Name));
+            }
+        }
+
+        // ---------- tenant isolation ----------
+        modelBuilder.Entity<Project>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Enquiry>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<EnquiryProposal>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<EnquiryInvite>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SiteAssessment>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Datasheet>()
+            .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampTenant();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        StampTenant();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void StampTenant()
+    {
+        foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (entry.Entity.TenantId == Guid.Empty)
+                {
+                    entry.Entity.TenantId = CurrentTenantId
+                        ?? throw new InvalidOperationException(
+                            $"No tenant available for new {entry.Metadata.ClrType.Name}.");
+                }
+                else if (!AllTenants
+                    && CurrentTenantId.HasValue
+                    && entry.Entity.TenantId != CurrentTenantId.Value)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot create {entry.Metadata.ClrType.Name} for another tenant.");
+                }
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property(x => x.TenantId).IsModified = false;
             }
         }
     }

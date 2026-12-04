@@ -1,7 +1,10 @@
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Epc.Database.Entities;
 
-public class SiteAssessment : BaseEntity
+public class SiteAssessment : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
     public long ProjectId { get; set; }
 
     public string Name { get; set; } = string.Empty;

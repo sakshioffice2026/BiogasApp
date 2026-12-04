@@ -123,8 +123,9 @@ public class LayoutController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> GenerateDraft(
-        [FromBody] EpcGenerateLayoutRequest request,
+    [FromBody] EpcGenerateLayoutRequest request,
         CancellationToken cancellationToken)
     {
         var projectId = request is null ? 0 : EpcIdCodec.Decode(request.ProjectId);

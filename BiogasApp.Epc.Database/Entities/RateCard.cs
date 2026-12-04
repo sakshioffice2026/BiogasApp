@@ -1,9 +1,12 @@
 ﻿
 
+using BiogasApp.Utilities;
+
 namespace BiogasApp.Epc.Database.Entities;
 
-public class RateCard : BaseEntity
+public class RateCard : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
     public string ItemCode { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;

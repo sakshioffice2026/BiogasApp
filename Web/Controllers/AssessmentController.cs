@@ -141,6 +141,7 @@ public class AssessmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> Generate([FromBody] GenerateLayoutRequest request, CancellationToken cancellationToken)
     {
         var ctx = await LoadContextAsync(request.ProjectId, cancellationToken);

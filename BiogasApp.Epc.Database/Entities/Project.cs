@@ -1,9 +1,13 @@
 ﻿using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Epc.Database.Entities;
 
-public class Project : BaseEntity
+
+public class Project : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
+
     public string ProjectCode { get; set; } = string.Empty;
 
     public string Name { get; set; } = string.Empty;

@@ -140,8 +140,9 @@ public class EnquiryRepository : IEnquiryRepository
         var year = DateTime.UtcNow.Year;
         var prefix = $"ENQ-{year}-";
 
-        var count = await _db.Enquiries
-            .CountAsync(e => e.EnquiryNo.StartsWith(prefix), cancellationToken);
+     var count = await _db.Enquiries
+    .IgnoreQueryFilters()
+    .CountAsync(e => e.EnquiryNo.StartsWith(prefix), cancellationToken);
 
         return $"{prefix}{count + 1:D4}";
     }

@@ -56,6 +56,10 @@ public class EnquiryFormViewModel
 
     /// <summary>Personal invite token from the public link. Not shown to the customer.</summary>
     public string? Token { get; set; }
+
+    /// <summary>Company that receives an enquiry sent from the generic public link.</summary>
+    public Guid? Tenant { get; set; }
+
 }
 
 public class EnquiryDetailsViewModel

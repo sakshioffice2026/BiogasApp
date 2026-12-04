@@ -27,6 +27,13 @@
     var isAuth = User.Identity?.IsAuthenticated == true;
     var userRoles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
     var isSuperAdmin = User.IsInRole("SuperAdmin");
+    var viewingAllTenants = !string.Equals(
+        Context.Request.Cookies[Web.Services.TenantContext.ViewCookieName],
+        Web.Services.TenantContext.OwnTenantValue,
+        StringComparison.Ordinal);
+    var tenantViewReturnUrl = Context.Request.Method == "GET"
+        ? Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString
+        : null;
     var modulesValue = int.TryParse(User.FindFirstValue("Modules"), out var parsedModules) ? parsedModules : 0;
     if (isSuperAdmin) { modulesValue = (int)BiogasApp.Database.Enums.AppModule.All; }
     var hasBiogas = (modulesValue & (int)BiogasApp.Database.Enums.AppModule.Biogas) != 0;
@@ -232,8 +239,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                                           Navy sidebar, white compact header, slate canvas.
-                                           Scoped to ent-* so existing bp-* page styles keep working. */
+                                                   Navy sidebar, white compact header, slate canvas.
+                                                   Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1148,6 +1155,20 @@
         }
 
         <span class="ent-header__spacer"></span>
+
+        @if (isAuth && isSuperAdmin)
+        {
+            <!-- Tenant view (platform admin only) -->
+            <form asp-area="" asp-controller="Admin" asp-action="SetTenantView" method="post" class="m-0">
+                <input type="hidden" name="all" value="@(viewingAllTenants ? "false" : "true")" />
+                <input type="hidden" name="returnUrl" value="@tenantViewReturnUrl" />
+                <button type="submit"
+                        class="btn btn-sm @(viewingAllTenants ? "btn-warning" : "btn-outline-secondary")"
+                        title="@(viewingAllTenants ? "Switch to your own tenant only" : "Switch to all tenants")">
+                    @(viewingAllTenants ? "All tenants" : "My tenant")
+                </button>
+            </form>
+        }
 
         @if (isAuth)
         {

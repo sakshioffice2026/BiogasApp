@@ -95,8 +95,9 @@ public class EnquiryInviteRepository : IEnquiryInviteRepository
             return new EnquiryInviteValidationResult { IsValid = false };
         }
 
-        var invite = await _db.Set<EnquiryInvite>()
-            .FirstOrDefaultAsync(i => i.Token == token, cancellationToken);
+     var invite = await _db.Set<EnquiryInvite>()
+    .IgnoreQueryFilters()
+    .FirstOrDefaultAsync(i => i.Token == token, cancellationToken);
 
         if (invite == null || invite.Status != InviteStatus.Pending)
         {
@@ -113,6 +114,7 @@ public class EnquiryInviteRepository : IEnquiryInviteRepository
         return new EnquiryInviteValidationResult
         {
             IsValid = true,
+            TenantId = invite.TenantId,
             CustomerName = invite.CustomerName,
             Phone = invite.Phone,
             Email = invite.Email
@@ -129,8 +131,9 @@ public class EnquiryInviteRepository : IEnquiryInviteRepository
             return;
         }
 
-        var invite = await _db.Set<EnquiryInvite>()
-            .FirstOrDefaultAsync(i => i.Token == token && i.Status == InviteStatus.Pending, cancellationToken);
+     var invite = await _db.Set<EnquiryInvite>()
+    .IgnoreQueryFilters()
+    .FirstOrDefaultAsync(i => i.Token == token && i.Status == InviteStatus.Pending, cancellationToken);
 
         if (invite == null)
         {

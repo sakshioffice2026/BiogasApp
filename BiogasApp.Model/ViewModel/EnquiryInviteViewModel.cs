@@ -50,6 +50,7 @@ public class EnquiryInviteIndexViewModel
 public class EnquiryInviteValidationResult
 {
     public bool IsValid { get; set; }
+    public Guid TenantId { get; set; }
     public string? CustomerName { get; set; }
     public string? Phone { get; set; }
     public string? Email { get; set; }

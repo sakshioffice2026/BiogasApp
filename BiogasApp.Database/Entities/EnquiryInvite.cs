@@ -1,8 +1,9 @@
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
-public class EnquiryInvite
+public class EnquiryInvite : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid TenantId { get; set; }

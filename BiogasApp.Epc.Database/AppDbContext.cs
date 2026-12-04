@@ -1,12 +1,22 @@
 ﻿using BiogasApp.Epc.Database.Entities;
+using BiogasApp.Utilities;
 using Microsoft.EntityFrameworkCore;
 namespace BiogasApp.Epc.Database.Context;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    private readonly ITenantContext? _tenant;
+
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options,
+        ITenantContext? tenant = null) : base(options)
     {
+        _tenant = tenant;
     }
+
+    private Guid? CurrentTenantId => _tenant?.TenantId;
+
+    private bool AllTenants => _tenant?.ViewAllTenants ?? false;
 
     public DbSet<Enquiry> Enquiries => Set<Enquiry>();
     public DbSet<EnquiryStream> EnquiryStreams => Set<EnquiryStream>();
@@ -57,7 +67,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Remarks).HasMaxLength(1000);
             e.Property(x => x.PlantType).HasConversion<byte>();
             e.Property(x => x.IndustryType).HasConversion<byte>();
-            e.Property(x => x.Status).HasConversion<byte>();
+            e.HasQueryFilter(x => !x.IsDeleted && (AllTenants || x.TenantId == CurrentTenantId));
             e.HasQueryFilter(x => !x.IsDeleted);
         });
 
@@ -97,8 +107,8 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.SourceProposal)
                 .WithMany()
-                .HasForeignKey(x => x.SourceProposalId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .HasForeignKey(x => x.SourceProposalId);
+                          e.HasQueryFilter(x => !x.IsDeleted && (AllTenants || x.TenantId == CurrentTenantId));
             e.HasQueryFilter(x => !x.IsDeleted);
         });
 
@@ -133,12 +143,13 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.Project)
                 .WithMany(p => p.Proposals)
                 .HasForeignKey(x => x.ProjectId)
-                .OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Enquiry)
+                .e.HasOne(x => x.Enquiry)
                 .WithMany(p => p.Proposals)
                 .HasForeignKey(x => x.EnquiryId)
                 .OnDelete(DeleteBehavior.Cascade);
-        });
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+       
+    });
 
         modelBuilder.Entity<ProposalLineItem>(e =>
         {
@@ -258,12 +269,12 @@ public class AppDbContext : DbContext
             e.Property(x => x.PowerSideDeg).HasPrecision(6, 2);
             e.Property(x => x.GasOfftakeSideDeg).HasPrecision(6, 2);
             e.Property(x => x.Notes).HasMaxLength(1000);
-            e.Property(x => x.CreatedBy).HasMaxLength(150);
             e.HasOne(x => x.Project)
-                .WithMany()
-                .HasForeignKey(x => x.ProjectId)
-                .OnDelete(DeleteBehavior.Cascade);
-        });
+                    .WithMany()
+                    .HasForeignKey(x => x.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+                        });
 
         modelBuilder.Entity<SiteReceptor>(e =>
         {
@@ -463,10 +474,11 @@ public class AppDbContext : DbContext
             e.Property(x => x.Description).HasMaxLength(250);
             e.Property(x => x.Unit).HasMaxLength(20);
             e.Property(x => x.Rate).HasPrecision(14, 2);
-            e.Property(x => x.CurrencyCode).HasMaxLength(3).IsFixedLength();
             e.Property(x => x.EffectiveFrom).HasColumnType("date");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
         });
     }
+    
 
     public override int SaveChanges()
     {
@@ -488,6 +500,35 @@ public class AppDbContext : DbContext
         foreach (var entry in modified)
         {
             entry.Entity.UpdatedAt = DateTime.UtcNow;
+        }
+
+        StampTenant();
+    }
+
+    private void StampTenant()
+    {
+        foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (entry.Entity.TenantId == Guid.Empty)
+                {
+                    entry.Entity.TenantId = CurrentTenantId
+                        ?? throw new InvalidOperationException(
+                            $"No tenant available for new {entry.Metadata.ClrType.Name}.");
+                }
+                else if (!AllTenants
+                    && CurrentTenantId.HasValue
+                    && entry.Entity.TenantId != CurrentTenantId.Value)
+                {
+                    throw new InvalidOperationException(
+                        $"Cannot create {entry.Metadata.ClrType.Name} for another tenant.");
+                }
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property(x => x.TenantId).IsModified = false;
+            }
         }
     }
 }

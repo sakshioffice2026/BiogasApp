@@ -2,6 +2,7 @@ using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Web.Controllers;
 
@@ -91,7 +92,11 @@ public class EnquiryInviteController : Controller
         {
             Form = form,
             Invites = invites,
-            GenericLink = Url.Action("Create", "PublicEnquiry", null, Request.Scheme) ?? string.Empty
+            GenericLink = Url.Action(
+          "Create",
+          "PublicEnquiry",
+          new { tenant = User.FindFirstValue(AccountController.TenantIdClaim) },
+          Request.Scheme) ?? string.Empty
         };
     }
 }

@@ -1,4 +1,5 @@
 ﻿using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
@@ -7,7 +8,7 @@ namespace BiogasApp.Database.Entities;
 /// The source ids are strings (a Guid for Biogas, a long for EPC) and carry no
 /// foreign key, so neither project system is linked directly to the other.
 /// </summary>
-public class Datasheet
+public class Datasheet : ITenantOwned
 {
     public Guid Id { get; set; }
     public Guid TenantId { get; set; }

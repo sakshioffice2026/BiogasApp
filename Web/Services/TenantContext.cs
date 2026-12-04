@@ -5,6 +5,9 @@ namespace Web.Services;
 
 public sealed class TenantContext : ITenantContext
 {
+    public const string ViewCookieName = "tenant_view";
+    public const string OwnTenantValue = "own";
+
     private const string TenantIdClaim = "TenantId";
 
     private readonly IHttpContextAccessor _http;
@@ -42,8 +45,13 @@ public sealed class TenantContext : ITenantContext
         User?.Identity?.IsAuthenticated == true
         && User.IsInRole(RolePermissionMap.SuperAdmin);
 
-    public bool ViewAllTenants => !_override.HasValue && IsSuperAdmin;
-
+    public bool ViewAllTenants =>
+     !_override.HasValue
+     && IsSuperAdmin
+     && !string.Equals(
+         _http.HttpContext?.Request.Cookies[ViewCookieName],
+         OwnTenantValue,
+         StringComparison.Ordinal);
     public IDisposable UseTenant(Guid tenantId)
     {
         var previous = _override;

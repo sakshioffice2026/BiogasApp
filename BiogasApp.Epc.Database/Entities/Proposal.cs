@@ -1,9 +1,11 @@
 ﻿using BiogasApp.Epc.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Epc.Database.Entities;
 
-public class Proposal : BaseEntity
+public class Proposal : BaseEntity, ITenantOwned
 {
+    public Guid TenantId { get; set; }
     public long? ProjectId { get; set; }
 
     public long? EnquiryId { get; set; }

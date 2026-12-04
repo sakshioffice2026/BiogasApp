@@ -5,6 +5,7 @@ using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Web.Services;
 
 namespace Web.Controllers;
 
@@ -341,6 +342,37 @@ public class AdminController : Controller
         TempData["Success"] = "Tenant modules updated.";
         return RedirectToAction(nameof(Tenants));
     }
+
+    [HttpPost]
+    [Authorize(Roles = PlatformRole)]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetTenantView(bool all, string? returnUrl)
+    {
+        if (all)
+        {
+            Response.Cookies.Delete(TenantContext.ViewCookieName);
+        }
+        else
+        {
+            Response.Cookies.Append(
+                TenantContext.ViewCookieName,
+                TenantContext.OwnTenantValue,
+                new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    IsEssential = true
+                });
+        }
+
+        TempData["Success"] = all ? "Viewing all tenants." : "Viewing your own tenant only.";
+
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Index));
+    }
+
     // ------------------------------------------------------------------ Helpers
 
     private Guid? CurrentTenantId() =>
