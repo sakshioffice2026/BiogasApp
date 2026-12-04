@@ -1,11 +1,14 @@
 using BiogasApp.Database.Enums;
+using BiogasApp.Utilities;
 
 namespace BiogasApp.Database.Entities;
 
-public class Project
+public class Project : ITenantOwned
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
+
+    public Guid TenantId { get; set; }
     public string LocationCountry { get; set; } = string.Empty;
     public RegulatoryStandard RegulatoryStandard { get; set; }
     public decimal AmbientTempMinC { get; set; }

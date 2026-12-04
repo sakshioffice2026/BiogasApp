@@ -1,5 +1,21 @@
 @using System.Globalization
 @{
+    var megaRoles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
+    var megaIsSuperAdmin = User.IsInRole("SuperAdmin");
+    var megaModules = int.TryParse(User.FindFirst("Modules")?.Value, out var megaParsedModules) ? megaParsedModules : 0;
+    if (megaIsSuperAdmin) { megaModules = (int)BiogasApp.Database.Enums.AppModule.All; }
+    var megaHasBiogas = (megaModules & (int)BiogasApp.Database.Enums.AppModule.Biogas) != 0;
+    var megaHasEpc = (megaModules & (int)BiogasApp.Database.Enums.AppModule.Epc) != 0;
+    bool MegaCan(string permission) => User.Identity?.IsAuthenticated == true
+        && BiogasApp.Utilities.RolePermissionMap.HasAny(megaRoles, permission);
+
+    var canEnquiries = megaHasEpc && MegaCan(BiogasApp.Utilities.Permissions.EnquiriesView);
+    var canProposals = megaHasEpc && MegaCan(BiogasApp.Utilities.Permissions.ProposalsView);
+    var canProjects = megaHasEpc && MegaCan(BiogasApp.Utilities.Permissions.ProjectsView);
+    var canDesign = megaHasEpc && MegaCan(BiogasApp.Utilities.Permissions.DesignView);
+    var canDatasheets = (megaHasEpc || megaHasBiogas) && MegaCan(BiogasApp.Utilities.Permissions.DesignView);
+    var canReports = megaHasBiogas && MegaCan(BiogasApp.Utilities.Permissions.ReportsView);
+
     var megaRoute = ViewContext.RouteData.Values;
     var megaIsEpc = string.Equals(megaRoute["area"]?.ToString(), "Epc", StringComparison.OrdinalIgnoreCase);
     var megaCtrl = (megaRoute["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
@@ -36,39 +52,44 @@
     var pickHint = "Select project";
     string Hint(string text) => hasPid ? text : pickHint;
 
-    var sections = new (string Key, string Title, (string Label, string Hint, string Url)[] Items)[]
+    var allSections = new (string Key, string Title, (string Label, string Hint, string Url, bool Show)[] Items)[]
     {
-        ("A", "Project Engineering", new (string, string, string)[]
+        ("A", "Project Engineering", new (string, string, string, bool)[]
         {
-            ("Enquiries", "Intake", Url.Action("Index", "Enquiry", new { area = "Epc" })),
-            ("Proposals", "BOQ", Url.Action("Index", "Proposal", new { area = "Epc" })),
-            ("Projects", "All", projectList)
+            ("Enquiries", "Intake", Url.Action("Index", "Enquiry", new { area = "Epc" }), canEnquiries),
+            ("Proposals", "BOQ", Url.Action("Index", "Proposal", new { area = "Epc" }), canProposals),
+            ("Projects", "All", projectList, canProjects)
         }),
-        ("B", "Design & Engineering", new (string, string, string)[]
+        ("B", "Design & Engineering", new (string, string, string, bool)[]
         {
-            ("Design Basis", Hint("Specs"), overview),
-            ("Process Design", Hint("Sizing"), overview),
-            ("PFD", Hint("Flow"), ForProject("Drawing", "Index")),
-            ("Process Calculations", "Mass", Url.Action("Index", "Proposal", new { area = "Epc" })),
-            ("Hydraulic Calculations", Hint("TDH"), ForProject("Drawing", "Index"))
+            ("Design Basis", Hint("Specs"), overview, canProjects),
+            ("Process Design", Hint("Sizing"), overview, canProjects),
+            ("PFD", Hint("Flow"), ForProject("Drawing", "Index"), canDesign),
+            ("Process Calculations", "Mass", Url.Action("Index", "Proposal", new { area = "Epc" }), canProposals),
+            ("Hydraulic Calculations", Hint("TDH"), ForProject("Drawing", "Index"), canDesign)
         }),
-        ("C", "Documentation", new (string, string, string)[]
+        ("C", "Documentation", new (string, string, string, bool)[]
         {
-            ("Drawings", Hint("Register"), ForProject("Drawing", "Register")),
-            ("P&ID", Hint("Editor"), ForProject("Pid", "Index")),
-            ("Equipment Register", Hint("Tags"), ForProject("Drawing", "Index")),
-            ("Equipment Datasheets", "MDS", datasheets),
-            ("Instrument Schedule", Hint("I/O"), ForProject("Drawing", "Index")),
-            ("Reports", "Analytics", Url.Action("Index", "Reports", new { area = "" }))
+            ("Drawings", Hint("Register"), ForProject("Drawing", "Register"), canDesign),
+            ("P&ID", Hint("Editor"), ForProject("Pid", "Index"), canDesign),
+            ("Equipment Register", Hint("Tags"), ForProject("Drawing", "Index"), canDesign),
+            ("Equipment Datasheets", "MDS", datasheets, canDatasheets),
+            ("Instrument Schedule", Hint("I/O"), ForProject("Drawing", "Index"), canDesign),
+            ("Reports", "Analytics", Url.Action("Index", "Reports", new { area = "" }), canReports)
         }),
-        ("D", "Site & Layout", new (string, string, string)[]
+        ("D", "Site & Layout", new (string, string, string, bool)[]
         {
-            ("Site Assessment", Hint("Survey"), ForProject("Site", "Index")),
-            ("Site Layout", Hint("Zoning"), ForProject("Layout", "Index")),
-            ("Equipment Positioning", Hint("GA"), ForProject("Layout", "Editor")),
-            ("Plot Plan", Hint("Master"), ForProject("Site", "Edit"))
+            ("Site Assessment", Hint("Survey"), ForProject("Site", "Index"), canDesign),
+            ("Site Layout", Hint("Zoning"), ForProject("Layout", "Index"), canDesign),
+            ("Equipment Positioning", Hint("GA"), ForProject("Layout", "Editor"), canDesign),
+            ("Plot Plan", Hint("Master"), ForProject("Site", "Edit"), canDesign)
         })
     };
+
+    var sections = allSections
+        .Select(s => (s.Key, s.Title, Items: s.Items.Where(i => i.Show).ToArray()))
+        .Where(s => s.Items.Length > 0)
+        .ToArray();
 
     var plants = new (int Type, string Code, string Tag, string Tone)[]
     {
@@ -76,6 +97,7 @@
         (2, "STP", "Sewage", "is-stp"),
         (3, "ZLD", "Zero Liquid", "is-zld")
     };
+    plants = plants.Where(_ => canProjects).ToArray();
 }
 
 <div class="ent-mega" id="entEpcMega" role="dialog" aria-labelledby="entEpcMegaTitle" hidden>
@@ -142,28 +164,31 @@
             </div>
         }
 
-        <div class="ent-mega__col is-plants">
-            <h3 class="ent-mega__coltitle">
-                <b>E</b>
-                <span>Process Plants</span>
-            </h3>
+        @if (plants.Length > 0)
+        {
+            <div class="ent-mega__col is-plants">
+                <h3 class="ent-mega__coltitle">
+                    <b>E</b>
+                    <span>Process Plants</span>
+                </h3>
 
-            <ul class="ent-mega__list">
-                @foreach (var p in plants)
-                {
-                    <li>
-                        <a class="ent-mega__item ent-mega__plant @p.Tone"
-                           asp-area="Epc"
-                           asp-controller="Hub"
-                           asp-action="Index"
-                           asp-route-plantType="@p.Type">
-                            <span>@p.Code</span>
-                            <small>@p.Tag</small>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </div>
+                <ul class="ent-mega__list">
+                    @foreach (var p in plants)
+                    {
+                        <li>
+                            <a class="ent-mega__item ent-mega__plant @p.Tone"
+                               asp-area="Epc"
+                               asp-controller="Hub"
+                               asp-action="Index"
+                               asp-route-plantType="@p.Type">
+                                <span>@p.Code</span>
+                                <small>@p.Tag</small>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
     </div>
 </div>
 

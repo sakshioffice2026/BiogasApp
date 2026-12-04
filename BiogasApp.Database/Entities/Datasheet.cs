@@ -10,7 +10,7 @@ namespace BiogasApp.Database.Entities;
 public class Datasheet
 {
     public Guid Id { get; set; }
-
+    public Guid TenantId { get; set; }
     public DatasheetSourceSystem SourceSystem { get; set; }
     public string SourceProjectId { get; set; } = string.Empty;
     public string SourceEquipmentId { get; set; } = string.Empty;

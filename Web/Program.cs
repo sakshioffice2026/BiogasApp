@@ -41,6 +41,7 @@ builder.Services
 // ---------- Authorization (module + role permissions) ----------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 // ---------- Repositories ----------
 builder.Services.AddScoped<IUnitOfWork, UnitOfWorks>();
 builder.Services.AddScoped<IAccount, AccountRepository>();

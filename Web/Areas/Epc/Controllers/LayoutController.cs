@@ -5,6 +5,7 @@ using BiogasApp.Epc.Model.DTOs;
 using BiogasApp.Model.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Areas.Epc.Controllers;
 
@@ -95,6 +96,7 @@ public class LayoutController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> ExportDxf(long projectId, long layoutId, CancellationToken cancellationToken)
     {
         var source = await _layouts.GetAsync(layoutId, cancellationToken);
@@ -140,6 +142,7 @@ public class LayoutController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> Evaluate([FromBody] LayoutDto layout, CancellationToken cancellationToken)
     {
         var projectId = layout is null ? 0 : EpcIdCodec.Decode(layout.ProjectId);
@@ -202,6 +205,7 @@ public class LayoutController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> DownloadDxf(Guid id, CancellationToken cancellationToken)
     {
         var layoutId = EpcIdCodec.Decode(id);

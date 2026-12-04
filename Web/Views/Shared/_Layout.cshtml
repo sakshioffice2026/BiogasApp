@@ -25,7 +25,32 @@
     var isEpc = area == "epc";
 
     var isAuth = User.Identity?.IsAuthenticated == true;
-    var isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
+    var userRoles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+    var isSuperAdmin = User.IsInRole("SuperAdmin");
+    var modulesValue = int.TryParse(User.FindFirstValue("Modules"), out var parsedModules) ? parsedModules : 0;
+    if (isSuperAdmin) { modulesValue = (int)BiogasApp.Database.Enums.AppModule.All; }
+    var hasBiogas = (modulesValue & (int)BiogasApp.Database.Enums.AppModule.Biogas) != 0;
+    var hasEpc = (modulesValue & (int)BiogasApp.Database.Enums.AppModule.Epc) != 0;
+    bool Can(string permission) => isAuth && BiogasApp.Utilities.RolePermissionMap.HasAny(userRoles, permission);
+
+    var showDashboard = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsView);
+    var showBioProjects = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsView);
+    var showEpcHub = hasEpc && Can(BiogasApp.Utilities.Permissions.ProjectsView);
+    var showDrawings = hasBiogas && Can(BiogasApp.Utilities.Permissions.DesignView);
+    var showDatasheets = (hasBiogas || hasEpc) && Can(BiogasApp.Utilities.Permissions.DesignView);
+    var showFeedstock = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsView);
+    var showAssessments = hasBiogas && Can(BiogasApp.Utilities.Permissions.DesignView);
+    var showBioEnquiries = hasBiogas && Can(BiogasApp.Utilities.Permissions.EnquiriesView);
+    var showReports = hasBiogas && Can(BiogasApp.Utilities.Permissions.ReportsView);
+    var showAdminUsers = Can(BiogasApp.Utilities.Permissions.AdminUsers);
+    var showAdminTenants = Can(BiogasApp.Utilities.Permissions.AdminTenants);
+    var showSearch = (hasBiogas || hasEpc) && Can(BiogasApp.Utilities.Permissions.ProjectsView);
+    var canNewBioProject = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsEdit);
+    var canNewEpcProject = hasEpc && Can(BiogasApp.Utilities.Permissions.ProjectsEdit);
+    var canNewEpcEnquiry = hasEpc && Can(BiogasApp.Utilities.Permissions.EnquiriesEdit);
+    var canNewBioEnquiry = hasBiogas && Can(BiogasApp.Utilities.Permissions.EnquiriesEdit);
+    var canNewBioScenario = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsEdit);
+    var showNew = canNewBioProject || canNewEpcProject || canNewEpcEnquiry || canNewBioEnquiry;
     var fullBleed = isAuth && ViewData["FullBleed"] is true;
 
     var plantFilter = Context.Request.Query["plantType"].ToString();
@@ -207,8 +232,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                                   Navy sidebar, white compact header, slate canvas.
-                                   Scoped to ent-* so existing bp-* page styles keep working. */
+                                           Navy sidebar, white compact header, slate canvas.
+                                           Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1106,7 +1131,7 @@
             </a>
         }
 
-        @if (isAuth)
+        @if (isAuth && showSearch)
         {
             <div class="ent-gsearch" id="entSearch" role="search">
                 <svg class="ent-gsearch__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
@@ -1126,34 +1151,52 @@
 
         @if (isAuth)
         {
-            <!-- New -->
-            <div class="dropdown">
-                <button class="ent-newbtn"
-                        type="button"
-                        data-bs-toggle="dropdown"
-                        aria-expanded="false"
-                        aria-label="Create new">
-                    @Icon("plus")
-                    <span>New</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end ent-menu">
-                    @if (projectSystem == "Biogas" && bioProjectId != Guid.Empty)
-                    {
-                        <li><h6 class="dropdown-header ent-menu__label">This project</h6></li>
-                        <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Feed scenario</a></li>
-                        <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Compare scenarios</a></li>
-                        <li><hr class="dropdown-divider" /></li>
-                    }
-                    <li><a class="dropdown-item" asp-area="" asp-controller="Project" asp-action="Create">Biogas project</a></li>
-                    <li><a class="dropdown-item" asp-area="Epc" asp-controller="Project" asp-action="Create">EPC project</a></li>
-                    <li><hr class="dropdown-divider" /></li>
-                    <li><a class="dropdown-item" asp-area="Epc" asp-controller="Enquiry" asp-action="Create">EPC enquiry</a></li>
-                    @if (isAdmin)
-                    {
-                        <li><a class="dropdown-item" asp-area="" asp-controller="Enquiry" asp-action="Create">Biogas enquiry</a></li>
-                    }
-                </ul>
-            </div>
+            if (showNew || (projectSystem == "Biogas" && bioProjectId != Guid.Empty && canNewBioScenario))
+            {
+                <!-- New -->
+                <div class="dropdown">
+                    <button class="ent-newbtn"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="Create new">
+                        @Icon("plus")
+                        <span>New</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end ent-menu">
+                        @if (projectSystem == "Biogas" && bioProjectId != Guid.Empty && canNewBioScenario)
+                        {
+                            <li><h6 class="dropdown-header ent-menu__label">This project</h6></li>
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Mixer" asp-route-projectId="@bioProjectId">Feed scenario</a></li>
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Compare scenarios</a></li>
+                            @if (showNew)
+                            {
+                                <li><hr class="dropdown-divider" /></li>
+                            }
+                        }
+                        @if (canNewBioProject)
+                        {
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Project" asp-action="Create">Biogas project</a></li>
+                        }
+                        @if (canNewEpcProject)
+                        {
+                            <li><a class="dropdown-item" asp-area="Epc" asp-controller="Project" asp-action="Create">EPC project</a></li>
+                        }
+                        @if ((canNewBioProject || canNewEpcProject) && (canNewEpcEnquiry || canNewBioEnquiry))
+                        {
+                            <li><hr class="dropdown-divider" /></li>
+                        }
+                        @if (canNewEpcEnquiry)
+                        {
+                            <li><a class="dropdown-item" asp-area="Epc" asp-controller="Enquiry" asp-action="Create">EPC enquiry</a></li>
+                        }
+                        @if (canNewBioEnquiry)
+                        {
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Enquiry" asp-action="Create">Biogas enquiry</a></li>
+                        }
+                    </ul>
+                </div>
+            }
 
             <!-- Account -->
             <div class="dropdown">
@@ -1211,60 +1254,84 @@
             <nav class="ent-side__nav" aria-label="Main navigation">
                 <ul class="ent-nav">
 
-                    <li>
-                        <a class="ent-link @Act(On("", "dashboard"))" title="Dashboard"
-                           asp-area="" asp-controller="Dashboard" asp-action="Index"
-                           aria-current="@Cur(On("", "dashboard"))">
-                            @Icon("dashboard")<span class="ent-link__label">Dashboard</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("", "project", "simulation", "workflow"))" title="Projects"
-                           asp-area="" asp-controller="Project" asp-action="Index"
-                           aria-current="@Cur(On("", "project", "simulation", "workflow"))">
-                            @Icon("projects")<span class="ent-link__label">Projects</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("epc", "hub"))" title="EPC Hub"
-                           asp-area="Epc" asp-controller="Hub" asp-action="Index"
-                           aria-current="@Cur(On("epc", "hub"))">
-                            @Icon("plant")<span class="ent-link__label">EPC Hub</span>
-                        </a>
-                    </li>
+                    @if (showDashboard)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("", "dashboard"))" title="Dashboard"
+                               asp-area="" asp-controller="Dashboard" asp-action="Index"
+                               aria-current="@Cur(On("", "dashboard"))">
+                                @Icon("dashboard")<span class="ent-link__label">Dashboard</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showBioProjects)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("", "project", "simulation", "workflow"))" title="Projects"
+                               asp-area="" asp-controller="Project" asp-action="Index"
+                               aria-current="@Cur(On("", "project", "simulation", "workflow"))">
+                                @Icon("projects")<span class="ent-link__label">Projects</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showEpcHub)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("epc", "hub"))" title="EPC Hub"
+                               asp-area="Epc" asp-controller="Hub" asp-action="Index"
+                               aria-current="@Cur(On("epc", "hub"))">
+                                @Icon("plant")<span class="ent-link__label">EPC Hub</span>
+                            </a>
+                        </li>
+                    }
 
-                    <li>
-                        <a class="ent-link @Act(isDrawingSection)" title="Drawings &amp; P&amp;ID"
-                           asp-area="" asp-controller="Cad" asp-action="Projects"
-                           aria-current="@Cur(isDrawingSection)">
-                            @Icon("drawings")<span class="ent-link__label">Drawings &amp; P&amp;ID</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(isDatasheetSection)" title="Datasheets"
-                           asp-area="" asp-controller="Datasheets" asp-action="Index"
-                           aria-current="@Cur(isDatasheetSection)">
-                            @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="ent-link @Act(On("", "feedstock"))" title="Feedstock"
-                           asp-area="" asp-controller="Feedstock" asp-action="Index"
-                           aria-current="@Cur(On("", "feedstock"))">
-                            @Icon("feedstock")<span class="ent-link__label">Feedstock</span>
-                        </a>
-                    </li>
+                    @if (showDrawings)
+                    {
+                        <li>
+                            <a class="ent-link @Act(isDrawingSection)" title="Drawings &amp; P&amp;ID"
+                               asp-area="" asp-controller="Cad" asp-action="Projects"
+                               aria-current="@Cur(isDrawingSection)">
+                                @Icon("drawings")<span class="ent-link__label">Drawings &amp; P&amp;ID</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showDatasheets)
+                    {
+                        <li>
+                            <a class="ent-link @Act(isDatasheetSection)" title="Datasheets"
+                               asp-area="" asp-controller="Datasheets" asp-action="Index"
+                               aria-current="@Cur(isDatasheetSection)">
+                                @Icon("datasheet")<span class="ent-link__label">Datasheets</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showFeedstock)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("", "feedstock"))" title="Feedstock"
+                               asp-area="" asp-controller="Feedstock" asp-action="Index"
+                               aria-current="@Cur(On("", "feedstock"))">
+                                @Icon("feedstock")<span class="ent-link__label">Feedstock</span>
+                            </a>
+                        </li>
+                    }
 
-                    <li class="ent-nav__group" role="presentation">Biogas</li>
+                    @if (showAssessments || showBioEnquiries)
+                    {
+                        <li class="ent-nav__group" role="presentation">Biogas</li>
+                    }
 
-                    <li>
-                        <a class="ent-link @Act(On("", "assessment"))" title="Site assessments"
-                           asp-area="" asp-controller="Assessment" asp-action="Index"
-                           aria-current="@Cur(On("", "assessment"))">
-                            @Icon("assessment")<span class="ent-link__label">Site assessments</span>
-                        </a>
-                    </li>
-                    @if (isAdmin)
+                    @if (showAssessments)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("", "assessment"))" title="Site assessments"
+                               asp-area="" asp-controller="Assessment" asp-action="Index"
+                               aria-current="@Cur(On("", "assessment"))">
+                                @Icon("assessment")<span class="ent-link__label">Site assessments</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showBioEnquiries)
                     {
                         <li>
                             <a class="ent-link @Act(On("", "enquiry"))" title="Biogas enquiries"
@@ -1275,16 +1342,42 @@
                         </li>
                     }
 
-                    <li class="ent-nav__divider" role="presentation"></li>
+                    @if (showReports)
+                    {
+                        <li class="ent-nav__divider" role="presentation"></li>
+                        <li>
+                            <a class="ent-link @Act(On("", "reports"))" title="Reports"
+                               asp-area="" asp-controller="Reports" asp-action="Index"
+                               aria-current="@Cur(On("", "reports"))">
+                                @Icon("reports")<span class="ent-link__label">Reports</span>
+                            </a>
+                        </li>
+                    }
 
-
-                    <li>
-                        <a class="ent-link @Act(On("", "reports"))" title="Reports"
-                           asp-area="" asp-controller="Reports" asp-action="Index"
-                           aria-current="@Cur(On("", "reports"))">
-                            @Icon("reports")<span class="ent-link__label">Reports</span>
-                        </a>
-                    </li>
+                    @if (showAdminUsers || showAdminTenants)
+                    {
+                        <li class="ent-nav__group" role="presentation">Administration</li>
+                        @if (showAdminUsers)
+                        {
+                            <li>
+                                <a class="ent-link @Act(On("", "admin") && action == "users")" title="Users"
+                                   asp-area="" asp-controller="Admin" asp-action="Users"
+                                   aria-current="@Cur(On("", "admin") && action == "users")">
+                                    @Icon("admin")<span class="ent-link__label">Users</span>
+                                </a>
+                            </li>
+                        }
+                        @if (showAdminTenants)
+                        {
+                            <li>
+                                <a class="ent-link @Act(On("", "admin") && action == "tenants")" title="Tenants"
+                                   asp-area="" asp-controller="Admin" asp-action="Tenants"
+                                   aria-current="@Cur(On("", "admin") && action == "tenants")">
+                                    @Icon("admin")<span class="ent-link__label">Tenants</span>
+                                </a>
+                            </li>
+                        }
+                    }
 
                 </ul>
             </nav>
@@ -1295,7 +1388,10 @@
             </div>
         </aside>
         <div class="ent-backdrop" data-ent-backdrop></div>
-        <partial name="_EpcMegaMenu" optional="true" />
+        @if (hasEpc && Can(BiogasApp.Utilities.Permissions.ProjectsView))
+        {
+            <partial name="_EpcMegaMenu" optional="true" />
+        }
     }
 
     <div class="ent-shell @(hasProject ? "has-context" : string.Empty)">
@@ -1362,7 +1458,7 @@
                            asp-area="" asp-controller="Simulation" asp-action="Scenarios" asp-route-projectId="@bioProjectId">Scenarios</a>
                         <a class="ent-tab @Act(On("", "simulation") && action == "risk")" aria-current="@Cur(On("", "simulation") && action == "risk")"
                            asp-area="" asp-controller="Simulation" asp-action="Risk" asp-route-projectId="@bioProjectId">Risk analysis</a>
-                       }
+                    }
                 </nav>
             </div>
         }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BiogasApp.Business.Engine;
 using BiogasApp.Business.Financial;
 using BiogasApp.Business.Rules;
@@ -8,6 +7,8 @@ using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -134,6 +135,7 @@ public class SimulationController : Controller
     }
 
     [HttpPost]
+    [RequiresView]
     public async Task<IActionResult> Preview([FromBody] MixerViewModel model, CancellationToken cancellationToken)
     {
         var project = await _projects.GetByIdAsync(model.ProjectId, cancellationToken);
@@ -516,8 +518,9 @@ public class SimulationController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> RunSensitivity(
-        [FromBody] SensitivityRequestDto request,
+    [FromBody] SensitivityRequestDto request,
         CancellationToken cancellationToken)
     {
         if (request == null || request.Ranges == null || request.Ranges.Count == 0 || request.Ranges.Count > 10)

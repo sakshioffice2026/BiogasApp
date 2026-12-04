@@ -10,6 +10,7 @@ using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -197,6 +198,7 @@ public class AssessmentController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> Evaluate([FromBody] LayoutDto layout, CancellationToken cancellationToken)
     {
         var ctx = await LoadContextAsync(layout.ProjectId, cancellationToken);

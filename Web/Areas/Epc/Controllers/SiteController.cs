@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Text.Json;
+using Web.Authorization;
 
 namespace Web.Areas.Epc.Controllers;
 
@@ -122,6 +123,7 @@ public class SiteController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public IActionResult ImportDxf(IFormFile? file)
     {
         if (file is null || file.Length == 0)

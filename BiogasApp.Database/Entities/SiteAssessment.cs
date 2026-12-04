@@ -5,6 +5,7 @@ namespace BiogasApp.Database.Entities;
 public class SiteAssessment
 {
     public Guid Id { get; set; }
+    public Guid TenantId { get; set; }
     public string Name { get; set; } = string.Empty;
     public Guid? EnquiryId { get; set; }
     public Guid? ProjectId { get; set; }

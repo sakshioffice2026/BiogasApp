@@ -6,6 +6,7 @@ public class EnquiryProposal
 {
     public Guid Id { get; set; }
     public Guid EnquiryId { get; set; }
+    public Guid TenantId { get; set; }
     public string ProposalNo { get; set; } = string.Empty;
     public int Version { get; set; } = 1;
 

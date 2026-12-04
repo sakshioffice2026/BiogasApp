@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using BiogasApp.Database.Enums;
 using BiogasApp.Epc.Business;
 using BiogasApp.Epc.Business.Contracts;
@@ -8,6 +6,9 @@ using BiogasApp.Epc.Model.ViewModel;
 using BiogasApp.Model.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Web.Authorization;
 
 
 namespace Web.Areas.Epc.Controllers;
@@ -204,6 +205,7 @@ public class PidController : Controller
     }
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> ExportDxf(long projectId, long pidDiagramId, CancellationToken cancellationToken)
     {
         if (!await OwnsAsync(projectId, pidDiagramId, cancellationToken)) return NotFound();
@@ -219,9 +221,9 @@ public class PidController : Controller
             return RedirectToAction(nameof(Index), new { projectId, pidDiagramId });
         }
     }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> ExportPdf(long projectId, long pidDiagramId, CancellationToken cancellationToken)
     {
         if (!await OwnsAsync(projectId, pidDiagramId, cancellationToken)) return NotFound();

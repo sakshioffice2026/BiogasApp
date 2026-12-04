@@ -5,7 +5,7 @@ namespace BiogasApp.Epc.Database.Entities;
 public class Enquiry : BaseEntity
 {
     public string EnquiryNo { get; set; } = string.Empty;
-
+    public Guid TenantId { get; set; }
     public string ClientName { get; set; } = string.Empty;
 
     public string? ContactPerson { get; set; }

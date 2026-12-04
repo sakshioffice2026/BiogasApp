@@ -4,6 +4,7 @@ using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -95,6 +96,7 @@ public class SiteController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public IActionResult ImportDxf(IFormFile? file)
     {
         if (file == null || file.Length == 0)

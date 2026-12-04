@@ -5,7 +5,7 @@ namespace BiogasApp.Database.Entities;
 public class EnquiryInvite
 {
     public Guid Id { get; set; }
-
+    public Guid TenantId { get; set; }
     public string Token { get; set; } = string.Empty;
 
     public string CustomerName { get; set; } = string.Empty;

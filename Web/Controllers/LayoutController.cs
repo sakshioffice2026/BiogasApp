@@ -10,6 +10,7 @@ using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -44,8 +45,8 @@ public class LayoutController : Controller
         _simulations = simulations;
         _cad = cad;
     }
-
     [HttpGet]
+    [RequiresEdit]
     public async Task<IActionResult> Editor(Guid projectId, CancellationToken cancellationToken)
     {
         var project = await _projects.GetByIdAsync(projectId, cancellationToken);
@@ -142,6 +143,7 @@ public class LayoutController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> Evaluate([FromBody] LayoutDto layout, CancellationToken cancellationToken)
     {
         var ctx = await LoadContextAsync(layout.ProjectId, cancellationToken);
@@ -196,6 +198,7 @@ public class LayoutController : Controller
     }
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequiresView]
     public async Task<IActionResult> DownloadDxf(Guid id, CancellationToken cancellationToken)
     {
         var layout = await _layouts.GetByIdAsync(id, cancellationToken);
