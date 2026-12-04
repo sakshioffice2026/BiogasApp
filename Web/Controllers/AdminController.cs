@@ -1,9 +1,10 @@
-using System.Security.Claims;
 using BiogasApp.Database.Entities;
+using BiogasApp.Database.Enums;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Web.Controllers;
 
@@ -105,6 +106,36 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetUserModules(Guid id, bool biogas, bool epc, CancellationToken cancellationToken)
+    {
+        if (id == CurrentUserId())
+        {
+            TempData["Error"] = "You cannot change your own module access.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        var users = await _admin.GetUsersAsync(ScopeTenantId(), cancellationToken);
+        var target = users.FirstOrDefault(u => u.Id == id);
+        if (target == null)
+        {
+            return NotFound();
+        }
+
+        var modules = AppModule.None;
+        if (biogas) modules |= AppModule.Biogas;
+        if (epc) modules |= AppModule.Epc;
+
+        if (!User.IsInRole(PlatformRole))
+        {
+            modules &= target.TenantModules;
+        }
+
+        await _admin.SetUserModulesAsync(id, modules, cancellationToken);
+        TempData["Success"] = "User module access updated.";
+        return RedirectToAction(nameof(Users));
+    }
     // ------------------------------------------------------------------ Rate cards
 
     [HttpGet]
@@ -284,6 +315,32 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Tenants));
     }
 
+    [HttpPost]
+    [Authorize(Roles = PlatformRole)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetTenantModules(Guid id, bool biogas, bool epc, CancellationToken cancellationToken)
+    {
+        var tenant = await _tenants.GetByIdAsync(id, cancellationToken);
+        if (tenant == null)
+        {
+            return NotFound();
+        }
+
+        var modules = AppModule.None;
+        if (biogas) modules |= AppModule.Biogas;
+        if (epc) modules |= AppModule.Epc;
+
+        if (modules == AppModule.None)
+        {
+            TempData["Error"] = "A tenant needs at least one module.";
+            return RedirectToAction(nameof(Tenants));
+        }
+
+        tenant.Modules = modules;
+        await _tenants.UpdateAsync(tenant, cancellationToken);
+        TempData["Success"] = "Tenant modules updated.";
+        return RedirectToAction(nameof(Tenants));
+    }
     // ------------------------------------------------------------------ Helpers
 
     private Guid? CurrentTenantId() =>

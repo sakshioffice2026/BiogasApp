@@ -5,15 +5,19 @@ using BiogasApp.Database;
 using BiogasApp.Repositories.Contracts;
 using BiogasApp.Repositories.Repositories;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Web.Areas.Epc;
+using Web.Authorization;
 using Web.Workspace;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- MVC ----------
-builder.Services.AddControllersWithViews();
-
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Conventions.Add(new AccessConvention());
+});
 // ---------- Database (MySQL) ----------
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing in appsettings.json.");
@@ -34,6 +38,9 @@ builder.Services
         options.SlidingExpiration = true;
     });
 
+// ---------- Authorization (module + role permissions) ----------
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
 // ---------- Repositories ----------
 builder.Services.AddScoped<IUnitOfWork, UnitOfWorks>();
 builder.Services.AddScoped<IAccount, AccountRepository>();

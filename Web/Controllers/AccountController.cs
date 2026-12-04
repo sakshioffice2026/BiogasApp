@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BiogasApp.Model;
+using BiogasApp.Database.Enums;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authentication;
@@ -13,6 +14,7 @@ public class AccountController : Controller
 {
     public const string TenantIdClaim = "TenantId";
     public const string TenantNameClaim = "TenantName";
+    public const string ModulesClaim = "Modules";
 
     private readonly IAccount _accounts;
     private readonly ILogger<AccountController> _logger;
@@ -29,7 +31,9 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Project");
+            return RedirectToLanding(
+                User.FindFirstValue(ClaimTypes.Role),
+                (AppModule)(int.TryParse(User.FindFirstValue(ModulesClaim), out var m) ? m : 0));
         }
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -59,7 +63,7 @@ public class AccountController : Controller
             return LocalRedirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Project");
+        return RedirectToLanding(user.RoleName, user.Modules);
     }
 
     [HttpGet]
@@ -68,7 +72,9 @@ public class AccountController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Project");
+            return RedirectToLanding(
+                User.FindFirstValue(ClaimTypes.Role),
+                (AppModule)(int.TryParse(User.FindFirstValue(ModulesClaim), out var m) ? m : 0));
         }
 
         return View(new RegisterViewModel());
@@ -99,7 +105,7 @@ public class AccountController : Controller
 
         await SignInAsync(user, false);
         TempData["Success"] = "Account created.";
-        return RedirectToAction("Index", "Project");
+        return RedirectToLanding(user.RoleName, user.Modules);
     }
 
     [HttpPost]
@@ -192,7 +198,8 @@ public class AccountController : Controller
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.RoleName),
             new(TenantIdClaim, user.TenantId.ToString()),
-            new(TenantNameClaim, user.TenantName)
+            new(TenantNameClaim, user.TenantName),
+            new(ModulesClaim, ((int)(user.RoleName == "SuperAdmin" ? AppModule.All : user.Modules)).ToString())
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -205,5 +212,25 @@ public class AccountController : Controller
                 IsPersistent = persistent,
                 ExpiresUtc = DateTimeOffset.UtcNow.AddHours(persistent ? 24 * 14 : 8)
             });
+    }
+
+    private IActionResult RedirectToLanding(string? role, AppModule modules)
+    {
+        var hasBiogas = modules.HasFlag(AppModule.Biogas);
+        var hasEpc = modules.HasFlag(AppModule.Epc);
+
+        if (role == "SalesPerson")
+        {
+            return hasBiogas
+                ? RedirectToAction("Index", "Enquiry")
+                : RedirectToAction("Index", "Enquiry", new { area = "Epc" });
+        }
+
+        if (!hasBiogas && hasEpc)
+        {
+            return RedirectToAction("Index", "Hub", new { area = "Epc" });
+        }
+
+        return RedirectToAction("Index", "Project");
     }
 }

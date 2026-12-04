@@ -1,3 +1,4 @@
+using BiogasApp.Database.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace BiogasApp.Model.ViewModel;
@@ -16,6 +17,8 @@ public class AdminUserViewModel
     public string Email { get; set; } = string.Empty;
     public string RoleName { get; set; } = string.Empty;
     public string TenantName { get; set; } = string.Empty;
+    public AppModule Modules { get; set; } = AppModule.All;
+    public AppModule TenantModules { get; set; } = AppModule.All;
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
 }

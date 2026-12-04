@@ -23,6 +23,7 @@ public class AccountRepository : IAccount
         RoleName = u.Role!.Name,
         FullName = u.FullName,
         Email = u.Email,
+        Modules = u.Modules & u.Tenant!.Modules,
         IsActive = u.IsActive,
         CreatedAt = u.CreatedAt
     };

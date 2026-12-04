@@ -1,4 +1,5 @@
 using BiogasApp.Database;
+using BiogasApp.Database.Enums;
 using BiogasApp.Model;
 using BiogasApp.Model.ViewModel;
 using BiogasApp.Repositories.Contracts;
@@ -79,6 +80,8 @@ public class AdminRepository : IAdminRepository
                 Email = u.Email,
                 RoleName = u.Role!.Name,
                 TenantName = u.Tenant!.Name,
+                Modules = u.Modules,
+                TenantModules = u.Tenant!.Modules,
                 IsActive = u.IsActive,
                 CreatedAt = u.CreatedAt
             })
@@ -119,6 +122,17 @@ public class AdminRepository : IAdminRepository
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <exception cref="KeyNotFoundException">User does not exist.</exception>
+    public async Task SetUserModulesAsync(Guid userId, AppModule modules, CancellationToken cancellationToken = default)
+    {
+        var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new KeyNotFoundException($"User {userId} was not found.");
+
+        if (user.Modules == modules) return;
+
+        user.Modules = modules;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
     public Task<List<ExceptionLogItemViewModel>> GetRecentExceptionsAsync(
         int count = 50,
         CancellationToken cancellationToken = default)

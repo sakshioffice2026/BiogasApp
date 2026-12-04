@@ -1,3 +1,4 @@
+@using BiogasApp.Database.Enums
 @model List<BiogasApp.Model.TenantModel>
 @{
     ViewData["Title"] = "Tenants";
@@ -35,6 +36,7 @@ else
                 <thead>
                     <tr>
                         <th scope="col">Name</th>
+                        <th scope="col">Modules</th>
                         <th scope="col">Status</th>
                         <th scope="col">Created</th>
                         <th scope="col" class="text-end">Actions</th>
@@ -45,6 +47,23 @@ else
                     {
                         <tr>
                             <td><strong>@t.Name</strong></td>
+                            <td>
+                                <form method="post" asp-action="SetTenantModules" class="d-flex align-items-center gap-3">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="checkbox" id="t-biogas-@t.Id" name="biogas" value="true"
+                                               checked="@(t.Modules.HasFlag(AppModule.Biogas))" />
+                                        <label class="form-check-label" for="t-biogas-@t.Id">Biogas</label>
+                                    </div>
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="checkbox" id="t-epc-@t.Id" name="epc" value="true"
+                                               checked="@(t.Modules.HasFlag(AppModule.Epc))" />
+                                        <label class="form-check-label" for="t-epc-@t.Id">EPC</label>
+                                    </div>
+                                    <button type="submit" class="bp-btn bp-btn--ghost">Save</button>
+                                </form>
+                            </td>
                             <td>
                                 <span class="badge @(t.IsActive ? "text-bg-success" : "text-bg-secondary")">
                                     @(t.IsActive ? "Active" : "Inactive")

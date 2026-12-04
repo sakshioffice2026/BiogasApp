@@ -1,3 +1,5 @@
+using BiogasApp.Database.Enums;
+
 namespace BiogasApp.Model;
 
 public class AppUserModel
@@ -10,5 +12,6 @@ public class AppUserModel
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    public AppModule Modules { get; set; } = AppModule.All;
     public DateTime CreatedAt { get; set; }
 }

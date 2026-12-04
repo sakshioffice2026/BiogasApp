@@ -1,3 +1,4 @@
+using BiogasApp.Database.Enums;
 using BiogasApp.Model;
 using BiogasApp.Model.ViewModel;
 
@@ -22,4 +23,6 @@ public interface IAdminRepository
     Task<List<ExceptionLogItemViewModel>> GetRecentExceptionsAsync(
         int count = 50,
         CancellationToken cancellationToken = default);
+
+    Task SetUserModulesAsync(Guid userId, AppModule modules, CancellationToken cancellationToken = default);
 }

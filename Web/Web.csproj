@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
     <ProjectReference Include="..\BiogasApp.Business\BiogasApp.Business.csproj" />
@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Folder Include="Areas\Epc\Views\Shared\" />
+    <Folder Include="Authorization\" />
   </ItemGroup>
 
   <PropertyGroup>

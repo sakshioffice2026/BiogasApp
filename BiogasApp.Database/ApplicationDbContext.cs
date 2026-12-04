@@ -542,6 +542,7 @@ public class ApplicationDbContext : DbContext
             e.ToTable("tenants");
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Modules).HasDefaultValue(AppModule.All);
         });
 
         // ---------- user_roles ----------
@@ -561,6 +562,7 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.FullName).HasMaxLength(150).IsRequired();
             e.Property(x => x.Email).HasMaxLength(200).IsRequired();
             e.HasIndex(x => x.Email).IsUnique();
+            e.Property(x => x.Modules).HasDefaultValue(AppModule.All);
             e.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();
 
             e.HasOne(x => x.Tenant)

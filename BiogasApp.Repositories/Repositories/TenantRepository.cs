@@ -15,6 +15,7 @@ public class TenantRepository : ITenant
     {
         Id = t.Id,
         Name = t.Name,
+        Modules = t.Modules,
         IsActive = t.IsActive,
         CreatedAt = t.CreatedAt
     };
@@ -75,6 +76,7 @@ public class TenantRepository : ITenant
         {
             Id = tenant.Id,
             Name = tenant.Name,
+            Modules = tenant.Modules,
             IsActive = tenant.IsActive,
             CreatedAt = tenant.CreatedAt
         };
@@ -95,6 +97,7 @@ public class TenantRepository : ITenant
 
         entity.Name = trimmed;
         entity.IsActive = tenant.IsActive;
+        entity.Modules = tenant.Modules;
 
         await _db.SaveChangesAsync(cancellationToken);
     }
