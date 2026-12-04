@@ -1,8 +1,10 @@
 ﻿
+using BiogasApp.Database.Enums;
 using BiogasApp.Epc.Business.Contracts;
 using BiogasApp.Epc.Model.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -35,6 +37,11 @@ public sealed class SearchController : Controller
             return Json(Array.Empty<SearchResult>());
         }
 
+        // Search only covers EPC projects, so it needs the EPC module.
+        if (!User.HasModule(AppModule.Epc))
+        {
+            return Json(Array.Empty<SearchResult>());
+        }
         // Keep the endpoint bounded and avoid returning excessive data.
         if (query.Length > 100)
         {

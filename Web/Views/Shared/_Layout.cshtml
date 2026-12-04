@@ -48,7 +48,12 @@
     var showFeedstock = hasBiogas && Can(BiogasApp.Utilities.Permissions.ProjectsView);
     var showAssessments = hasBiogas && Can(BiogasApp.Utilities.Permissions.DesignView);
     var showBioEnquiries = hasBiogas && Can(BiogasApp.Utilities.Permissions.EnquiriesView);
-    var showReports = hasBiogas && Can(BiogasApp.Utilities.Permissions.ReportsView);
+    var showReports = (hasBiogas || hasEpc) && Can(BiogasApp.Utilities.Permissions.ReportsView);
+    var showEpcDesign = hasEpc && Can(BiogasApp.Utilities.Permissions.DesignView);
+    var epcPickTarget = (isEpc && ctrl == "hub" && action == "projects")
+        ? Context.Request.Query["target"].ToString().ToLowerInvariant()
+        : null;
+    var isEpcPicker = epcPickTarget != null;
     var showAdminUsers = Can(BiogasApp.Utilities.Permissions.AdminUsers);
     var showAdminTenants = Can(BiogasApp.Utilities.Permissions.AdminTenants);
     var showSearch = (hasBiogas || hasEpc) && Can(BiogasApp.Utilities.Permissions.ProjectsView);
@@ -239,8 +244,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                                                   Navy sidebar, white compact header, slate canvas.
-                                                   Scoped to ent-* so existing bp-* page styles keep working. */
+                                                           Navy sidebar, white compact header, slate canvas.
+                                                           Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1298,9 +1303,9 @@
                     @if (showEpcHub)
                     {
                         <li>
-                            <a class="ent-link @Act(On("epc", "hub"))" title="EPC Hub"
+                            <a class="ent-link @Act(On("epc", "hub") && !isEpcPicker)" title="EPC Hub"
                                asp-area="Epc" asp-controller="Hub" asp-action="Index"
-                               aria-current="@Cur(On("epc", "hub"))">
+                               aria-current="@Cur(On("epc", "hub") && !isEpcPicker)">
                                 @Icon("plant")<span class="ent-link__label">EPC Hub</span>
                             </a>
                         </li>
@@ -1363,6 +1368,36 @@
                         </li>
                     }
 
+                    @if (showEpcDesign)
+                    {
+                        var epcSiteOn = On("epc", "site") || (isEpcPicker && (epcPickTarget == "" || epcPickTarget == "site"));
+                        var epcLayoutOn = On("epc", "layout") || (isEpcPicker && epcPickTarget == "layout");
+                        var epcDrawingOn = On("epc", "drawing", "pid") || (isEpcPicker && (epcPickTarget == "drawing" || epcPickTarget == "pid"));
+
+                        <li class="ent-nav__group" role="presentation">EPC</li>
+                        <li>
+                            <a class="ent-link @Act(epcSiteOn)" title="Site assessments"
+                               asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="site"
+                               aria-current="@Cur(epcSiteOn)">
+                                @Icon("assessment")<span class="ent-link__label">Site assessments</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="ent-link @Act(epcLayoutOn)" title="Site layouts"
+                               asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="layout"
+                               aria-current="@Cur(epcLayoutOn)">
+                                @Icon("projects")<span class="ent-link__label">Site layouts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="ent-link @Act(epcDrawingOn)" title="Drawings &amp; P&amp;ID"
+                               asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="drawing"
+                               aria-current="@Cur(epcDrawingOn)">
+                                @Icon("drawings")<span class="ent-link__label">Drawings &amp; P&amp;ID</span>
+                            </a>
+                        </li>
+                    }
+
                     @if (showReports)
                     {
                         <li class="ent-nav__divider" role="presentation"></li>
@@ -1403,10 +1438,13 @@
                 </ul>
             </nav>
 
-            <div class="ent-side__foot">
-                <span class="ent-side__dot" aria-hidden="true"></span>
-                <span class="ent-link__label">EPC Engine Online</span>
-            </div>
+            @if (hasEpc)
+            {
+                <div class="ent-side__foot">
+                    <span class="ent-side__dot" aria-hidden="true"></span>
+                    <span class="ent-link__label">EPC Engine Online</span>
+                </div>
+            }
         </aside>
         <div class="ent-backdrop" data-ent-backdrop></div>
         @if (hasEpc && Can(BiogasApp.Utilities.Permissions.ProjectsView))

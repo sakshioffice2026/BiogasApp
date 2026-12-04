@@ -8,6 +8,7 @@ using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.VisualBasic;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -45,11 +46,14 @@ public class ReportsController : Controller
             SelectedPlantType = plantType
         };
 
+        var hasBiogas = User.HasModule(AppModule.Biogas);
+        var hasEpc = User.HasModule(AppModule.Epc);
+
         // ---------------- BIogas projects ----------------
         var biogasIndex = await _biogasProjects.GetIndexAsync(
             null, null, cancellationToken);
 
-        foreach (var item in biogasIndex.Projects.Where(_ => plantType is null or 0).OrderByDescending(x => x.CreatedAt))
+        foreach (var item in biogasIndex.Projects.Where(_ => hasBiogas && (plantType is null or 0)).OrderByDescending(x => x.CreatedAt))
         {
             var project = await _biogasProjects.GetByIdAsync(
                 item.Id, cancellationToken);
@@ -92,7 +96,7 @@ public class ReportsController : Controller
         var epcProjects = await _epcProjects.GetAllAsync(
             plantType, cancellationToken);
 
-        foreach (var project in epcProjects.Where(_ => plantType != 0).OrderByDescending(x => x.Id))
+        foreach (var project in epcProjects.Where(_ => hasEpc && plantType != 0).OrderByDescending(x => x.Id))
         {
             var streams = await _epcProjects.GetStreamsAsync(
                 project.Id, cancellationToken);
@@ -195,6 +199,8 @@ public class ReportsController : Controller
     {
         if (string.Equals(system, "Biogas", StringComparison.OrdinalIgnoreCase))
         {
+            if (!User.HasModule(AppModule.Biogas))
+                return Forbid();
             if (!Guid.TryParse(projectId, out var biogasId))
                 return NotFound();
 
@@ -253,6 +259,8 @@ public class ReportsController : Controller
 
         if (string.Equals(system, "EPC", StringComparison.OrdinalIgnoreCase))
         {
+            if (!User.HasModule(AppModule.Biogas))
+                return Forbid();
             if (!long.TryParse(projectId, out var epcId))
                 return NotFound();
 

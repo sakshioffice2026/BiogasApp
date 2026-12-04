@@ -1,0 +1,68 @@
+@model Web.Areas.Epc.Controllers.EpcProjectPickerViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="ent-page">
+    <div class="page-head">
+        <div>
+            <h1>@Model.Title</h1>
+            <p class="text-muted mb-0">Choose an EPC project to open its @Model.Title.ToLowerInvariant().</p>
+        </div>
+    </div>
+
+    <section class="ent-card">
+        <div class="ent-card__head">
+            <h2 class="ent-card__title">EPC projects</h2>
+        </div>
+
+        @if (Model.Projects.Count == 0)
+        {
+            <div class="ent-empty">
+                <span class="ent-empty__title">No EPC projects found</span>
+                <a class="ent-btn is-primary is-sm" asp-area="Epc" asp-controller="Hub" asp-action="Index">Open EPC Hub</a>
+            </div>
+        }
+        else
+        {
+            <div class="ent-tablewrap">
+                <table class="ent-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Code</th>
+                            <th>Client / Location</th>
+                            <th class="is-num">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Projects)
+                        {
+                            <tr>
+                                <td><strong>@row.Name</strong></td>
+                                <td>@row.ProjectCode</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(row.ClientName))
+                                    {
+                                        <div>@row.ClientName</div>
+                                    }
+                                    <div class="text-muted small">@row.Location</div>
+                                </td>
+                                <td class="is-num">
+                                    <a class="ent-btn is-primary is-sm"
+                                       asp-area="Epc"
+                                       asp-controller="@Model.ControllerName"
+                                       asp-action="@Model.ActionName"
+                                       asp-route-projectId="@row.Id"
+                                       aria-label="Open @Model.Title for @row.Name">
+                                        Open
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

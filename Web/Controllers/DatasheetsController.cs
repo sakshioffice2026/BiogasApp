@@ -3,6 +3,7 @@ using BiogasApp.Model.DTOs;
 using BiogasApp.Repositories.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Web.Authorization;
 
 namespace Web.Controllers;
 
@@ -44,13 +45,19 @@ public class DatasheetsController : Controller
         {
             var rows = new List<DatasheetProjectRow>();
 
-            var biogas = await _biogasProjects.GetIndexAsync(null, null, cancellationToken);
-            rows.AddRange(biogas.Projects.Select(p =>
-                new DatasheetProjectRow("Biogas", p.Id.ToString(), p.Name, "Biogas")));
+            if (User.HasModule(AppModule.Biogas))
+            {
+                var biogas = await _biogasProjects.GetIndexAsync(null, null, cancellationToken);
+                rows.AddRange(biogas.Projects.Select(p =>
+                    new DatasheetProjectRow("Biogas", p.Id.ToString(), p.Name, "Biogas")));
+            }
 
-            var epc = await _epcProjects.GetAllAsync(null, cancellationToken);
-            rows.AddRange(epc.Select(p =>
-                new DatasheetProjectRow("Epc", p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Name, PlantLabel(p.PlantType))));
+            if (User.HasModule(AppModule.Epc))
+            {
+                var epc = await _epcProjects.GetAllAsync(null, cancellationToken);
+                rows.AddRange(epc.Select(p =>
+                    new DatasheetProjectRow("Epc", p.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Name, PlantLabel(p.PlantType))));
+            }
 
             return View("~/Views/Datasheet/Projects.cshtml", rows);
         }

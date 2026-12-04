@@ -1,5 +1,6 @@
 @using System.Globalization
 @using BiogasApp.Database.Enums
+@using Web.Authorization
 @model BiogasApp.Model.DTOs.DashboardOverviewDto
 @{
     ViewData["Title"] = "Dashboard";
@@ -8,11 +9,15 @@
     int Count(ProjectStatus s) => counts.TryGetValue(s, out var c) ? c : 0;
 
     var canAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("ClientAdmin");
+    var hasEpc = User.HasModule(AppModule.Epc);
     var kpi = Model.Kpis;
     var epc = Model.Epc;
 
-    var totalProjects = epc.TotalProjects + Model.TotalProjects;
-    var approvedProjects = epc.ApprovedProjects + Count(ProjectStatus.Approved);
+    var epcTotal = hasEpc ? epc.TotalProjects : 0;
+    var epcApproved = hasEpc ? epc.ApprovedProjects : 0;
+
+    var totalProjects = epcTotal + Model.TotalProjects;
+    var approvedProjects = epcApproved + Count(ProjectStatus.Approved);
     var approvedPercent = totalProjects == 0 ? 0 : (int)Math.Round(approvedProjects * 100.0 / totalProjects);
 
     int Share(int part) => totalProjects == 0 ? 0 : (int)Math.Round(part * 100.0 / totalProjects);
@@ -269,12 +274,15 @@
 
     <header class="db-card db-banner">
         <div>
-            <span class="db-tag"><span class="db-dot" aria-hidden="true"></span>Biogas &amp; Wastewater EPC Operations</span>
+            <span class="db-tag"><span class="db-dot" aria-hidden="true"></span>@(hasEpc ? "Biogas & Wastewater EPC Operations" : "Biogas Operations")</span>
             <h1 class="db-title">Engineering &amp; Plant Control Overview</h1>
-            <p class="db-sub">Monitor active EPC projects across ETP, STP, ZLD and anaerobic biogas trains, track engineering deliverables and open P&amp;IDs.</p>
+            <p class="db-sub">@(hasEpc ? "Monitor active EPC projects across ETP, STP, ZLD and anaerobic biogas trains, track engineering deliverables and open P&IDs." : "Monitor active biogas projects, track simulations, engineering deliverables and open P&IDs.")</p>
         </div>
         <div class="ent-page__actions">
-            <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Hub" asp-action="Index">Open EPC Hub (ETP/STP/ZLD)</a>
+            @if (hasEpc)
+            {
+                <a class="ent-btn is-primary" asp-area="Epc" asp-controller="Hub" asp-action="Index">Open EPC Hub (ETP/STP/ZLD)</a>
+            }
             @if (Model.FeaturedProjectId.HasValue)
             {
                 <a class="ent-btn" asp-controller="Project" asp-action="Detail" asp-route-id="@Model.FeaturedProjectId">@Model.FeaturedProjectName</a>
@@ -290,26 +298,44 @@
         <article class="db-kpi">
             <div class="db-kpi__top"><span>Total Projects</span><span class="ent-badge">All systems</span></div>
             <div class="db-kpi__mid"><strong>@totalProjects</strong><span>@Model.TotalRuns simulation runs</span></div>
-            <p>@epc.EtpProjects ETP &middot; @epc.StpProjects STP &middot; @epc.ZldProjects ZLD &middot; @Model.TotalProjects Biogas</p>
+            @if (hasEpc)
+            {
+                <p>@epc.EtpProjects ETP &middot; @epc.StpProjects STP &middot; @epc.ZldProjects ZLD &middot; @Model.TotalProjects Biogas</p>
+            }
+            else
+            {
+                <p>@Model.TotalProjects Biogas</p>
+            }
         </article>
-        <article class="db-kpi">
-            <div class="db-kpi__top"><span>Active Proposals</span><span class="ent-badge">Technical + BOQ</span></div>
-            <div class="db-kpi__mid"><strong>@epc.ActiveProposals</strong><span>@epc.CurrencyCode @epc.ProposalPipelineValue.ToString("N0") pipeline</span></div>
-            <p>@epc.ProposalsAwaiting awaiting client decision</p>
-        </article>
-        <article class="db-kpi">
-            <div class="db-kpi__top"><span>Engineering Drawings</span><span class="ent-badge">PFD &middot; P&amp;ID &middot; GA</span></div>
-            <div class="db-kpi__mid"><strong>@epc.DrawingCount</strong><span>@epc.DraftPidCount P&amp;ID in draft</span></div>
-            <p>EPC projects</p>
-        </article>
+        @if (hasEpc)
+        {
+            <article class="db-kpi">
+                <div class="db-kpi__top"><span>Active Proposals</span><span class="ent-badge">Technical + BOQ</span></div>
+                <div class="db-kpi__mid"><strong>@epc.ActiveProposals</strong><span>@epc.CurrencyCode @epc.ProposalPipelineValue.ToString("N0") pipeline</span></div>
+                <p>@epc.ProposalsAwaiting awaiting client decision</p>
+            </article>
+            <article class="db-kpi">
+                <div class="db-kpi__top"><span>Engineering Drawings</span><span class="ent-badge">PFD &middot; P&amp;ID &middot; GA</span></div>
+                <div class="db-kpi__mid"><strong>@epc.DrawingCount</strong><span>@epc.DraftPidCount P&amp;ID in draft</span></div>
+                <p>EPC projects</p>
+            </article>
+        }
         <article class="db-kpi">
             <div class="db-kpi__top"><span>Approved Projects</span><span class="ent-badge is-biogas">Released</span></div>
             <div class="db-kpi__mid"><strong>@approvedProjects</strong><span>@approvedPercent% of portfolio</span></div>
-            <p>@epc.ApprovedProjects EPC &middot; @Count(ProjectStatus.Approved) Biogas</p>
+            @if (hasEpc)
+            {
+                <p>@epc.ApprovedProjects EPC &middot; @Count(ProjectStatus.Approved) Biogas</p>
+            }
+            else
+            {
+                <p>@Count(ProjectStatus.Approved) Biogas</p>
+            }
         </article>
     </section>
 
-   
+    @if (hasEpc)
+    {
         <section class="db-card">
             <div class="db-head">
                 <div>
@@ -331,6 +357,7 @@
                 }
             </div>
         </section>
+    }
     </div>
 
     <div class="db-split is-wide">
@@ -339,7 +366,7 @@
                 <h2 class="ent-card__title">Recent Projects</h2>
                 <a asp-controller="Project" asp-action="Index">All biogas projects</a>
             </div>
-            @if (epc.RecentProjects.Count == 0 && Model.RecentProjects.Count == 0)
+            @if ((!hasEpc || epc.RecentProjects.Count == 0) && Model.RecentProjects.Count == 0)
             {
                 <div class="ent-empty">
                     <span class="ent-empty__title">No projects yet</span>
@@ -359,16 +386,19 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var row in epc.RecentProjects)
+                            @if (hasEpc)
                             {
-                                var plant = plantNames.TryGetValue(row.PlantType, out var found) ? found : ("EPC", "is-zld");
-                                <tr>
-                                    <td><strong>@row.Name</strong></td>
-                                    <td>@row.ProjectCode</td>
-                                    <td><span class="db-type @plant.Item2">@plant.Item1</span></td>
-                                    <td class="is-num">@row.FlowM3PerDay.ToString("N0", CultureInfo.CurrentCulture) m&sup3;/d</td>
-                                    <td class="is-num"><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@row.ProjectId">Open</a></td>
-                                </tr>
+                                foreach (var row in epc.RecentProjects)
+                                {
+                                    var plant = plantNames.TryGetValue(row.PlantType, out var found) ? found : ("EPC", "is-zld");
+                                    <tr>
+                                        <td><strong>@row.Name</strong></td>
+                                        <td>@row.ProjectCode</td>
+                                        <td><span class="db-type @plant.Item2">@plant.Item1</span></td>
+                                        <td class="is-num">@row.FlowM3PerDay.ToString("N0", CultureInfo.CurrentCulture) m&sup3;/d</td>
+                                        <td class="is-num"><a class="ent-btn is-sm" asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@row.ProjectId">Open</a></td>
+                                    </tr>
+                                }
                             }
                             @foreach (var row in Model.RecentProjects)
                             {
@@ -390,9 +420,12 @@
             <section class="db-card">
                 <div class="db-head"><h2 class="ent-card__title">Quick Actions</h2></div>
                 <div class="db-actions">
-                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="1">+ ETP Workspace</a>
-                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="2">+ STP Workspace</a>
-                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="3">+ ZLD Workspace</a>
+                    @if (hasEpc)
+                    {
+                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="1">+ ETP Workspace</a>
+                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="2">+ STP Workspace</a>
+                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="3">+ ZLD Workspace</a>
+                    }
                     @if (Model.FeaturedProjectId.HasValue)
                     {
                         <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID</a>
@@ -409,10 +442,13 @@
             <section class="db-card">
                 <div class="db-head"><h2 class="ent-card__title">System Health</h2></div>
                 <ul class="db-health">
-                    <li class="db-row">
-                        <span>EPC database read</span>
-                        <span>@(epc.DatabaseResponseMs.HasValue ? $"{epc.DatabaseResponseMs} ms" : "-")</span>
-                    </li>
+                    @if (hasEpc)
+                    {
+                        <li class="db-row">
+                            <span>EPC database read</span>
+                            <span>@(epc.DatabaseResponseMs.HasValue ? $"{epc.DatabaseResponseMs} ms" : "-")</span>
+                        </li>
+                    }
                     <li class="db-row"><span>Simulation runs stored</span><span>@Model.TotalRuns</span></li>
                     <li class="db-row"><span>Biogas P&amp;IDs awaiting review</span><span>@Model.PendingPids.Count</span></li>
                 </ul>

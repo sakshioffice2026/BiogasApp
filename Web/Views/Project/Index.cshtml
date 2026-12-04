@@ -1,5 +1,9 @@
-﻿@{
+﻿@using BiogasApp.Database.Enums
+@using Web.Authorization
+@{
     ViewData["Title"] = "Projects";
+    var hasBiogas = User.HasModule(AppModule.Biogas);
+    var hasEpc = User.HasModule(AppModule.Epc);
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/project.css" asp-append-version="true" />
@@ -16,121 +20,127 @@
 
 <div class="project-division-grid">
 
-    <!-- BIOGAS -->
-    <a class="project-division-card project-division-card--biogas"
-       asp-controller="Project"
-       asp-action="Biogas">
-        <div class="project-division-card__top">
-            <div class="project-division-card__icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 20V8l8-4 8 4v12H4Z" />
-                    <path d="M8 12h3v3H8zM14 12h3v3h-3zM10 20v-3h4v3" />
-                </svg>
+    @if (hasBiogas)
+    {
+        <!-- BIOGAS -->
+        <a class="project-division-card project-division-card--biogas"
+           asp-controller="Project"
+           asp-action="Biogas">
+            <div class="project-division-card__top">
+                <div class="project-division-card__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20V8l8-4 8 4v12H4Z" />
+                        <path d="M8 12h3v3H8zM14 12h3v3h-3zM10 20v-3h4v3" />
+                    </svg>
+                </div>
+                <span class="project-division-card__arrow">↗</span>
             </div>
-            <span class="project-division-card__arrow">↗</span>
-        </div>
 
-        <div class="project-division-card__body">
-            <h2>Biogas System</h2>
-            <p>
-                Biogas plant design, feedstock management, simulation
-                and engineering.
-            </p>
-        </div>
-
-        <div class="project-division-card__footer">
-            <span>Open Biogas projects</span>
-            <span>→</span>
-        </div>
-    </a>
-
-    <!-- EPC -->
-    <a class="project-division-card project-division-card--epc"
-       asp-area="Epc"
-       asp-controller="Hub"
-       asp-action="Index">
-        <div class="project-division-card__top">
-            <div class="project-division-card__icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 21h18M5 21V9l7-5 7 5v12" />
-                    <path d="M9 12h2v3H9zM14 12h2v3h-2zM10 21v-5h4v5" />
-                </svg>
+            <div class="project-division-card__body">
+                <h2>Biogas System</h2>
+                <p>
+                    Biogas plant design, feedstock management, simulation
+                    and engineering.
+                </p>
             </div>
-            <span class="project-division-card__arrow">↗</span>
-        </div>
 
-        <div class="project-division-card__body">
-            <h2>EPC</h2>
-            <p>
-                Engineering, procurement, construction, proposals,
-                streams and project execution.
-            </p>
-        </div>
-
-        <div class="project-division-card__footer">
-            <span>Open EPC Hub</span>
-            <span>→</span>
-        </div>
-    </a>
-
-    <!-- STP -->
-    <a class="project-division-card project-division-card--stp"
-       asp-area="Epc"
-       asp-controller="Hub"
-       asp-action="Index"
-       asp-route-plantType="STP">
-        <div class="project-division-card__top">
-            <div class="project-division-card__icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z" />
-                    <path d="M9 16a3 3 0 0 0 3" />
-                </svg>
+            <div class="project-division-card__footer">
+                <span>Open Biogas projects</span>
+                <span>→</span>
             </div>
-            <span class="project-division-card__arrow">↗</span>
-        </div>
+        </a>
+    }
 
-        <div class="project-division-card__body">
-            <h2>STP</h2>
-            <p>
-                Sewage treatment plant projects, process design
-                and treatment systems.
-            </p>
-        </div>
-
-        <div class="project-division-card__footer">
-            <span>Open STP projects</span>
-            <span>→</span>
-        </div>
-    </a>
-
-    <!-- ZLD -->
-    <a class="project-division-card project-division-card--zld"
-       asp-area="Epc"
-       asp-controller="Hub"
-       asp-action="Index"
-       asp-route-plantType="ZLD">
-        <div class="project-division-card__top">
-            <div class="project-division-card__icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v18M5 7h14M7 7l-3 5h6l-3-5ZM17 7l-3 5h6l-3-5Z" />
-                    <path d="M8 17h8" />
-                </svg>
+    @if (hasEpc)
+    {
+        <!-- EPC -->
+        <a class="project-division-card project-division-card--epc"
+           asp-area="Epc"
+           asp-controller="Hub"
+           asp-action="Index">
+            <div class="project-division-card__top">
+                <div class="project-division-card__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 21h18M5 21V9l7-5 7 5v12" />
+                        <path d="M9 12h2v3H9zM14 12h2v3h-2zM10 21v-5h4v5" />
+                    </svg>
+                </div>
+                <span class="project-division-card__arrow">↗</span>
             </div>
-            <span class="project-division-card__arrow">↗</span>
-        </div>
 
-        <div class="project-division-card__body">
-            <h2>ZLD</h2>
-            <p>
-                Zero liquid discharge, water recovery, evaporation
-                and crystallization projects.
-            </p>
-        </div>
+            <div class="project-division-card__body">
+                <h2>EPC</h2>
+                <p>
+                    Engineering, procurement, construction, proposals,
+                    streams and project execution.
+                </p>
+            </div>
 
-        <div class="project-division-card__footer">
-            <span>Open ZLD projects</span>
-            <span>→</span>
-        </div>
-    </a>
+            <div class="project-division-card__footer">
+                <span>Open EPC Hub</span>
+                <span>→</span>
+            </div>
+        </a>
+
+        <!-- STP -->
+        <a class="project-division-card project-division-card--stp"
+           asp-area="Epc"
+           asp-controller="Hub"
+           asp-action="Index"
+           asp-route-plantType="STP">
+            <div class="project-division-card__top">
+                <div class="project-division-card__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z" />
+                        <path d="M9 16a3 3 0 0 0 3" />
+                    </svg>
+                </div>
+                <span class="project-division-card__arrow">↗</span>
+            </div>
+
+            <div class="project-division-card__body">
+                <h2>STP</h2>
+                <p>
+                    Sewage treatment plant projects, process design
+                    and treatment systems.
+                </p>
+            </div>
+
+            <div class="project-division-card__footer">
+                <span>Open STP projects</span>
+                <span>→</span>
+            </div>
+        </a>
+
+        <!-- ZLD -->
+        <a class="project-division-card project-division-card--zld"
+           asp-area="Epc"
+           asp-controller="Hub"
+           asp-action="Index"
+           asp-route-plantType="ZLD">
+            <div class="project-division-card__top">
+                <div class="project-division-card__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v18M5 7h14M7 7l-3 5h6l-3-5ZM17 7l-3 5h6l-3-5Z" />
+                        <path d="M8 17h8" />
+                    </svg>
+                </div>
+                <span class="project-division-card__arrow">↗</span>
+            </div>
+
+            <div class="project-division-card__body">
+                <h2>ZLD</h2>
+                <p>
+                    Zero liquid discharge, water recovery, evaporation
+                    and crystallization projects.
+                </p>
+            </div>
+
+            <div class="project-division-card__footer">
+                <span>Open ZLD projects</span>
+                <span>→</span>
+            </div>
+        </a>
+    }
 
 </div>

@@ -1,8 +1,11 @@
+@using Web.Authorization
 @model Web.Controllers.ReportsIndexVm
 
 @{
     ViewData["Title"] = "Reports";
     var rows = Model.Projects ?? new List<Web.Controllers.ReportProjectRow>();
+    var hasBiogas = User.HasModule(BiogasApp.Database.Enums.AppModule.Biogas);
+    var hasEpc = User.HasModule(BiogasApp.Database.Enums.AppModule.Epc);
 }
 
 <div class="ent-page">
@@ -10,8 +13,15 @@
         <div>
             <h1>Engineering Reports</h1>
             <p class="text-muted mb-0">
-                All Biogas and EPC projects, with individual project reports.
-                Use the filter to show only Biogas plants or one type of EPC water-treatment plant.
+                @(hasBiogas && hasEpc ? "All Biogas and EPC projects" : hasEpc ? "All EPC projects" : "All Biogas projects"), with individual project reports.
+                @if (hasBiogas && hasEpc)
+                {
+                    <text>Use the filter to show only Biogas plants or one type of EPC water-treatment plant.</text>
+                }
+                else if (hasEpc)
+                {
+                    <text>Use the filter to show one type of EPC water-treatment plant.</text>
+                }
             </p>
         </div>
     </div>
@@ -20,32 +30,38 @@
         <article class="ent-kpi">
             <span class="ent-kpi__label">All projects</span>
             <strong class="ent-kpi__value">@Model.TotalProjects</strong>
-            <span class="text-muted small">Biogas + EPC</span>
+            <span class="text-muted small">@(hasBiogas && hasEpc ? "Biogas + EPC" : hasEpc ? "EPC" : "Biogas")</span>
         </article>
 
-        <article class="ent-kpi">
-            <span class="ent-kpi__label">Biogas projects</span>
-            <strong class="ent-kpi__value">@Model.TotalBiogasProjects</strong>
-            <span class="text-muted small">Biogas and bio-methane plants</span>
-        </article>
+        @if (hasBiogas)
+        {
+            <article class="ent-kpi">
+                <span class="ent-kpi__label">Biogas projects</span>
+                <strong class="ent-kpi__value">@Model.TotalBiogasProjects</strong>
+                <span class="text-muted small">Biogas and bio-methane plants</span>
+            </article>
+        }
 
-        <article class="ent-kpi">
-            <span class="ent-kpi__label">EPC projects</span>
-            <strong class="ent-kpi__value">@Model.TotalEpcProjects</strong>
-            <span class="text-muted small">
-                <abbr title="Effluent treatment plant">ETP</abbr> /
-                <abbr title="Sewage treatment plant">STP</abbr> /
-                <abbr title="Zero liquid discharge">ZLD</abbr>
-            </span>
-        </article>
+        @if (hasEpc)
+        {
+            <article class="ent-kpi">
+                <span class="ent-kpi__label">EPC projects</span>
+                <strong class="ent-kpi__value">@Model.TotalEpcProjects</strong>
+                <span class="text-muted small">
+                    <abbr title="Effluent treatment plant">ETP</abbr> /
+                    <abbr title="Sewage treatment plant">STP</abbr> /
+                    <abbr title="Zero liquid discharge">ZLD</abbr>
+                </span>
+            </article>
 
-        <article class="ent-kpi">
-            <span class="ent-kpi__label">EPC design flow</span>
-            <strong class="ent-kpi__value">
-                @Model.TotalFlowM3PerDay.ToString("N0")
-            </strong>
-            <span class="text-muted small">m&sup3;/day</span>
-        </article>
+            <article class="ent-kpi">
+                <span class="ent-kpi__label">EPC design flow</span>
+                <strong class="ent-kpi__value">
+                    @Model.TotalFlowM3PerDay.ToString("N0")
+                </strong>
+                <span class="text-muted small">m&sup3;/day</span>
+            </article>
+        }
     </section>
 
     <section class="ent-card">
@@ -66,10 +82,16 @@
                 <select id="plantType" name="plantType"
                         class="form-select form-select-sm">
                     <option value="">All projects</option>
-                    <option value="0" selected="@(Model.SelectedPlantType == 0)">Biogas</option>
-                    <option value="1" selected="@(Model.SelectedPlantType == 1)">EPC: ETP (effluent)</option>
-                    <option value="2" selected="@(Model.SelectedPlantType == 2)">EPC: STP (sewage)</option>
-                    <option value="3" selected="@(Model.SelectedPlantType == 3)">EPC: ZLD (zero liquid discharge)</option>
+                    @if (hasBiogas)
+                    {
+                        <option value="0" selected="@(Model.SelectedPlantType == 0)">Biogas</option>
+                    }
+                    @if (hasEpc)
+                    {
+                        <option value="1" selected="@(Model.SelectedPlantType == 1)">EPC: ETP (effluent)</option>
+                        <option value="2" selected="@(Model.SelectedPlantType == 2)">EPC: STP (sewage)</option>
+                        <option value="3" selected="@(Model.SelectedPlantType == 3)">EPC: ZLD (zero liquid discharge)</option>
+                    }
                 </select>
 
                 <button type="submit" class="ent-btn is-sm">Apply</button>
@@ -200,31 +222,40 @@
         }
     </section>
 
-    <section class="ent-grid ent-grid--2 mt-4">
-        <article class="ent-card">
-            <div class="ent-card__head">
-                <h2 class="ent-card__title">EPC proposals</h2>
-            </div>
-            <div class="p-3">
-                <strong>@Model.TotalProposals</strong>
-                <span class="text-muted"> proposals across EPC projects</span>
-            </div>
-        </article>
+    @if (hasEpc)
+    {
+        <section class="ent-grid ent-grid--2 mt-4">
+            <article class="ent-card">
+                <div class="ent-card__head">
+                    <h2 class="ent-card__title">EPC proposals</h2>
+                </div>
+                <div class="p-3">
+                    <strong>@Model.TotalProposals</strong>
+                    <span class="text-muted"> proposals across EPC projects</span>
+                </div>
+            </article>
 
-        <article class="ent-card">
-            <div class="ent-card__head">
-                <h2 class="ent-card__title">EPC P&amp;ID revisions</h2>
-            </div>
-            <div class="p-3">
-                <strong>@Model.TotalPidRevisions</strong>
-                <span class="text-muted"> drawing revisions across EPC projects</span>
-            </div>
-        </article>
-    </section>
+            <article class="ent-card">
+                <div class="ent-card__head">
+                    <h2 class="ent-card__title">EPC P&amp;ID revisions</h2>
+                </div>
+                <div class="p-3">
+                    <strong>@Model.TotalPidRevisions</strong>
+                    <span class="text-muted"> drawing revisions across EPC projects</span>
+                </div>
+            </article>
+        </section>
+    }
 
     <p class="text-muted small mt-3">
-        Biogas reports use saved feedstock and simulation records.
-        EPC reports use saved project, stream, proposal and P&amp;ID records.
+        @if (hasBiogas)
+        {
+            <text>Biogas reports use saved feedstock and simulation records.</text>
+        }
+        @if (hasEpc)
+        {
+            <text>EPC reports use saved project, stream, proposal and P&amp;ID records.</text>
+        }
         Draft layouts and drawings are for review by a qualified safety engineer and are not a compliance statement.
     </p>
 </div>

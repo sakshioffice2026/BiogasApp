@@ -29,7 +29,7 @@ public sealed class AccessConvention : IControllerModelConvention
             ["Pid"] = (AppModule.Biogas, "Design"),
             ["Site"] = (AppModule.Biogas, "Design"),
 
-            ["Reports"] = (AppModule.Biogas, "Reports"),
+            ["Reports"] = (AppModule.None, "Reports"),
             ["RuleAdmin"] = (AppModule.Biogas, "Rules"),
 
             // Shared by both modules: any user with at least the permission.

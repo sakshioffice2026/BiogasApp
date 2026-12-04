@@ -99,6 +99,43 @@ public class HubController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Project picker for screens that need a projectId: site, layout, drawing, pid.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Projects(string? target, CancellationToken cancellationToken)
+    {
+        var (title, controllerName) = (target ?? string.Empty).ToLowerInvariant() switch
+        {
+            "layout" => ("Site layouts", "Layout"),
+            "drawing" => ("Drawings & P&ID", "Drawing"),
+            "pid" => ("P&ID", "Pid"),
+            _ => ("Site assessments", "Site")
+        };
+
+        var projects = await _projects.GetAllAsync(null, cancellationToken);
+
+        var model = new EpcProjectPickerViewModel
+        {
+            Target = (target ?? "site").ToLowerInvariant(),
+            Title = title,
+            ControllerName = controllerName
+        };
+
+        foreach (var project in projects.OrderByDescending(p => p.Id))
+        {
+            model.Projects.Add(new EpcHubProjectRow
+            {
+                Id = project.Id,
+                ProjectCode = project.ProjectCode,
+                Name = project.Name,
+                ClientName = project.ClientName,
+                Location = project.SiteLocation
+            });
+        }
+
+        return View(model);
+    }
     private static bool IsApproved(PidDiagramSummaryDto pid) =>
         string.Equals(pid.StatusName, "Approved", StringComparison.OrdinalIgnoreCase);
 }
@@ -146,4 +183,17 @@ public class EpcHubProjectRow
     public decimal FlowM3PerDay { get; set; }
 
     public string Stage { get; set; } = string.Empty;
+}
+
+public class EpcProjectPickerViewModel
+{
+    public string Target { get; set; } = string.Empty;
+
+    public string Title { get; set; } = string.Empty;
+
+    public string ControllerName { get; set; } = string.Empty;
+
+    public string ActionName { get; set; } = "Index";
+
+    public List<EpcHubProjectRow> Projects { get; } = new();
 }
