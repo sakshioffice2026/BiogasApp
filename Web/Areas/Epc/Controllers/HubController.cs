@@ -110,6 +110,7 @@ public class HubController : Controller
             "layout" => ("Site layouts", "Layout"),
             "drawing" => ("Drawings & P&ID", "Drawing"),
             "pid" => ("P&ID", "Pid"),
+            "hazop" => ("HAZOP", "Pid"),
             _ => ("Site assessments", "Site")
         };
 

@@ -1,4 +1,3 @@
-
 using BiogasApp.Business.Hazop;
 using BiogasApp.Database;
 using BiogasApp.Database.Enums;
@@ -9,8 +8,7 @@ using BiogasApp.Epc.Repositories.Contracts;
 using BiogasApp.Model.DTOs;
 using BiogasApp.Model.ViewModel;
 using Microsoft.EntityFrameworkCore;
-using Bio = BiogasApp.Database.Entities;
-using Epc = BiogasApp.Epc.Database.Entities;
+using EpcEntities = BiogasApp.Epc.Database.Entities;
 
 namespace BiogasApp.Epc.Business.Hazop;
 
@@ -140,7 +138,7 @@ public sealed class EpcHazopService : IEpcHazopService
             rules,
             user);
 
-        var epcNodes = new List<Epc.HazopNode>();
+        var epcNodes = new List<EpcEntities.HazopNode>();
 
         foreach (var sharedNode in sharedNodes)
         {
@@ -150,7 +148,7 @@ public sealed class EpcHazopService : IEpcHazopService
                     EpcPidIdMap.NodeKind)
                 : 0;
 
-            var epcNode = new Epc.HazopNode
+            var epcNode = new EpcEntities.HazopNode
             {
                 TenantId = epcDiagram.TenantId,
                 PidNodeId = epcPidNodeId > 0
@@ -169,7 +167,7 @@ public sealed class EpcHazopService : IEpcHazopService
 
             foreach (var sharedDeviation in sharedNode.Deviations)
             {
-                epcNode.Deviations.Add(new Epc.HazopDeviation
+                epcNode.Deviations.Add(new EpcEntities.HazopDeviation
                 {
                     TenantId = epcDiagram.TenantId,
                     RuleTemplateId = sharedDeviation.RuleTemplateId,
@@ -200,7 +198,7 @@ public sealed class EpcHazopService : IEpcHazopService
             epcNodes.Add(epcNode);
         }
 
-        var study = new Epc.HazopStudy
+        var study = new EpcEntities.HazopStudy
         {
             TenantId = epcDiagram.TenantId,
             PidDiagramId = epcDiagram.Id,
@@ -321,7 +319,7 @@ public sealed class EpcHazopService : IEpcHazopService
             && hasActionInput
             && !string.IsNullOrWhiteSpace(deviation.RecommendedAction))
         {
-            action = new Epc.HazopAction
+            action = new EpcEntities.HazopAction
             {
                 TenantId = deviation.TenantId,
                 HazopDeviationId = deviation.Id,
@@ -392,7 +390,7 @@ public sealed class EpcHazopService : IEpcHazopService
             ? $"{guide} {request.Parameter.ToString().ToLowerInvariant()}"
             : request.Deviation.Trim();
 
-        var deviation = new Epc.HazopDeviation
+        var deviation = new EpcEntities.HazopDeviation
         {
             TenantId = node.TenantId,
             HazopNodeId = node.Id,
@@ -521,7 +519,7 @@ public sealed class EpcHazopService : IEpcHazopService
         => Task.FromResult<byte[]?>(null);
 
     private async Task<HazopStudyDto> MapStudyAsync(
-        Epc.HazopStudy study,
+        EpcEntities.HazopStudy study,
         CancellationToken cancellationToken)
     {
         var diagram = await _pid.GetWithDetailsAsync(
@@ -577,7 +575,7 @@ public sealed class EpcHazopService : IEpcHazopService
         };
     }
 
-    private static HazopNodeDto MapNode(Epc.HazopNode node)
+    private static HazopNodeDto MapNode(EpcEntities.HazopNode node)
     {
         return new HazopNodeDto
         {
@@ -603,7 +601,7 @@ public sealed class EpcHazopService : IEpcHazopService
     }
 
     private static HazopDeviationDto MapDeviation(
-        Epc.HazopDeviation deviation)
+        EpcEntities.HazopDeviation deviation)
     {
         return new HazopDeviationDto
         {

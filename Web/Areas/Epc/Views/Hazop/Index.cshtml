@@ -1,104 +1,132 @@
-﻿@model IReadOnlyList<BiogasApp.Epc.Database.Entities.HazopStudy>
-
+@model BiogasApp.Model.ViewModel.HazopIndexViewModel
+@using BiogasApp.Database.Enums
+@using BiogasApp.Epc.Business
 @{
     ViewData["Title"] = "EPC HAZOP";
-    var pidDiagramId = (long)ViewBag.PidDiagramId;
-    var error = TempData["Error"] as string;
-    var success = TempData["Success"] as string;
+    var error = TempData["HazopError"] as string;
+    var success = TempData["HazopSuccess"] as string;
+    var pidDiagramId = EpcIdCodec.Decode(Model.PidDiagramId);
+
+    string BadgeClass(HazopStatus s) => s switch
+    {
+        HazopStatus.Approved => "text-bg-success",
+        HazopStatus.InReview => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
 }
 
-<div class="page-head">
-    <h1>EPC HAZOP Studies</h1>
-    <div>
-        <a class="btn"
+<div class="hazop-index">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h1 class="h4 mb-0">EPC HAZOP</h1>
+            <div class="text-muted">@Model.ProjectName</div>
+            <div class="small text-muted">@Model.DrawingNo - @Model.DiagramTitle - P&amp;ID Rev @Model.PidRevisionNo</div>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm"
            asp-area="Epc"
            asp-controller="Pid"
-           asp-action="Index"
-           asp-route-pidDiagramId="@pidDiagramId">
-            Back to P&amp;ID
-        </a>
-
-        <form method="post"
-              asp-area="Epc"
-              asp-controller="Hazop"
-              asp-action="Generate"
-              asp-route-pidDiagramId="@pidDiagramId"
-              style="display:inline;">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-primary">
-                Generate HAZOP
-            </button>
-        </form>
+           asp-action="Editor"
+           asp-route-pidDiagramId="@pidDiagramId">Back to P&amp;ID</a>
     </div>
-</div>
 
-@if (!string.IsNullOrWhiteSpace(error))
-{
-    <div class="card" style="border-left:4px solid #c0392b;color:#c0392b;">
-        @error
-    </div>
-}
-
-@if (!string.IsNullOrWhiteSpace(success))
-{
-    <div class="card" style="border-left:4px solid #2e7d32;color:#2e7d32;">
-        @success
-    </div>
-}
-
-<div class="card">
-    <h2>Studies</h2>
-
-    @if (Model is null || Model.Count == 0)
+    @if (!string.IsNullOrEmpty(error))
     {
-        <div class="empty">
-            No HAZOP studies have been generated for this P&amp;ID.
+        <div class="alert alert-danger py-2 small">@error</div>
+    }
+
+    @if (!string.IsNullOrEmpty(success))
+    {
+        <div class="alert alert-success py-2 small">@success</div>
+    }
+
+    <div class="alert alert-warning py-2 small">
+        Draft for review by a qualified safety engineer. Not a compliance statement.
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Generate study</div>
+        <div class="card-body">
+            <p class="small text-muted mb-3">
+                Builds study nodes from the equipment on this P&amp;ID, applies the rule library to each node,
+                and checks the drawing for the safeguards it finds.
+            </p>
+            <form method="post" asp-area="Epc" asp-controller="Hazop" asp-action="Generate">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="pidDiagramId" value="@pidDiagramId" />
+                <button type="submit" class="btn btn-primary btn-sm">
+                    @(Model.Studies.Count > 0 ? "Generate new HAZOP study" : "Generate HAZOP study")
+                </button>
+            </form>
         </div>
-    }
-    else
-    {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Study</th>
-                    <th>Study Revision</th>
-                    <th>P&amp;ID Revision</th>
-                    <th>Status</th>
-                    <th>Remarks</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var study in Model.OrderByDescending(x => x.StudyRevisionNo))
-                {
-                    <tr>
-                        <td>@study.Title</td>
-                        <td>R@study.StudyRevisionNo</td>
-                        <td>R@study.PidRevisionNo</td>
-                        <td>
-                            <span class="badge">
-                                @(study.Status switch
-                                {
-                                    0 => "Draft",
-                                    1 => "In Review",
-                                    2 => "Approved",
-                                    _ => "Unknown"
-                                })
-                    </span>
-                </td>
-                <td>@(study.Remarks ?? "-")</td>
-                <td>
-                    <a class="btn btn-primary"
-                       asp-area="Epc"
-                       asp-controller="Hazop"
-                       asp-action="Study"
-                       asp-route-studyId="@study.Id">
-                        Open
-                    </a>
-                </td>
-            </tr>
-                        }
-            </tbody>
-        </table>
-    }
+    </div>
+
+    <div class="card">
+        <div class="card-header">Studies</div>
+        <div class="card-body p-0">
+            @if (Model.Studies.Count == 0)
+            {
+                <div class="p-3 text-muted small">No HAZOP study yet for this P&amp;ID.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>HAZOP rev</th>
+                                <th>P&amp;ID rev</th>
+                                <th>Status</th>
+                                <th class="text-end">Nodes</th>
+                                <th class="text-end">Deviations</th>
+                                <th class="text-end">High risk</th>
+                                <th class="text-end">Missing safeguards</th>
+                                <th>Created</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Studies.OrderByDescending(x => x.StudyRevisionNo))
+                            {
+                                <tr>
+                                    <td>Rev @s.StudyRevisionNo</td>
+                                    <td>Rev @s.PidRevisionNo</td>
+                                    <td><span class="badge @BadgeClass(s.Status)">@s.Status</span></td>
+                                    <td class="text-end">@s.NodeCount</td>
+                                    <td class="text-end">@s.DeviationCount</td>
+                                    <td class="text-end">@s.HighRiskCount</td>
+                                    <td class="text-end">@s.MissingSafeguardCount</td>
+                                    <td class="small text-muted">
+                                        @s.CreatedBy<br />@s.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex flex-wrap justify-content-end gap-1">
+                                            <a class="btn btn-primary btn-sm"
+                                               asp-area="Epc" asp-controller="Hazop"
+                                               asp-action="Study" asp-route-id="@s.Id">Open</a>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                               asp-area="Epc" asp-controller="Hazop"
+                                               asp-action="ExportExcel" asp-route-id="@s.Id">Excel</a>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                               asp-area="Epc" asp-controller="Hazop"
+                                               asp-action="ExportPdf" asp-route-id="@s.Id">PDF</a>
+                                            @if (s.Status != HazopStatus.Approved)
+                                            {
+                                                <form method="post"
+                                                      asp-area="Epc" asp-controller="Hazop"
+                                                      asp-action="DeleteStudy" asp-route-id="@s.Id"
+                                                      onsubmit="return confirm('Delete this HAZOP study?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
 </div>

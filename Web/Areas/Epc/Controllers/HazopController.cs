@@ -1,15 +1,34 @@
+using BiogasApp.Epc.Business;
 using BiogasApp.Epc.Business.Contracts;
-using BiogasApp.Epc.Database.Entities;
+using BiogasApp.Model.DTOs;
+using BiogasApp.Model.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Web.Authorization;
 
 namespace Web.Areas.Epc.Controllers;
+
+public class EpcHazopDeleteRowRequest
+{
+    public Guid Id { get; set; }
+}
+
+public class EpcHazopRevisionRequest
+{
+    public Guid Id { get; set; }
+}
 
 [Area("Epc")]
 [Authorize]
 public sealed class HazopController : Controller
 {
+    private const string XlsxMime =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    private static readonly JsonSerializerOptions HazopJson = CreateJson();
+
     private readonly IEpcHazopService _hazop;
 
     public HazopController(IEpcHazopService hazop)
@@ -17,181 +36,243 @@ public sealed class HazopController : Controller
         _hazop = hazop;
     }
 
+    private static JsonSerializerOptions CreateJson()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new JsonStringEnumConverter());
+        return options;
+    }
+
+    private async Task<T?> ReadBodyAsync<T>(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await JsonSerializer.DeserializeAsync<T>(
+                Request.Body, HazopJson, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
+
+    private static string FileName(HazopStudyDto study, string extension) =>
+        $"{study.DrawingNo}_Rev{study.PidRevisionNo}_HAZOP_Rev{study.StudyRevisionNo}.{extension}";
+
     [HttpGet]
-    public async Task<IActionResult> Index(long pidDiagramId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(
+        long pidDiagramId, CancellationToken cancellationToken)
     {
         if (pidDiagramId <= 0) return BadRequest();
 
-        var studies = await _hazop.GetIndexAsync(pidDiagramId, cancellationToken);
-        ViewBag.PidDiagramId = pidDiagramId;
+        var model = await _hazop.GetIndexAsync(
+            EpcIdCodec.Encode(pidDiagramId), cancellationToken);
+        if (model is null) return NotFound();
 
-        return View(studies);
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Generate(long pidDiagramId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Generate(
+        long pidDiagramId, CancellationToken cancellationToken)
     {
         if (pidDiagramId <= 0) return BadRequest();
 
         var result = await _hazop.GenerateAsync(
-            pidDiagramId, User.Identity?.Name, cancellationToken);
+            EpcIdCodec.Encode(pidDiagramId),
+            User.Identity?.Name,
+            cancellationToken);
 
         if (!result.Success || !result.StudyId.HasValue)
         {
-            TempData["Error"] = result.Error ?? "Unable to generate the HAZOP study.";
+            TempData["HazopError"] =
+                result.Error ?? "Unable to generate the HAZOP study.";
             return RedirectToAction(nameof(Index), new { pidDiagramId });
         }
 
-        TempData["Success"] = "HAZOP study generated.";
-        return RedirectToAction(nameof(Study), new { studyId = result.StudyId.Value });
+        return RedirectToAction(nameof(Study), new { id = result.StudyId.Value });
     }
 
     [HttpGet]
-    public async Task<IActionResult> Study(long studyId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Study(
+        Guid id, Guid? nodeId, CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        if (id == Guid.Empty) return BadRequest();
 
-        var study = await _hazop.GetStudyAsync(studyId, cancellationToken);
-        if (study is null) return NotFound();
+        var model = await _hazop.GetStudyViewAsync(id, nodeId, cancellationToken);
+        if (model is null) return NotFound();
 
-        return View(study);
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveDeviation(
-        long studyId,
-        long deviationId,
-        HazopDeviation updatedDeviation,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SaveRow(CancellationToken cancellationToken)
     {
-        if (studyId <= 0 || deviationId <= 0) return BadRequest();
+        var req = await ReadBodyAsync<HazopRowSaveRequest>(cancellationToken);
+        if (req is null || req.DeviationId == Guid.Empty)
+        {
+            return BadRequest("Invalid row.");
+        }
 
-        var saved = await _hazop.SaveDeviationAsync(
-            deviationId, updatedDeviation, User.Identity?.Name, cancellationToken);
-
-        if (saved is null) return NotFound();
-
-        TempData["Success"] = "Deviation saved.";
-        return RedirectToAction(nameof(Study), new { studyId });
+        try
+        {
+            var saved = await _hazop.SaveRowAsync(
+                req, User.Identity?.Name, cancellationToken);
+            return saved is null ? NotFound() : Json(saved, HazopJson);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddDeviation(
-        long studyId,
-        long nodeId,
-        HazopDeviation deviation,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> AddRow(CancellationToken cancellationToken)
     {
-        if (studyId <= 0 || nodeId <= 0) return BadRequest();
+        var req = await ReadBodyAsync<HazopAddRowRequest>(cancellationToken);
+        if (req is null || req.HazopNodeId == Guid.Empty)
+        {
+            return BadRequest("Invalid row.");
+        }
 
-        var added = await _hazop.AddDeviationAsync(
-            nodeId, deviation, User.Identity?.Name, cancellationToken);
-
-        if (added is null) return NotFound();
-
-        TempData["Success"] = "Deviation added.";
-        return RedirectToAction(nameof(Study), new { studyId });
+        try
+        {
+            var added = await _hazop.AddRowAsync(
+                req, User.Identity?.Name, cancellationToken);
+            return added is null ? NotFound() : Json(added, HazopJson);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteDeviation(
-        long studyId,
-        long deviationId,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteRow(CancellationToken cancellationToken)
     {
-        if (studyId <= 0 || deviationId <= 0) return BadRequest();
+        var req = await ReadBodyAsync<EpcHazopDeleteRowRequest>(cancellationToken);
+        if (req is null || req.Id == Guid.Empty)
+        {
+            return BadRequest("Invalid row.");
+        }
 
-        var deleted = await _hazop.DeleteDeviationAsync(deviationId, cancellationToken);
-        if (!deleted) return NotFound();
-
-        TempData["Success"] = "Deviation deleted.";
-        return RedirectToAction(nameof(Study), new { studyId });
+        try
+        {
+            var ok = await _hazop.DeleteRowAsync(req.Id, cancellationToken);
+            return ok ? Json(new { ok = true }) : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetStatus(
-        long studyId,
-        byte status,
-        string? remarks,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SetStatus(CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        var req = await ReadBodyAsync<HazopSetStatusRequest>(cancellationToken);
+        if (req is null || req.StudyId == Guid.Empty)
+        {
+            return BadRequest("Invalid request.");
+        }
 
-        var updated = await _hazop.SetStatusAsync(
-            studyId, status, remarks, User.Identity?.Name, cancellationToken);
-
-        if (!updated) return NotFound();
-
-        TempData["Success"] = "HAZOP study status updated.";
-        return RedirectToAction(nameof(Study), new { studyId });
+        try
+        {
+            var ok = await _hazop.SetStatusAsync(
+                req, User.Identity?.Name, cancellationToken);
+            return ok
+                ? Json(new { ok = true, status = req.Status.ToString() })
+                : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateRevision(
-        long studyId,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> NewRevision(CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        var req = await ReadBodyAsync<EpcHazopRevisionRequest>(cancellationToken);
+        if (req is null || req.Id == Guid.Empty)
+        {
+            return BadRequest("Invalid request.");
+        }
 
-        var revisionStudyId = await _hazop.CreateRevisionAsync(
-            studyId, User.Identity?.Name, cancellationToken);
-
-        if (!revisionStudyId.HasValue) return NotFound();
-
-        TempData["Success"] = "HAZOP revision created.";
-        return RedirectToAction(nameof(Study), new { studyId = revisionStudyId.Value });
+        try
+        {
+            var newId = await _hazop.CreateRevisionAsync(
+                req.Id, User.Identity?.Name, cancellationToken);
+            return newId.HasValue
+                ? Json(new { ok = true, id = newId.Value })
+                : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteStudy(
-        long studyId,
-        CancellationToken cancellationToken)
+        Guid id, CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        if (id == Guid.Empty) return BadRequest();
 
-        var deleted = await _hazop.DeleteStudyAsync(studyId, cancellationToken);
-        if (!deleted) return NotFound();
+        var study = await _hazop.GetStudyAsync(id, cancellationToken);
+        if (study is null) return NotFound();
 
-        TempData["Success"] = "HAZOP study deleted.";
-        return RedirectToAction(nameof(Index));
+        var pidDiagramId = EpcIdCodec.Decode(study.PidDiagramId);
+
+        try
+        {
+            await _hazop.DeleteStudyAsync(id, cancellationToken);
+            TempData["HazopSuccess"] = "HAZOP study deleted.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["HazopError"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Index), new { pidDiagramId });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [HttpGet]
     [RequiresView]
     public async Task<IActionResult> ExportExcel(
-        long studyId,
-        CancellationToken cancellationToken)
+        Guid id, CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        if (id == Guid.Empty) return BadRequest();
 
-        var content = await _hazop.ExportExcelAsync(studyId, cancellationToken);
-        if (content is null) return NotFound();
+        var study = await _hazop.GetStudyAsync(id, cancellationToken);
+        if (study is null) return NotFound();
 
-        return File(content,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            $"EPC-HAZOP-{studyId}.xlsx");
+        var bytes = await _hazop.ExportExcelAsync(id, cancellationToken);
+        return bytes is null
+            ? NotFound()
+            : File(bytes, XlsxMime, FileName(study, "xlsx"));
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [HttpGet]
     [RequiresView]
     public async Task<IActionResult> ExportPdf(
-        long studyId,
-        CancellationToken cancellationToken)
+        Guid id, CancellationToken cancellationToken)
     {
-        if (studyId <= 0) return BadRequest();
+        if (id == Guid.Empty) return BadRequest();
 
-        var content = await _hazop.ExportPdfAsync(studyId, cancellationToken);
-        if (content is null) return NotFound();
+        var study = await _hazop.GetStudyAsync(id, cancellationToken);
+        if (study is null) return NotFound();
 
-        return File(content, "application/pdf", $"EPC-HAZOP-{studyId}.pdf");
+        var bytes = await _hazop.ExportPdfAsync(id, cancellationToken);
+        return bytes is null
+            ? NotFound()
+            : File(bytes, "application/pdf", FileName(study, "pdf"));
     }
-}
+}               

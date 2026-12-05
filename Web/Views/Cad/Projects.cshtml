@@ -8,7 +8,7 @@
 
 <div class="mb-3">
     <h1 class="h4 mb-0">Drawings</h1>
-    <div class="text-muted">GA site plan and PFD for each project</div>
+    <div class="text-muted">GA site plan, PFD and P&amp;ID for each project</div>
 </div>
 
 <div class="alert alert-warning py-2 small">@LayoutEditorViewModel.DraftNotice</div>
@@ -34,6 +34,9 @@
                        asp-controller="Layout" asp-action="Editor" asp-route-projectId="@p.Id">Layout editor</a>
                     @if (runId.HasValue)
                     {
+                        <a class="btn btn-sm btn-outline-primary"
+                           asp-controller="Pid" asp-action="Index"
+                           asp-route-projectId="@p.Id" asp-route-runId="@runId.Value">P&amp;ID</a>
                         <a class="btn btn-sm btn-primary"
                            asp-controller="Cad" asp-action="Index" asp-route-runId="@runId.Value">CAD drawings</a>
                     }

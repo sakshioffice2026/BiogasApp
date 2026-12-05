@@ -1,353 +1,319 @@
-﻿@model BiogasApp.Epc.Database.Entities.HazopStudy
-
+@model BiogasApp.Model.ViewModel.HazopStudyViewModel
+@using BiogasApp.Database.Enums
+@using BiogasApp.Epc.Business
+@using BiogasApp.Model.DTOs
 @{
-    ViewData["Title"] = "EPC HAZOP Study";
-    var error = TempData["Error"] as string;
-    var success = TempData["Success"] as string;
+    var s = Model.Study;
+    ViewData["Title"] = "EPC HAZOP study";
+
+    var pidDiagramId = EpcIdCodec.Decode(s.PidDiagramId);
+    var nodes = s.Nodes.OrderBy(n => n.NodeNo).ToList();
+    var selected = nodes.FirstOrDefault(n => n.Id == Model.SelectedNodeId) ?? nodes.FirstOrDefault();
+    var readOnly = Model.IsReadOnly;
+
+    string StatusBadge(HazopStatus st) => st switch
+    {
+        HazopStatus.Approved => "text-bg-success",
+        HazopStatus.InReview => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+
+    string LevelBadge(RiskLevel l) => l switch
+    {
+        RiskLevel.High => "text-bg-danger",
+        RiskLevel.Medium => "text-bg-warning",
+        _ => "text-bg-success"
+    };
+
+    string GuideText(GuideWord g) => g == GuideWord.OtherThan ? "Other than" : g.ToString();
+
+    string DateValue(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd") : string.Empty;
 }
 
-<div class="page-head">
-    <h1>@Model.Title</h1>
-    <div>
-        <a class="btn"
-           asp-area="Epc"
-           asp-controller="Hazop"
-           asp-action="Index"
-           asp-route-pidDiagramId="@Model.PidDiagramId">
-            Back to Studies
-        </a>
+@section Styles {
+    <style>
+        .hz-node-link { display: block; padding: 8px 12px; border-bottom: 1px solid var(--bp-line, #e5e7eb); text-decoration: none; color: inherit; }
+        .hz-node-link:hover { background: rgba(0, 0, 0, .03); }
+        .hz-node-link.is-active { background: rgba(15, 118, 110, .08); border-left: 3px solid #0f766e; font-weight: 600; }
+        .hz-row.is-dirty { border-color: #f59e0b; }
+        .hz-row textarea { font-size: .85rem; }
+        .hz-msg { font-size: .8rem; }
+        .hz-metric { text-align: center; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .04); }
+        .hz-metric .n { font-size: 1.4rem; font-weight: 600; line-height: 1.1; }
+        .hz-metric .l { font-size: .75rem; color: #6b7280; }
+    </style>
+}
 
-        <form method="post"
-              asp-area="Epc"
-              asp-controller="Hazop"
-              asp-action="CreateRevision"
-              asp-route-studyId="@Model.Id"
-              style="display:inline;">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn">Create Revision</button>
-        </form>
+<div id="hazop-study"
+     data-study-id="@s.Id"
+     data-readonly="@(readOnly ? "1" : "0")"
+     data-save-url="@Url.Action("SaveRow", "Hazop", new { area = "Epc" })"
+     data-add-url="@Url.Action("AddRow", "Hazop", new { area = "Epc" })"
+     data-delete-url="@Url.Action("DeleteRow", "Hazop", new { area = "Epc" })"
+     data-status-url="@Url.Action("SetStatus", "Hazop", new { area = "Epc" })"
+     data-revision-url="@Url.Action("NewRevision", "Hazop", new { area = "Epc" })"
+     data-study-page="@Url.Action("Study", "Hazop", new { area = "Epc" })">
+    @Html.AntiForgeryToken()
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+        <div>
+            <h1 class="h4 mb-0">@s.Title</h1>
+            <div class="text-muted">@s.ProjectName</div>
+            <div class="small text-muted">
+                @s.DrawingNo - P&amp;ID Rev @s.PidRevisionNo - HAZOP Rev @s.StudyRevisionNo
+                <span class="badge @StatusBadge(s.Status) ms-1">@s.Status</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm"
+               asp-area="Epc" asp-controller="Hazop" asp-action="Index"
+               asp-route-pidDiagramId="@pidDiagramId">Back</a>
+            <a class="btn btn-outline-primary btn-sm"
+               asp-area="Epc" asp-controller="Hazop" asp-action="ExportExcel"
+               asp-route-id="@s.Id">Excel</a>
+            <a class="btn btn-outline-primary btn-sm"
+               asp-area="Epc" asp-controller="Hazop" asp-action="ExportPdf"
+               asp-route-id="@s.Id">PDF</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-hz="new-revision">New revision</button>
+        </div>
+    </div>
+
+    <div class="alert alert-warning py-2 small">@Model.Disclaimer</div>
+
+    @if (Model.PidRevisionChanged)
+    {
+        <div class="alert alert-info py-2 small">
+            The P&amp;ID has a newer revision than this study. Generate a new HAZOP study to include the changes.
+        </div>
+    }
+
+    @if (readOnly)
+    {
+        <div class="alert alert-success py-2 small">
+            Approved by @(s.ApprovedBy ?? "-")@(s.ApprovedAt.HasValue ? " on " + s.ApprovedAt.Value.ToLocalTime().ToString("dd MMM yyyy") : string.Empty).
+            Create a new revision to make changes.
+        </div>
+    }
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n">@s.Summary.NodeCount</div><div class="l">Nodes</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n">@s.Summary.DeviationCount</div><div class="l">Deviations</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n text-danger">@s.Summary.HighRiskCount</div><div class="l">High risk</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n text-warning">@s.Summary.MissingSafeguardCount</div><div class="l">Missing safeguards</div></div></div>
+        <div class="col-12 col-md"><div class="hz-metric"><div class="n">@s.Summary.OpenActionCount</div><div class="l">Open actions</div></div></div>
+    </div>
+
+    @if (!readOnly)
+    {
+        <div class="card mb-3">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                <input type="text" id="hz-remarks" class="form-control form-control-sm" style="max-width:280px" placeholder="Remarks for status change" />
+                @if (s.Status == HazopStatus.Draft)
+                {
+                    <button type="button" class="btn btn-primary btn-sm" data-hz="status" data-status="InReview">Submit for review</button>
+                }
+                @if (s.Status == HazopStatus.InReview)
+                {
+                    <button type="button" class="btn btn-success btn-sm" data-hz="status" data-status="Approved">Approve</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-hz="status" data-status="Draft">Return to draft</button>
+                }
+                <span class="hz-msg text-muted" id="hz-status-msg"></span>
+            </div>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">Nodes</div>
+                <div class="card-body p-0">
+                    @foreach (var n in nodes)
+                    {
+                        var high = n.Deviations.Count(d => d.RiskLevel == RiskLevel.High);
+                        var missing = n.Deviations.Count(d => d.HasMissingSafeguard);
+                        <a class="hz-node-link @(selected != null && n.Id == selected.Id ? "is-active" : string.Empty)"
+                           asp-area="Epc" asp-controller="Hazop" asp-action="Study"
+                           asp-route-id="@s.Id" asp-route-nodeId="@n.Id">
+                            <div class="small">@n.NodeNo. @n.Tag</div>
+                            <div class="small text-muted">@n.Name</div>
+                            <div class="small">
+                                @if (high > 0) { <span class="badge text-bg-danger">@high high</span> }
+                                @if (missing > 0) { <span class="badge text-bg-warning">@missing gap</span> }
+                                @if (n.IsChangedInRevision) { <span class="badge text-bg-info">changed</span> }
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            @if (selected == null)
+            {
+                <div class="alert alert-info">This study has no nodes.</div>
+            }
+            else
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="fw-semibold">Node @selected.NodeNo - @selected.Tag - @selected.Name</div>
+                        <div class="small text-muted">Type: @selected.EquipmentType</div>
+                        @if (!string.IsNullOrWhiteSpace(selected.DesignIntent))
+                        {
+                            <div class="small">Design intent: @selected.DesignIntent</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(selected.DesignConditions))
+                        {
+                            <div class="small">Design conditions: @selected.DesignConditions</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(selected.LineNos))
+                        {
+                            <div class="small">Lines: @selected.LineNos</div>
+                        }
+                    </div>
+                </div>
+
+                @foreach (var d in selected.Deviations)
+                {
+                    var action = d.Actions.OrderBy(a => a.ActionNo).FirstOrDefault();
+                    <div class="card mb-3 hz-row" data-id="@d.Id">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <strong>@GuideText(d.GuideWord) @d.Parameter</strong> - @d.Deviation
+                                @if (d.IsChangedInRevision) { <span class="badge text-bg-info ms-1">changed in P&amp;ID revision</span> }
+                                @if (!d.IsGenerated) { <span class="badge text-bg-secondary ms-1">manual</span> }
+                            </div>
+                            <div>
+                                <span class="small text-muted">Risk <span data-role="score">@d.RiskScore</span></span>
+                                <span class="badge @LevelBadge(d.RiskLevel)" data-role="level">@d.RiskLevel</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            @if (d.HasMissingSafeguard)
+                            {
+                                <div class="alert alert-warning py-1 small">Missing safeguard: @(d.MissingSafeguardNote ?? "yes")</div>
+                            }
+
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Causes</label>
+                                    <textarea class="form-control" rows="3" data-f="causes" disabled="@readOnly">@d.Causes</textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Consequences</label>
+                                    <textarea class="form-control" rows="3" data-f="consequences" disabled="@readOnly">@d.Consequences</textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Existing safeguards</label>
+                                    <textarea class="form-control" rows="3" data-f="safeguards" disabled="@readOnly">@d.Safeguards</textarea>
+                                </div>
+
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Severity</label>
+                                    <select class="form-select form-select-sm" data-f="severity" disabled="@readOnly">
+                                        @for (var i = 1; i <= 5; i++)
+                                        {
+                                            <option value="@i" selected="@(d.Severity == i)">@i</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Likelihood</label>
+                                    <select class="form-select form-select-sm" data-f="likelihood" disabled="@readOnly">
+                                        @for (var i = 1; i <= 5; i++)
+                                        {
+                                            <option value="@i" selected="@(d.Likelihood == i)">@i</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small text-muted mb-1">Recommended action</label>
+                                    <textarea class="form-control" rows="2" data-f="recommended" disabled="@readOnly">@d.RecommendedAction</textarea>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Action owner</label>
+                                    <input type="text" class="form-control form-control-sm" data-f="owner" value="@action?.Owner" disabled="@readOnly" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1">Due date</label>
+                                    <input type="date" class="form-control form-control-sm" data-f="due" value="@DateValue(action?.DueDate)" disabled="@readOnly" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1">Action status</label>
+                                    <select class="form-select form-select-sm" data-f="astatus" disabled="@readOnly">
+                                        <option value="" selected="@(action == null)">No action</option>
+                                        <option value="Open" selected="@(action?.Status == HazopActionStatus.Open)">Open</option>
+                                        <option value="InProgress" selected="@(action?.Status == HazopActionStatus.InProgress)">In progress</option>
+                                        <option value="Closed" selected="@(action?.Status == HazopActionStatus.Closed)">Closed</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" data-f="reviewed" checked="@d.IsReviewed" disabled="@readOnly" />
+                                        <label class="form-check-label small">Reviewed</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (d.Actions.Count > 1)
+                            {
+                                <div class="small text-muted mt-2">@(d.Actions.Count - 1) more action(s) on this deviation are listed in the exports.</div>
+                            }
+
+                            @if (!readOnly)
+                            {
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                    <button type="button" class="btn btn-primary btn-sm" data-hz="save">Save row</button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-hz="delete">Delete row</button>
+                                    <span class="hz-msg text-muted" data-role="msg"></span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!readOnly)
+                {
+                    <div class="card mb-3 hz-add" data-node-id="@selected.Id">
+                        <div class="card-header">Add deviation</div>
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Guide word</label>
+                                    <select class="form-select form-select-sm" data-a="guide">
+                                        @foreach (var g in Enum.GetValues<GuideWord>())
+                                        {
+                                            <option value="@g">@GuideText(g)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Parameter</label>
+                                    <select class="form-select form-select-sm" data-a="parameter">
+                                        @foreach (var p in Enum.GetValues<HazopParameter>())
+                                        {
+                                            <option value="@p">@p</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Deviation text</label>
+                                    <input type="text" class="form-control form-control-sm" data-a="deviation" placeholder="Optional" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm w-100" data-hz="add">Add row</button>
+                                </div>
+                            </div>
+                            <div class="hz-msg text-muted mt-2" id="hz-add-msg"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
     </div>
 </div>
 
-@if (!string.IsNullOrWhiteSpace(error))
-{
-    <div class="card" style="color:#c0392b;">@error</div>
+@section Scripts {
+    <script src="~/js/hazop.js" asp-append-version="true"></script>
 }
-
-@if (!string.IsNullOrWhiteSpace(success))
-{
-    <div class="card" style="color:#2e7d32;">@success</div>
-}
-
-<div class="card">
-    <h2>Study Details</h2>
-    <p><strong>Study Revision:</strong> R@Model.StudyRevisionNo</p>
-    <p><strong>P&amp;ID Revision:</strong> R@Model.PidRevisionNo</p>
-    <p>
-        <strong>Status:</strong>
-        @(Model.Status switch
-        {
-            0 => "Draft",
-            1 => "In Review",
-            2 => "Approved",
-            _ => "Unknown"
-        })
-    </p>
-    <p><strong>Remarks:</strong> @(Model.Remarks ?? "-")</p>
-
-    <form method="post"
-          asp-area="Epc"
-          asp-controller="Hazop"
-          asp-action="SetStatus">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="studyId" value="@Model.Id" />
-
-        <label for="status">Change Status</label>
-        <select name="status" id="status" class="form-control">
-            <option value="0" selected="@(Model.Status == 0)">Draft</option>
-            <option value="1" selected="@(Model.Status == 1)">In Review</option>
-            <option value="2" selected="@(Model.Status == 2)">Approved</option>
-        </select>
-
-        <input type="text"
-               name="remarks"
-               value="@Model.Remarks"
-               placeholder="Remarks"
-               maxlength="2000"
-               class="form-control"
-               style="margin-top:8px;" />
-
-        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
-            Update Status
-        </button>
-    </form>
-</div>
-
-<div class="card">
-    <h2>HAZOP Nodes</h2>
-
-    @if (Model.Nodes is null || Model.Nodes.Count == 0)
-    {
-        <p>No HAZOP nodes found.</p>
-    }
-    else
-    {
-        @foreach (var node in Model.Nodes.OrderBy(x => x.SortOrder))
-        {
-            <div class="card" style="margin-bottom:16px;">
-                <h3>
-                    Node @node.NodeNo - @node.Tag
-                </h3>
-
-                <p><strong>Equipment:</strong> @node.Name</p>
-                <p><strong>Equipment Type:</strong> @node.EquipmentType</p>
-                <p><strong>Design Intent:</strong> @(node.DesignIntent ?? "-")</p>
-                <p><strong>Design Conditions:</strong> @(node.DesignConditions ?? "-")</p>
-                <p><strong>Line Numbers:</strong> @(node.LineNos ?? "-")</p>
-
-                <h4>Deviations</h4>
-
-                @if (node.Deviations is null || node.Deviations.Count == 0)
-                {
-                    <p>No deviations recorded.</p>
-                }
-                else
-                {
-                    <div style="overflow-x:auto;">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Guide Word</th>
-                                    <th>Parameter</th>
-                                    <th>Deviation</th>
-                                    <th>Causes</th>
-                                    <th>Consequences</th>
-                                    <th>Safeguards</th>
-                                    <th>Risk</th>
-                                    <th>Recommended Action</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var deviation in node.Deviations.OrderBy(x => x.SortOrder))
-                                {
-                                    <tr>
-                                        <td colspan="9">
-                                            <form method="post"
-                                                  asp-area="Epc"
-                                                  asp-controller="Hazop"
-                                                  asp-action="SaveDeviation">
-                                                @Html.AntiForgeryToken()
-
-                                                <input type="hidden"
-                                                       name="studyId"
-                                                       value="@Model.Id" />
-
-                                                <input type="hidden"
-                                                       name="deviationId"
-                                                       value="@deviation.Id" />
-
-                                                <div class="row" style="display:flex;flex-wrap:wrap;gap:8px;">
-                                                    <div>
-                                                        <label>Guide Word</label>
-                                                        <input name="GuideWord"
-                                                               value="@deviation.GuideWord"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Parameter</label>
-                                                        <input name="Parameter"
-                                                               value="@deviation.Parameter"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Deviation</label>
-                                                        <input name="Deviation"
-                                                               value="@deviation.Deviation"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Causes</label>
-                                                        <textarea name="Causes"
-                                                  class="form-control">@deviation.Causes</textarea>
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Consequences</label>
-                                                        <textarea name="Consequences"
-                                                  class="form-control">@deviation.Consequences</textarea>
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Safeguards</label>
-                                                        <textarea name="Safeguards"
-                                                  class="form-control">@deviation.Safeguards</textarea>
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Severity</label>
-                                                        <input type="number"
-                                                               name="Severity"
-                                                               value="@deviation.Severity"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Likelihood</label>
-                                                        <input type="number"
-                                                               name="Likelihood"
-                                                               value="@deviation.Likelihood"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Risk Score</label>
-                                                        <input type="number"
-                                                               name="RiskScore"
-                                                               value="@deviation.RiskScore"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Risk Level</label>
-                                                        <input name="RiskLevel"
-                                                               value="@deviation.RiskLevel"
-                                                               class="form-control" />
-                                                    </div>
-
-                                                    <div>
-                                                        <label>Recommended Action</label>
-                                                        <textarea name="RecommendedAction"
-                                                  class="form-control">@deviation.RecommendedAction</textarea>
-                                                    </div>
-                                                </div>
-
-                                                <button type="submit" class="btn btn-primary">
-                                                    Save Deviation
-                                                </button>
-                                            </form>
-
-                                            <form method="post"
-                                                  asp-area="Epc"
-                                                  asp-controller="Hazop"
-                                                  asp-action="DeleteDeviation"
-                                                  style="display:inline;">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="studyId" value="@Model.Id" />
-                                                <input type="hidden" name="deviationId" value="@deviation.Id" />
-                                                <button type="submit"
-                                                        class="btn"
-                                                        onclick="return confirm('Delete this deviation?');">
-                                                    Delete
-                                                </button>
-                                            </form>
-
-                                            <h5>Actions</h5>
-                                            @if (deviation.Actions is not null && deviation.Actions.Count > 0)
-                                            {
-                                                <table class="table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Action No.</th>
-                                                            <th>Description</th>
-                                                            <th>Owner</th>
-                                                            <th>Due Date</th>
-                                                            <th>Status</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @foreach (var action in deviation.Actions)
-                                                        {
-                                                            <tr>
-                                                                <td>@action.ActionNo</td>
-                                                                <td>@action.Description</td>
-                                                                <td>@(action.Owner ?? "-")</td>
-                                                                <td>@(action.DueDate?.ToString("dd MMM yyyy") ?? "-")</td>
-                                                                <td>@action.Status</td>
-                                                            </tr>
-                                                        }
-                                                    </tbody>
-                                                </table>
-                                            }
-                                            else
-                                            {
-                                                <p>No actions recorded.</p>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                }
-
-                <h4>Add Manual Deviation</h4>
-
-                <form method="post"
-                      asp-area="Epc"
-                      asp-controller="Hazop"
-                      asp-action="AddDeviation">
-                    @Html.AntiForgeryToken()
-
-                    <input type="hidden" name="studyId" value="@Model.Id" />
-                    <input type="hidden" name="nodeId" value="@node.Id" />
-
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                        <input name="GuideWord" placeholder="Guide Word" class="form-control" />
-                        <input name="Parameter" placeholder="Parameter" class="form-control" />
-                        <input name="Deviation" placeholder="Deviation" class="form-control" />
-                        <input name="Causes" placeholder="Causes" class="form-control" />
-                        <input name="Consequences" placeholder="Consequences" class="form-control" />
-                        <input name="Safeguards" placeholder="Safeguards" class="form-control" />
-                        <input name="RecommendedAction" placeholder="Recommended Action" class="form-control" />
-                    </div>
-
-                    <button type="submit" class="btn btn-primary" style="margin-top:8px;">
-                        Add Deviation
-                    </button>
-                </form>
-            </div>
-        }
-    }
-</div>
-
-<div class="card">
-    <h2>Export Study</h2>
-
-    <form method="post"
-          asp-area="Epc"
-          asp-controller="Hazop"
-          asp-action="ExportExcel"
-          style="display:inline;">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="studyId" value="@Model.Id" />
-        <button type="submit" class="btn">Export Excel</button>
-    </form>
-
-    <form method="post"
-          asp-area="Epc"
-          asp-controller="Hazop"
-          asp-action="ExportPdf"
-          style="display:inline;">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="studyId" value="@Model.Id" />
-        <button type="submit" class="btn">Export PDF</button>
-    </form>
-
-    <form method="post"
-          asp-area="Epc"
-          asp-controller="Hazop"
-          asp-action="DeleteStudy"
-          style="display:inline;">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="studyId" value="@Model.Id" />
-        <button type="submit"
-                class="btn"
-                onclick="return confirm('Delete this HAZOP study?');">
-            Delete Study
-        </button>
-    </form>
-</div>

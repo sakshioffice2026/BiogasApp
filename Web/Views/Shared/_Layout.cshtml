@@ -246,8 +246,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                                                                           Navy sidebar, white compact header, slate canvas.
-                                                                           Scoped to ent-* so existing bp-* page styles keep working. */
+                                                                                   Navy sidebar, white compact header, slate canvas.
+                                                                                   Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1376,7 +1376,7 @@
                             </a>
                         </li>
                     }
-                  
+
 
                     @if (showEpcEnquiries || showEpcProposals)
                     {
@@ -1408,6 +1408,7 @@
                         var epcSiteOn = On("epc", "site") || (isEpcPicker && (epcPickTarget == "" || epcPickTarget == "site"));
                         var epcLayoutOn = On("epc", "layout") || (isEpcPicker && epcPickTarget == "layout");
                         var epcDrawingOn = On("epc", "drawing", "pid") || (isEpcPicker && (epcPickTarget == "drawing" || epcPickTarget == "pid"));
+                        var epcHazopOn = On("epc", "hazop") || (isEpcPicker && epcPickTarget == "hazop");
 
                         @if (!(showEpcEnquiries || showEpcProposals))
                         {
@@ -1432,6 +1433,13 @@
                                asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="drawing"
                                aria-current="@Cur(epcDrawingOn)">
                                 @Icon("drawings")<span class="ent-link__label">Drawings &amp; P&amp;ID</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="ent-link @Act(epcHazopOn)" title="HAZOP"
+                               asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="hazop"
+                               aria-current="@Cur(epcHazopOn)">
+                                @Icon("assessment")<span class="ent-link__label">HAZOP</span>
                             </a>
                         </li>
                     }
