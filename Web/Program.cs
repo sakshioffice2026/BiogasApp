@@ -1,5 +1,6 @@
 using BiogasApp.Business.Engine;
 using BiogasApp.Business.Financial;
+using BiogasApp.Business.Hazop;
 using BiogasApp.Business.Pid;
 using BiogasApp.Database;
 using BiogasApp.Repositories.Contracts;

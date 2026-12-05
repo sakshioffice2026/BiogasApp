@@ -1,0 +1,310 @@
+@model BiogasApp.Model.ViewModel.HazopStudyViewModel
+@using BiogasApp.Database.Enums
+@using BiogasApp.Model.DTOs
+@{
+    var s = Model.Study;
+    ViewData["Title"] = "HAZOP study";
+
+    var nodes = s.Nodes.OrderBy(n => n.NodeNo).ToList();
+    var selected = nodes.FirstOrDefault(n => n.Id == Model.SelectedNodeId) ?? nodes.FirstOrDefault();
+    var readOnly = Model.IsReadOnly;
+
+    string StatusBadge(HazopStatus st) => st switch
+    {
+        HazopStatus.Approved => "text-bg-success",
+        HazopStatus.InReview => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+
+    string LevelBadge(RiskLevel l) => l switch
+    {
+        RiskLevel.High => "text-bg-danger",
+        RiskLevel.Medium => "text-bg-warning",
+        _ => "text-bg-success"
+    };
+
+    string GuideText(GuideWord g) => g == GuideWord.OtherThan ? "Other than" : g.ToString();
+
+    string DateValue(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd") : string.Empty;
+}
+
+@section Styles {
+    <style>
+        .hz-node-link { display: block; padding: 8px 12px; border-bottom: 1px solid var(--bp-line, #e5e7eb); text-decoration: none; color: inherit; }
+        .hz-node-link:hover { background: rgba(0, 0, 0, .03); }
+        .hz-node-link.is-active { background: rgba(15, 118, 110, .08); border-left: 3px solid #0f766e; font-weight: 600; }
+        .hz-row.is-dirty { border-color: #f59e0b; }
+        .hz-row textarea { font-size: .85rem; }
+        .hz-msg { font-size: .8rem; }
+        .hz-metric { text-align: center; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .04); }
+        .hz-metric .n { font-size: 1.4rem; font-weight: 600; line-height: 1.1; }
+        .hz-metric .l { font-size: .75rem; color: #6b7280; }
+    </style>
+}
+
+<div id="hazop-study"
+     data-study-id="@s.Id"
+     data-readonly="@(readOnly ? "1" : "0")"
+     data-save-url="@Url.Action("SaveRow", "Hazop")"
+     data-add-url="@Url.Action("AddRow", "Hazop")"
+     data-delete-url="@Url.Action("DeleteRow", "Hazop")"
+     data-status-url="@Url.Action("SetStatus", "Hazop")"
+     data-revision-url="@Url.Action("NewRevision", "Hazop")"
+     data-study-page="@Url.Action("Study", "Hazop")">
+    @Html.AntiForgeryToken()
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+        <div>
+            <h1 class="h4 mb-0">@s.Title</h1>
+            <div class="text-muted">@s.ProjectName</div>
+            <div class="small text-muted">
+                @s.DrawingNo - P&amp;ID Rev @s.PidRevisionNo - HAZOP Rev @s.StudyRevisionNo
+                <span class="badge @StatusBadge(s.Status) ms-1">@s.Status</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-id="@s.PidDiagramId">Back</a>
+            <a class="btn btn-outline-primary btn-sm" asp-action="ExportExcel" asp-route-id="@s.Id">Excel</a>
+            <a class="btn btn-outline-primary btn-sm" asp-action="ExportPdf" asp-route-id="@s.Id">PDF</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-hz="new-revision">New revision</button>
+        </div>
+    </div>
+
+    <div class="alert alert-warning py-2 small">@Model.Disclaimer</div>
+
+    @if (Model.PidRevisionChanged)
+    {
+        <div class="alert alert-info py-2 small">
+            The P&amp;ID has a newer revision than this study. Generate a new HAZOP study to include the changes.
+        </div>
+    }
+
+    @if (readOnly)
+    {
+        <div class="alert alert-success py-2 small">
+            Approved by @(s.ApprovedBy ?? "-")@(s.ApprovedAt.HasValue ? " on " + s.ApprovedAt.Value.ToLocalTime().ToString("dd MMM yyyy") : string.Empty).
+            Create a new revision to make changes.
+        </div>
+    }
+
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n">@s.Summary.NodeCount</div><div class="l">Nodes</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n">@s.Summary.DeviationCount</div><div class="l">Deviations</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n text-danger">@s.Summary.HighRiskCount</div><div class="l">High risk</div></div></div>
+        <div class="col-6 col-md"><div class="hz-metric"><div class="n text-warning">@s.Summary.MissingSafeguardCount</div><div class="l">Missing safeguards</div></div></div>
+        <div class="col-12 col-md"><div class="hz-metric"><div class="n">@s.Summary.OpenActionCount</div><div class="l">Open actions</div></div></div>
+    </div>
+
+    @if (!readOnly)
+    {
+        <div class="card mb-3">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                <input type="text" id="hz-remarks" class="form-control form-control-sm" style="max-width:280px" placeholder="Remarks for status change" />
+                @if (s.Status == HazopStatus.Draft)
+                {
+                    <button type="button" class="btn btn-primary btn-sm" data-hz="status" data-status="InReview">Submit for review</button>
+                }
+                @if (s.Status == HazopStatus.InReview)
+                {
+                    <button type="button" class="btn btn-success btn-sm" data-hz="status" data-status="Approved">Approve</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-hz="status" data-status="Draft">Return to draft</button>
+                }
+                <span class="hz-msg text-muted" id="hz-status-msg"></span>
+            </div>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">Nodes</div>
+                <div class="card-body p-0">
+                    @foreach (var n in nodes)
+                    {
+                        var high = n.Deviations.Count(d => d.RiskLevel == RiskLevel.High);
+                        var missing = n.Deviations.Count(d => d.HasMissingSafeguard);
+                        <a class="hz-node-link @(selected != null && n.Id == selected.Id ? "is-active" : string.Empty)"
+                           asp-action="Study" asp-route-id="@s.Id" asp-route-nodeId="@n.Id">
+                            <div class="small">@n.NodeNo. @n.Tag</div>
+                            <div class="small text-muted">@n.Name</div>
+                            <div class="small">
+                                @if (high > 0) { <span class="badge text-bg-danger">@high high</span> }
+                                @if (missing > 0) { <span class="badge text-bg-warning">@missing gap</span> }
+                                @if (n.IsChangedInRevision) { <span class="badge text-bg-info">changed</span> }
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            @if (selected == null)
+            {
+                <div class="alert alert-info">This study has no nodes.</div>
+            }
+            else
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="fw-semibold">Node @selected.NodeNo - @selected.Tag - @selected.Name</div>
+                        <div class="small text-muted">Type: @selected.EquipmentType</div>
+                        @if (!string.IsNullOrWhiteSpace(selected.DesignIntent))
+                        {
+                            <div class="small">Design intent: @selected.DesignIntent</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(selected.DesignConditions))
+                        {
+                            <div class="small">Design conditions: @selected.DesignConditions</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(selected.LineNos))
+                        {
+                            <div class="small">Lines: @selected.LineNos</div>
+                        }
+                    </div>
+                </div>
+
+                @foreach (var d in selected.Deviations)
+                {
+                    var action = d.Actions.OrderBy(a => a.ActionNo).FirstOrDefault();
+                    <div class="card mb-3 hz-row" data-id="@d.Id">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <strong>@GuideText(d.GuideWord) @d.Parameter</strong> - @d.Deviation
+                                @if (d.IsChangedInRevision) { <span class="badge text-bg-info ms-1">changed in P&amp;ID revision</span> }
+                                @if (!d.IsGenerated) { <span class="badge text-bg-secondary ms-1">manual</span> }
+                            </div>
+                            <div>
+                                <span class="small text-muted">Risk <span data-role="score">@d.RiskScore</span></span>
+                                <span class="badge @LevelBadge(d.RiskLevel)" data-role="level">@d.RiskLevel</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            @if (d.HasMissingSafeguard)
+                            {
+                                <div class="alert alert-warning py-1 small">Missing safeguard: @(d.MissingSafeguardNote ?? "yes")</div>
+                            }
+
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Causes</label>
+                                    <textarea class="form-control" rows="3" data-f="causes" disabled="@readOnly">@d.Causes</textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Consequences</label>
+                                    <textarea class="form-control" rows="3" data-f="consequences" disabled="@readOnly">@d.Consequences</textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Existing safeguards</label>
+                                    <textarea class="form-control" rows="3" data-f="safeguards" disabled="@readOnly">@d.Safeguards</textarea>
+                                </div>
+
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Severity</label>
+                                    <select class="form-select form-select-sm" data-f="severity" disabled="@readOnly">
+                                        @for (var i = 1; i <= 5; i++)
+                                        {
+                                            <option value="@i" selected="@(d.Severity == i)">@i</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Likelihood</label>
+                                    <select class="form-select form-select-sm" data-f="likelihood" disabled="@readOnly">
+                                        @for (var i = 1; i <= 5; i++)
+                                        {
+                                            <option value="@i" selected="@(d.Likelihood == i)">@i</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small text-muted mb-1">Recommended action</label>
+                                    <textarea class="form-control" rows="2" data-f="recommended" disabled="@readOnly">@d.RecommendedAction</textarea>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Action owner</label>
+                                    <input type="text" class="form-control form-control-sm" data-f="owner" value="@action?.Owner" disabled="@readOnly" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1">Due date</label>
+                                    <input type="date" class="form-control form-control-sm" data-f="due" value="@DateValue(action?.DueDate)" disabled="@readOnly" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1">Action status</label>
+                                    <select class="form-select form-select-sm" data-f="astatus" disabled="@readOnly">
+                                        <option value="" selected="@(action == null)">No action</option>
+                                        <option value="Open" selected="@(action?.Status == HazopActionStatus.Open)">Open</option>
+                                        <option value="InProgress" selected="@(action?.Status == HazopActionStatus.InProgress)">In progress</option>
+                                        <option value="Closed" selected="@(action?.Status == HazopActionStatus.Closed)">Closed</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" data-f="reviewed" checked="@d.IsReviewed" disabled="@readOnly" />
+                                        <label class="form-check-label small">Reviewed</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (d.Actions.Count > 1)
+                            {
+                                <div class="small text-muted mt-2">@(d.Actions.Count - 1) more action(s) on this deviation are listed in the exports.</div>
+                            }
+
+                            @if (!readOnly)
+                            {
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                    <button type="button" class="btn btn-primary btn-sm" data-hz="save">Save row</button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-hz="delete">Delete row</button>
+                                    <span class="hz-msg text-muted" data-role="msg"></span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!readOnly)
+                {
+                    <div class="card mb-3 hz-add" data-node-id="@selected.Id">
+                        <div class="card-header">Add deviation</div>
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Guide word</label>
+                                    <select class="form-select form-select-sm" data-a="guide">
+                                        @foreach (var g in Enum.GetValues<GuideWord>())
+                                        {
+                                            <option value="@g">@GuideText(g)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted mb-1">Parameter</label>
+                                    <select class="form-select form-select-sm" data-a="parameter">
+                                        @foreach (var p in Enum.GetValues<HazopParameter>())
+                                        {
+                                            <option value="@p">@p</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Deviation text</label>
+                                    <input type="text" class="form-control form-control-sm" data-a="deviation" placeholder="Optional" />
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm w-100" data-hz="add">Add row</button>
+                                </div>
+                            </div>
+                            <div class="hz-msg text-muted mt-2" id="hz-add-msg"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/hazop.js" asp-append-version="true"></script>
+}
