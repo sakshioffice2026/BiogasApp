@@ -4,8 +4,8 @@ using BiogasApp.Model.ViewModel;
 namespace BiogasApp.Epc.Business.Contracts;
 
 /// <summary>
-/// HAZOP for EPC P&amp;IDs. Every id in and out is an EPC long id encoded as a Guid
-/// with <see cref="EpcIdCodec"/>, so the shared HAZOP DTOs and view models can be reused.
+/// HAZOP for EPC P&IDs. IDs exposed at the service boundary are EPC IDs
+/// encoded as Guid values. Database entity IDs remain long.
 /// </summary>
 public interface IEpcHazopService
 {

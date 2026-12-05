@@ -1,0 +1,353 @@
+﻿@model BiogasApp.Epc.Database.Entities.HazopStudy
+
+@{
+    ViewData["Title"] = "EPC HAZOP Study";
+    var error = TempData["Error"] as string;
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <h1>@Model.Title</h1>
+    <div>
+        <a class="btn"
+           asp-area="Epc"
+           asp-controller="Hazop"
+           asp-action="Index"
+           asp-route-pidDiagramId="@Model.PidDiagramId">
+            Back to Studies
+        </a>
+
+        <form method="post"
+              asp-area="Epc"
+              asp-controller="Hazop"
+              asp-action="CreateRevision"
+              asp-route-studyId="@Model.Id"
+              style="display:inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn">Create Revision</button>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="card" style="color:#c0392b;">@error</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(success))
+{
+    <div class="card" style="color:#2e7d32;">@success</div>
+}
+
+<div class="card">
+    <h2>Study Details</h2>
+    <p><strong>Study Revision:</strong> R@Model.StudyRevisionNo</p>
+    <p><strong>P&amp;ID Revision:</strong> R@Model.PidRevisionNo</p>
+    <p>
+        <strong>Status:</strong>
+        @(Model.Status switch
+        {
+            0 => "Draft",
+            1 => "In Review",
+            2 => "Approved",
+            _ => "Unknown"
+        })
+    </p>
+    <p><strong>Remarks:</strong> @(Model.Remarks ?? "-")</p>
+
+    <form method="post"
+          asp-area="Epc"
+          asp-controller="Hazop"
+          asp-action="SetStatus">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="studyId" value="@Model.Id" />
+
+        <label for="status">Change Status</label>
+        <select name="status" id="status" class="form-control">
+            <option value="0" selected="@(Model.Status == 0)">Draft</option>
+            <option value="1" selected="@(Model.Status == 1)">In Review</option>
+            <option value="2" selected="@(Model.Status == 2)">Approved</option>
+        </select>
+
+        <input type="text"
+               name="remarks"
+               value="@Model.Remarks"
+               placeholder="Remarks"
+               maxlength="2000"
+               class="form-control"
+               style="margin-top:8px;" />
+
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+            Update Status
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>HAZOP Nodes</h2>
+
+    @if (Model.Nodes is null || Model.Nodes.Count == 0)
+    {
+        <p>No HAZOP nodes found.</p>
+    }
+    else
+    {
+        @foreach (var node in Model.Nodes.OrderBy(x => x.SortOrder))
+        {
+            <div class="card" style="margin-bottom:16px;">
+                <h3>
+                    Node @node.NodeNo - @node.Tag
+                </h3>
+
+                <p><strong>Equipment:</strong> @node.Name</p>
+                <p><strong>Equipment Type:</strong> @node.EquipmentType</p>
+                <p><strong>Design Intent:</strong> @(node.DesignIntent ?? "-")</p>
+                <p><strong>Design Conditions:</strong> @(node.DesignConditions ?? "-")</p>
+                <p><strong>Line Numbers:</strong> @(node.LineNos ?? "-")</p>
+
+                <h4>Deviations</h4>
+
+                @if (node.Deviations is null || node.Deviations.Count == 0)
+                {
+                    <p>No deviations recorded.</p>
+                }
+                else
+                {
+                    <div style="overflow-x:auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Guide Word</th>
+                                    <th>Parameter</th>
+                                    <th>Deviation</th>
+                                    <th>Causes</th>
+                                    <th>Consequences</th>
+                                    <th>Safeguards</th>
+                                    <th>Risk</th>
+                                    <th>Recommended Action</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var deviation in node.Deviations.OrderBy(x => x.SortOrder))
+                                {
+                                    <tr>
+                                        <td colspan="9">
+                                            <form method="post"
+                                                  asp-area="Epc"
+                                                  asp-controller="Hazop"
+                                                  asp-action="SaveDeviation">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="studyId"
+                                                       value="@Model.Id" />
+
+                                                <input type="hidden"
+                                                       name="deviationId"
+                                                       value="@deviation.Id" />
+
+                                                <div class="row" style="display:flex;flex-wrap:wrap;gap:8px;">
+                                                    <div>
+                                                        <label>Guide Word</label>
+                                                        <input name="GuideWord"
+                                                               value="@deviation.GuideWord"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Parameter</label>
+                                                        <input name="Parameter"
+                                                               value="@deviation.Parameter"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Deviation</label>
+                                                        <input name="Deviation"
+                                                               value="@deviation.Deviation"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Causes</label>
+                                                        <textarea name="Causes"
+                                                  class="form-control">@deviation.Causes</textarea>
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Consequences</label>
+                                                        <textarea name="Consequences"
+                                                  class="form-control">@deviation.Consequences</textarea>
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Safeguards</label>
+                                                        <textarea name="Safeguards"
+                                                  class="form-control">@deviation.Safeguards</textarea>
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Severity</label>
+                                                        <input type="number"
+                                                               name="Severity"
+                                                               value="@deviation.Severity"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Likelihood</label>
+                                                        <input type="number"
+                                                               name="Likelihood"
+                                                               value="@deviation.Likelihood"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Risk Score</label>
+                                                        <input type="number"
+                                                               name="RiskScore"
+                                                               value="@deviation.RiskScore"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Risk Level</label>
+                                                        <input name="RiskLevel"
+                                                               value="@deviation.RiskLevel"
+                                                               class="form-control" />
+                                                    </div>
+
+                                                    <div>
+                                                        <label>Recommended Action</label>
+                                                        <textarea name="RecommendedAction"
+                                                  class="form-control">@deviation.RecommendedAction</textarea>
+                                                    </div>
+                                                </div>
+
+                                                <button type="submit" class="btn btn-primary">
+                                                    Save Deviation
+                                                </button>
+                                            </form>
+
+                                            <form method="post"
+                                                  asp-area="Epc"
+                                                  asp-controller="Hazop"
+                                                  asp-action="DeleteDeviation"
+                                                  style="display:inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="studyId" value="@Model.Id" />
+                                                <input type="hidden" name="deviationId" value="@deviation.Id" />
+                                                <button type="submit"
+                                                        class="btn"
+                                                        onclick="return confirm('Delete this deviation?');">
+                                                    Delete
+                                                </button>
+                                            </form>
+
+                                            <h5>Actions</h5>
+                                            @if (deviation.Actions is not null && deviation.Actions.Count > 0)
+                                            {
+                                                <table class="table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Action No.</th>
+                                                            <th>Description</th>
+                                                            <th>Owner</th>
+                                                            <th>Due Date</th>
+                                                            <th>Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var action in deviation.Actions)
+                                                        {
+                                                            <tr>
+                                                                <td>@action.ActionNo</td>
+                                                                <td>@action.Description</td>
+                                                                <td>@(action.Owner ?? "-")</td>
+                                                                <td>@(action.DueDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                                                <td>@action.Status</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            }
+                                            else
+                                            {
+                                                <p>No actions recorded.</p>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                <h4>Add Manual Deviation</h4>
+
+                <form method="post"
+                      asp-area="Epc"
+                      asp-controller="Hazop"
+                      asp-action="AddDeviation">
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="studyId" value="@Model.Id" />
+                    <input type="hidden" name="nodeId" value="@node.Id" />
+
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                        <input name="GuideWord" placeholder="Guide Word" class="form-control" />
+                        <input name="Parameter" placeholder="Parameter" class="form-control" />
+                        <input name="Deviation" placeholder="Deviation" class="form-control" />
+                        <input name="Causes" placeholder="Causes" class="form-control" />
+                        <input name="Consequences" placeholder="Consequences" class="form-control" />
+                        <input name="Safeguards" placeholder="Safeguards" class="form-control" />
+                        <input name="RecommendedAction" placeholder="Recommended Action" class="form-control" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="margin-top:8px;">
+                        Add Deviation
+                    </button>
+                </form>
+            </div>
+        }
+    }
+</div>
+
+<div class="card">
+    <h2>Export Study</h2>
+
+    <form method="post"
+          asp-area="Epc"
+          asp-controller="Hazop"
+          asp-action="ExportExcel"
+          style="display:inline;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="studyId" value="@Model.Id" />
+        <button type="submit" class="btn">Export Excel</button>
+    </form>
+
+    <form method="post"
+          asp-area="Epc"
+          asp-controller="Hazop"
+          asp-action="ExportPdf"
+          style="display:inline;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="studyId" value="@Model.Id" />
+        <button type="submit" class="btn">Export PDF</button>
+    </form>
+
+    <form method="post"
+          asp-area="Epc"
+          asp-controller="Hazop"
+          asp-action="DeleteStudy"
+          style="display:inline;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="studyId" value="@Model.Id" />
+        <button type="submit"
+                class="btn"
+                onclick="return confirm('Delete this HAZOP study?');">
+            Delete Study
+        </button>
+    </form>
+</div>

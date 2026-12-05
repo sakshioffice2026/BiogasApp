@@ -1,4 +1,5 @@
 using BiogasApp.Epc.Business.Contracts;
+using BiogasApp.Epc.Business.Hazop;
 using BiogasApp.Epc.Business.Resolvers;
 using BiogasApp.Epc.Business.Services;
 using BiogasApp.Epc.Database.Context;
@@ -22,6 +23,8 @@ public static class EpcServiceCollectionExtensions
                 .UseSnakeCaseNamingConvention());
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IPidRepository, PidRepository>();
+        services.AddScoped<IEpcHazopRepository, EpcHazopRepository>();
         services.AddScoped<IEnquiryRepository, EnquiryRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProposalRepository, ProposalRepository>();
@@ -33,6 +36,7 @@ public static class EpcServiceCollectionExtensions
         services.AddSingleton<IPlantRulePack, StpRulePack>();
         services.AddSingleton<IPlantRulePack, ZldRulePack>();
         services.AddSingleton<RulePackResolver>();
+        services.AddScoped<IEpcHazopService, EpcHazopService>();
 
         services.AddScoped<IEnquiryService, EnquiryService>();
         services.AddScoped<IProjectService, ProjectService>();

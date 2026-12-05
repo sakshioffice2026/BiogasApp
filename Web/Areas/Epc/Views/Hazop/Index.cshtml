@@ -1,0 +1,104 @@
+﻿@model IReadOnlyList<BiogasApp.Epc.Database.Entities.HazopStudy>
+
+@{
+    ViewData["Title"] = "EPC HAZOP";
+    var pidDiagramId = (long)ViewBag.PidDiagramId;
+    var error = TempData["Error"] as string;
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <h1>EPC HAZOP Studies</h1>
+    <div>
+        <a class="btn"
+           asp-area="Epc"
+           asp-controller="Pid"
+           asp-action="Index"
+           asp-route-pidDiagramId="@pidDiagramId">
+            Back to P&amp;ID
+        </a>
+
+        <form method="post"
+              asp-area="Epc"
+              asp-controller="Hazop"
+              asp-action="Generate"
+              asp-route-pidDiagramId="@pidDiagramId"
+              style="display:inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">
+                Generate HAZOP
+            </button>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="card" style="border-left:4px solid #c0392b;color:#c0392b;">
+        @error
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(success))
+{
+    <div class="card" style="border-left:4px solid #2e7d32;color:#2e7d32;">
+        @success
+    </div>
+}
+
+<div class="card">
+    <h2>Studies</h2>
+
+    @if (Model is null || Model.Count == 0)
+    {
+        <div class="empty">
+            No HAZOP studies have been generated for this P&amp;ID.
+        </div>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Study</th>
+                    <th>Study Revision</th>
+                    <th>P&amp;ID Revision</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var study in Model.OrderByDescending(x => x.StudyRevisionNo))
+                {
+                    <tr>
+                        <td>@study.Title</td>
+                        <td>R@study.StudyRevisionNo</td>
+                        <td>R@study.PidRevisionNo</td>
+                        <td>
+                            <span class="badge">
+                                @(study.Status switch
+                                {
+                                    0 => "Draft",
+                                    1 => "In Review",
+                                    2 => "Approved",
+                                    _ => "Unknown"
+                                })
+                    </span>
+                </td>
+                <td>@(study.Remarks ?? "-")</td>
+                <td>
+                    <a class="btn btn-primary"
+                       asp-area="Epc"
+                       asp-controller="Hazop"
+                       asp-action="Study"
+                       asp-route-studyId="@study.Id">
+                        Open
+                    </a>
+                </td>
+            </tr>
+                        }
+            </tbody>
+        </table>
+    }
+</div>

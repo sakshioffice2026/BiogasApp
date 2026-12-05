@@ -221,7 +221,13 @@ else
         <div style="overflow:auto;border:1px solid #ddd;background:#fff;">
             @Html.Raw(BuildSvg(detail))
         </div>
-
+        <a class="btn btn-primary"
+           asp-area="Epc"
+           asp-controller="Hazop"
+           asp-action="Index"
+           asp-route-pidDiagramId="@Model.Id">
+            HAZOP Studies
+        </a>
         <div style="margin-top:12px;">
             <a class="btn btn-primary" asp-action="Editor" asp-route-pidDiagramId="@Model.Id">Open Editor</a>
             <form method="post" asp-action="ExportDxf" asp-route-projectId="@projectId" asp-route-pidDiagramId="@Model.Id" style="display:inline;">

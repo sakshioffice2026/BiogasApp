@@ -45,7 +45,7 @@ public sealed class AccessConvention : IControllerModelConvention
             ["Enquiry"] = (AppModule.Epc, "Enquiries"),
             ["Proposal"] = (AppModule.Epc, "Proposals"),
             ["Project"] = (AppModule.Epc, "Projects"),
-
+            ["Hazop"] = (AppModule.Epc, "Design"),
             ["Drawing"] = (AppModule.Epc, "Design"),
             ["Layout"] = (AppModule.Epc, "Design"),
             ["Pid"] = (AppModule.Epc, "Design"),
