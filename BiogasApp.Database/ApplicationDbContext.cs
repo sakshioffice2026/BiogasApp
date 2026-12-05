@@ -1264,7 +1264,7 @@ public class ApplicationDbContext : DbContext
             {
                 e.ToTable("hazop_deviations");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.GuideWord).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.GuideWord).HasConversion(v => v.ToString(), s => s == "Other than" || s == "OtherThan" ? GuideWord.OtherThan : Enum.Parse<GuideWord>(s)).HasMaxLength(20).IsRequired();
                 e.Property(x => x.Parameter).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(x => x.RiskLevel).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(x => x.Deviation).HasMaxLength(200).IsRequired();
@@ -1318,7 +1318,7 @@ public class ApplicationDbContext : DbContext
                 e.ToTable("hazop_rule_templates");
                 e.HasKey(x => x.Id);
                 e.Property(x => x.EquipmentType).HasMaxLength(100).IsRequired();
-                e.Property(x => x.GuideWord).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.GuideWord).HasConversion(v => v.ToString(), s => s == "Other than" || s == "OtherThan" ? GuideWord.OtherThan : Enum.Parse<GuideWord>(s)).HasMaxLength(20).IsRequired();
                 e.Property(x => x.Parameter).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(x => x.DefaultCauses).HasMaxLength(1000);
                 e.Property(x => x.DefaultConsequences).HasMaxLength(1000);

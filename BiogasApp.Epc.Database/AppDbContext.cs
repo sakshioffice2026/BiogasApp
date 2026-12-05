@@ -45,6 +45,10 @@ public class AppDbContext : DbContext
     public DbSet<PidValve> PidValves => Set<PidValve>();
     public DbSet<PidInstrument> PidInstruments => Set<PidInstrument>();
     public DbSet<PidRevision> PidRevisions => Set<PidRevision>();
+    public DbSet<HazopStudy> HazopStudies => Set<HazopStudy>();
+    public DbSet<HazopNode> HazopNodes => Set<HazopNode>();
+    public DbSet<HazopDeviation> HazopDeviations => Set<HazopDeviation>();
+    public DbSet<HazopAction> HazopActions => Set<HazopAction>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -446,6 +450,92 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.PidDiagram)
                 .WithMany(p => p.Revisions)
                 .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HazopStudy>(e =>
+        {
+            e.ToTable("epc_hazop_studies");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+            e.HasIndex(x => new { x.PidDiagramId, x.StudyRevisionNo }).IsUnique();
+            e.HasIndex(x => x.TenantId);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Remarks).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.Property(x => x.UpdatedBy).HasMaxLength(150);
+            e.Property(x => x.ApprovedBy).HasMaxLength(150);
+            e.HasOne(x => x.PidDiagram)
+                .WithMany()
+                .HasForeignKey(x => x.PidDiagramId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.PidRevision)
+                .WithMany()
+                .HasForeignKey(x => x.PidRevisionId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<HazopNode>(e =>
+        {
+            e.ToTable("epc_hazop_nodes");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+            e.HasIndex(x => new { x.HazopStudyId, x.NodeNo });
+            e.HasIndex(x => x.TenantId);
+            e.Property(x => x.Tag).HasMaxLength(50);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.EquipmentType).HasMaxLength(100);
+            e.Property(x => x.DesignIntent).HasMaxLength(500);
+            e.Property(x => x.DesignConditions).HasMaxLength(500);
+            e.Property(x => x.LineNos).HasMaxLength(500);
+            e.HasOne(x => x.HazopStudy)
+                .WithMany(s => s.Nodes)
+                .HasForeignKey(x => x.HazopStudyId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.PidNode)
+                .WithMany()
+                .HasForeignKey(x => x.PidNodeId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<HazopDeviation>(e =>
+        {
+            e.ToTable("epc_hazop_deviations");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+            e.HasIndex(x => new { x.HazopNodeId, x.SortOrder });
+            e.HasIndex(x => x.TenantId);
+            e.HasIndex(x => x.RuleTemplateId);
+            e.Property(x => x.GuideWord).HasConversion<byte>();
+            e.Property(x => x.Parameter).HasConversion<byte>();
+            e.Property(x => x.RiskLevel).HasConversion<byte>();
+            e.Property(x => x.Deviation).HasMaxLength(200);
+            e.Property(x => x.Causes).HasMaxLength(1000);
+            e.Property(x => x.Consequences).HasMaxLength(1000);
+            e.Property(x => x.Safeguards).HasMaxLength(1000);
+            e.Property(x => x.MissingSafeguardNote).HasMaxLength(500);
+            e.Property(x => x.RecommendedAction).HasMaxLength(1000);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.Property(x => x.UpdatedBy).HasMaxLength(150);
+            e.HasOne(x => x.HazopNode)
+                .WithMany(n => n.Deviations)
+                .HasForeignKey(x => x.HazopNodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HazopAction>(e =>
+        {
+            e.ToTable("epc_hazop_actions");
+            e.HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+            e.HasIndex(x => x.HazopDeviationId);
+            e.HasIndex(x => x.TenantId);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Property(x => x.Owner).HasMaxLength(150);
+            e.Property(x => x.Status).HasConversion<byte>();
+            e.Property(x => x.ClosureRemarks).HasMaxLength(500);
+            e.Property(x => x.ClosedBy).HasMaxLength(150);
+            e.Property(x => x.CreatedBy).HasMaxLength(150);
+            e.Property(x => x.UpdatedBy).HasMaxLength(150);
+            e.HasOne(x => x.HazopDeviation)
+                .WithMany(d => d.Actions)
+                .HasForeignKey(x => x.HazopDeviationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
