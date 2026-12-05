@@ -81,6 +81,13 @@ builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasDatasheetSourceAdapter
 builder.Services.AddScoped<IDatasheetSourceAdapter, BiogasApp.Epc.Business.Services.EpcDatasheetSourceAdapter>();
 builder.Services.AddScoped<IDatasheetService, DatasheetService>();
 builder.Services.AddScoped<ICommonDatasheetExport, CommonDatasheetExport>();
+// ---------- HAZOP ----------
+builder.Services.AddScoped<IHazopRepository, HazopRepository>();
+builder.Services.AddScoped<IHazopExport, HazopExportRepository>();
+builder.Services.AddScoped<HazopNodeBuilder>();
+builder.Services.AddScoped<HazopDeviationGenerator>();
+builder.Services.AddScoped<SafeguardMatcher>();
+builder.Services.AddScoped<GapAnalyzer>();
 // ---------- EPC drawings ----------
 builder.Services.AddScoped<BiogasApp.Epc.Repositories.Contracts.IDrawingRepository, BiogasApp.Epc.Repositories.Repositories.DrawingRepository>();
 builder.Services.AddScoped<BiogasApp.Epc.Business.Contracts.IDrawingService, BiogasApp.Epc.Business.Drawing.DrawingService>();

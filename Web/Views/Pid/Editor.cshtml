@@ -225,6 +225,8 @@
                asp-route-projectId="@Model.ProjectId" asp-route-runId="@Model.SimulationRunId">Back</a>
             <a class="ent-btn is-sm is-primary" id="btnDatasheetPage" asp-action="DatasheetPage" asp-controller="Pid"
                asp-route-id="@Model.PidDiagramId">Datasheet</a>
+            <a class="ent-btn is-sm is-primary" id="btnHazopPage" asp-action="Index" asp-controller="Hazop"
+               asp-route-id="@Model.PidDiagramId">HAZOP</a>
             <div class="dropdown">
                 <button type="button" class="ent-btn is-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Export</button>
                 <ul class="dropdown-menu dropdown-menu-end ent-menu">

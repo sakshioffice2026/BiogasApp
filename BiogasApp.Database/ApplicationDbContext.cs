@@ -73,6 +73,12 @@ public class ApplicationDbContext : DbContext
     public DbSet<DatasheetApproval> DatasheetApprovals => Set<DatasheetApproval>();
     public DbSet<DatasheetVendorData> DatasheetVendorData => Set<DatasheetVendorData>();
 
+    // ---------- HAZOP ----------
+    public DbSet<HazopStudy> HazopStudies => Set<HazopStudy>();
+    public DbSet<HazopNode> HazopNodes => Set<HazopNode>();
+    public DbSet<HazopDeviation> HazopDeviations => Set<HazopDeviation>();
+    public DbSet<HazopAction> HazopActions => Set<HazopAction>();
+    public DbSet<HazopRuleTemplate> HazopRuleTemplates => Set<HazopRuleTemplate>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -1194,6 +1200,137 @@ public class ApplicationDbContext : DbContext
             e.Property(x => x.UpdatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
             e.HasIndex(x => x.DatasheetId).IsUnique();
 
+            // ---------- hazop_studies ----------
+            modelBuilder.Entity<HazopStudy>(e =>
+            {
+                e.ToTable("hazop_studies");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Remarks).HasMaxLength(1000);
+                e.Property(x => x.CreatedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.ApprovedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => new { x.PidDiagramId, x.StudyRevisionNo }).IsUnique();
+                e.HasIndex(x => x.TenantId);
+
+                e.HasOne(x => x.PidDiagram)
+                    .WithMany()
+                    .HasForeignKey(x => x.PidDiagramId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(x => x.PidRevision)
+                    .WithMany()
+                    .HasForeignKey(x => x.PidRevisionId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ---------- hazop_nodes ----------
+            modelBuilder.Entity<HazopNode>(e =>
+            {
+                e.ToTable("hazop_nodes");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Tag).HasMaxLength(50).IsRequired();
+                e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+                e.Property(x => x.EquipmentType).HasMaxLength(100).IsRequired();
+                modelBuilder.Entity<HazopStudy>()
+    .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+                modelBuilder.Entity<HazopNode>()
+                    .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+                modelBuilder.Entity<HazopDeviation>()
+                    .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+                modelBuilder.Entity<HazopAction>()
+                    .HasQueryFilter(x => AllTenants || x.TenantId == CurrentTenantId);
+                e.Property(x => x.DesignIntent).HasMaxLength(500);
+                e.Property(x => x.DesignConditions).HasMaxLength(500);
+                e.Property(x => x.LineNos).HasMaxLength(500);
+                e.HasIndex(x => new { x.HazopStudyId, x.NodeNo });
+                e.HasIndex(x => x.TenantId);
+
+                e.HasOne(x => x.HazopStudy)
+                    .WithMany(s => s.Nodes)
+                    .HasForeignKey(x => x.HazopStudyId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(x => x.PidEquipmentNode)
+                    .WithMany()
+                    .HasForeignKey(x => x.PidEquipmentNodeId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ---------- hazop_deviations ----------
+            modelBuilder.Entity<HazopDeviation>(e =>
+            {
+                e.ToTable("hazop_deviations");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.GuideWord).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Parameter).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.RiskLevel).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Deviation).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Causes).HasMaxLength(1000);
+                e.Property(x => x.Consequences).HasMaxLength(1000);
+                e.Property(x => x.Safeguards).HasMaxLength(1000);
+                e.Property(x => x.MissingSafeguardNote).HasMaxLength(500);
+                e.Property(x => x.RecommendedAction).HasMaxLength(1000);
+                e.Property(x => x.CreatedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => new { x.HazopNodeId, x.SortOrder });
+                e.HasIndex(x => x.TenantId);
+
+                e.HasOne(x => x.HazopNode)
+                    .WithMany(n => n.Deviations)
+                    .HasForeignKey(x => x.HazopNodeId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(x => x.RuleTemplate)
+                    .WithMany()
+                    .HasForeignKey(x => x.RuleTemplateId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ---------- hazop_actions ----------
+            modelBuilder.Entity<HazopAction>(e =>
+            {
+                e.ToTable("hazop_actions");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Description).HasMaxLength(1000).IsRequired();
+                e.Property(x => x.Owner).HasMaxLength(150);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.ClosureRemarks).HasMaxLength(500);
+                e.Property(x => x.ClosedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => x.HazopDeviationId);
+                e.HasIndex(x => x.TenantId);
+
+                e.HasOne(x => x.HazopDeviation)
+                    .WithMany(d => d.Actions)
+                    .HasForeignKey(x => x.HazopDeviationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ---------- hazop_rule_templates ----------
+            modelBuilder.Entity<HazopRuleTemplate>(e =>
+            {
+                e.ToTable("hazop_rule_templates");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.EquipmentType).HasMaxLength(100).IsRequired();
+                e.Property(x => x.GuideWord).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.Parameter).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(x => x.DefaultCauses).HasMaxLength(1000);
+                e.Property(x => x.DefaultConsequences).HasMaxLength(1000);
+                e.Property(x => x.RecommendedSafeguards).HasMaxLength(1000);
+                e.Property(x => x.RequiredSafeguardType).HasMaxLength(50);
+                e.Property(x => x.RecommendedAction).HasMaxLength(1000);
+                e.Property(x => x.SourceNote).HasMaxLength(500);
+                e.Property(x => x.ConfirmedBy).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(150);
+                e.Property(x => x.CreatedAt).HasColumnType("timestamp").HasDefaultValueSql("CURRENT_TIMESTAMP");
+                e.HasIndex(x => new { x.EquipmentType, x.GuideWord, x.Parameter });
+            });
             e.HasOne(x => x.Datasheet)
                 .WithOne(d => d.VendorData)
                 .HasForeignKey<DatasheetVendorData>(x => x.DatasheetId)

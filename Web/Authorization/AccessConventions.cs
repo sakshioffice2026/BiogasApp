@@ -28,7 +28,7 @@ public sealed class AccessConvention : IControllerModelConvention
             ["Layout"] = (AppModule.Biogas, "Design"),
             ["Pid"] = (AppModule.Biogas, "Design"),
             ["Site"] = (AppModule.Biogas, "Design"),
-
+            ["Hazop"] = (AppModule.Biogas, "Design"),
             ["Reports"] = (AppModule.None, "Reports"),
             ["RuleAdmin"] = (AppModule.Biogas, "Rules"),
 
