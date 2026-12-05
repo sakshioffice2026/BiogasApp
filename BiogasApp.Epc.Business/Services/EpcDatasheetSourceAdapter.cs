@@ -129,13 +129,31 @@ public sealed class EpcDatasheetSourceAdapter : IDatasheetSourceAdapter
 
     private async Task<ProposalDto?> LoadLatestProposalAsync(long projectId, CancellationToken cancellationToken)
     {
-        // Newest proposal version first. A project without a proposal has no equipment yet.
         var proposals = await _proposals.GetByProjectAsync(projectId, cancellationToken);
-        var latest = proposals.FirstOrDefault();
-        return latest is null
+        var latest = proposals
+            .OrderByDescending(x => x.VersionNo)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefault();
+
+        var proposal = latest is null
             ? null
             : await _proposals.GetByIdAsync(latest.Id, cancellationToken);
+
+        if (proposal is null || proposal.Equipment.Count == 0)
+        {
+            try
+            {
+                proposal = await _proposals.CalculateAsync(projectId, cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
+        return proposal;
     }
+    
 
     private static void AddField(
         CommonDatasheetDto dto,

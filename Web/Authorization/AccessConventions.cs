@@ -40,6 +40,7 @@ public sealed class AccessConvention : IControllerModelConvention
     private static readonly Dictionary<string, (AppModule Module, string Area)> Epc =
         new(StringComparer.OrdinalIgnoreCase)
         {
+            ["Dashboard"] = (AppModule.Epc, "Projects"),
             ["Hub"] = (AppModule.Epc, "Projects"),
             ["Enquiry"] = (AppModule.Epc, "Enquiries"),
             ["Proposal"] = (AppModule.Epc, "Proposals"),

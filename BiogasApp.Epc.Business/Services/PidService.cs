@@ -87,15 +87,20 @@ public class PidService : IPidService
         var latest = calculations
             .OrderByDescending(x => x.VersionNo)
             .ThenByDescending(x => x.Id)
-            .FirstOrDefault()
-            ?? throw new InvalidOperationException("The project has no calculation yet. Calculate it before generating a P&ID.");
+            .FirstOrDefault();
 
-        var proposal = await _proposals.GetByIdAsync(latest.Id, cancellationToken)
-            ?? throw new InvalidOperationException("The project calculation was not found.");
+        ProposalDto? proposal = latest is null
+            ? null
+            : await _proposals.GetByIdAsync(latest.Id, cancellationToken);
+
+        if (proposal is null || proposal.Equipment.Count == 0)
+        {
+            proposal = await _proposals.CalculateAsync(projectId, cancellationToken);
+        }
 
         if (proposal.Equipment.Count == 0)
         {
-            throw new InvalidOperationException("The project has no calculated equipment. Calculate it before generating a P&ID.");
+            throw new InvalidOperationException("The project has no calculated equipment. Add wastewater streams to the project and try again.");
         }
 
         var existing = await _pids.GetByProjectAsync(projectId, cancellationToken);

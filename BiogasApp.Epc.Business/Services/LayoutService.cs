@@ -415,11 +415,16 @@ public class LayoutService : ILayoutService
         var latest = calculations
             .OrderByDescending(x => x.VersionNo)
             .ThenByDescending(x => x.Id)
-            .FirstOrDefault()
-            ?? throw new InvalidOperationException("The project has no calculation yet. Calculate it before generating a layout.");
+            .FirstOrDefault();
 
-        var proposal = await _proposals.GetByIdAsync(latest.Id, cancellationToken)
-            ?? throw new InvalidOperationException("The project calculation was not found.");
+        ProposalDto? proposal = latest is null
+            ? null
+            : await _proposals.GetByIdAsync(latest.Id, cancellationToken);
+
+        if (proposal is null || proposal.Equipment.Count == 0)
+        {
+            proposal = await _proposals.CalculateAsync(projectId, cancellationToken);
+        }
 
         var built = EpcLayoutInputBuilder.Build(site, proposal);
 

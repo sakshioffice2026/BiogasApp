@@ -1,0 +1,315 @@
+@model Web.Areas.Epc.Controllers.EpcDashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "EPC Dashboard";
+
+    var inr = new CultureInfo("en-IN");
+    string Money(decimal v) => "INR " + v.ToString("N0", inr);
+
+    string Tone(string status) => status.ToLowerInvariant() switch
+    {
+        "approved" or "converted" => "is-ok",
+        "submitted" or "calculated" or "proposal created" => "is-info",
+        "rejected" or "closed" or "revised" => "is-bad",
+        _ => "is-muted"
+    };
+
+    var stages = new[] { "Intake", "Basis", "Design", "Layout", "P&ID" };
+    var maxEnq = Math.Max(1, Model.EnquiryStatuses.Max(x => x.Count));
+    var maxPro = Math.Max(1, Model.ProposalStatuses.Max(x => x.Count));
+    var totalProjects = Math.Max(1, Model.ProjectCount);
+}
+
+@section Styles {
+    <style>
+        .edb { display: grid; gap: 20px; }
+        .edb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .edb-title { margin: 0; font-size: 22px; font-weight: 700; color: var(--ent-navy); }
+        .edb-sub { margin: 2px 0 0; font-size: 13px; color: var(--ent-muted); }
+        .edb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .edb-btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border: 1px solid var(--ent-border); border-radius: 8px; background: #fff; color: var(--ent-text-2); font-size: 13px; font-weight: 600; text-decoration: none; }
+        .edb-btn:hover { background: #F1F5F9; color: var(--ent-navy); }
+        .edb-btn.is-primary { background: var(--ent-blue); border-color: var(--ent-blue); color: #fff; }
+        .edb-btn.is-primary:hover { background: var(--ent-blue-2); }
+
+        .edb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+        .edb-kpi { padding: 16px 18px; background: #fff; border: 1px solid var(--ent-border); border-radius: 12px; }
+        .edb-kpi__label { font-size: 12.5px; font-weight: 500; color: var(--ent-muted); }
+        .edb-kpi__value { margin-top: 4px; font-size: 26px; font-weight: 700; color: var(--ent-navy); line-height: 1.2; }
+        .edb-kpi__note { margin-top: 2px; font-size: 12px; color: var(--ent-muted); }
+        .edb-kpi.is-money .edb-kpi__value { font-size: 21px; }
+
+        .edb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+        .edb-card { background: #fff; border: 1px solid var(--ent-border); border-radius: 12px; overflow: hidden; }
+        .edb-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #F1F5F9; }
+        .edb-card__title { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ent-navy); }
+        .edb-card__link { font-size: 12.5px; font-weight: 600; text-decoration: none; color: var(--ent-blue); }
+        .edb-card__body { padding: 16px 18px; }
+        .edb-empty { padding: 18px; font-size: 13px; color: var(--ent-muted); }
+
+        .edb-plants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .edb-plant { display: block; padding: 14px; border: 1px solid var(--ent-border); border-radius: 10px; text-decoration: none; color: inherit; }
+        .edb-plant:hover { border-color: var(--ent-blue-2); background: var(--ent-blue-tint); }
+        .edb-plant__code { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--ent-blue); }
+        .edb-plant__count { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--ent-navy); }
+        .edb-plant__flow { font-size: 12px; color: var(--ent-muted); }
+        .edb-plant__bar { height: 6px; margin-top: 10px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+        .edb-plant__bar span { display: block; height: 100%; background: var(--ent-emerald); }
+
+        .edb-bars { display: grid; gap: 10px; }
+        .edb-bar { display: grid; grid-template-columns: 110px 1fr 28px; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ent-text-2); }
+        .edb-bar__track { height: 8px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+        .edb-bar__fill { display: block; height: 100%; border-radius: 99px; background: var(--ent-blue-2); }
+        .edb-bar__fill.is-green { background: var(--ent-emerald-2); }
+        .edb-bar__n { text-align: right; font-weight: 600; color: var(--ent-navy); }
+
+        .edb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .edb-table th { padding: 9px 18px; text-align: left; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: var(--ent-muted); background: #F8FAFC; border-bottom: 1px solid var(--ent-border); white-space: nowrap; }
+        .edb-table td { padding: 10px 18px; border-bottom: 1px solid #F1F5F9; color: var(--ent-text-2); vertical-align: middle; }
+        .edb-table tr:last-child td { border-bottom: 0; }
+        .edb-table a { font-weight: 600; text-decoration: none; color: var(--ent-navy); }
+        .edb-table a:hover { color: var(--ent-blue); }
+        .edb-num { text-align: right; white-space: nowrap; }
+        .edb-sub2 { display: block; font-size: 11.5px; font-weight: 400; color: var(--ent-muted); }
+
+        .edb-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+        .edb-chip.is-ok { background: var(--ent-emerald-tint); color: var(--ent-emerald); }
+        .edb-chip.is-info { background: var(--ent-blue-tint); color: var(--ent-blue); }
+        .edb-chip.is-bad { background: #FEF2F2; color: #B91C1C; }
+        .edb-chip.is-muted { background: #F1F5F9; color: var(--ent-muted); }
+
+        .edb-steps { display: flex; gap: 3px; min-width: 120px; }
+        .edb-steps i { flex: 1; height: 6px; border-radius: 99px; background: #E2E8F0; }
+        .edb-steps i.on { background: var(--ent-emerald-2); }
+
+        @@media (max-width: 575.98px) {
+            .edb-plants { grid-template-columns: 1fr; }
+            .edb-bar { grid-template-columns: 90px 1fr 24px; }
+            .edb-table th, .edb-table td { padding: 9px 12px; }
+        }
+    </style>
+}
+
+<div class="edb">
+
+    <div class="edb-head">
+        <div>
+            <h1 class="edb-title">EPC Dashboard</h1>
+            <p class="edb-sub">Enquiries, proposals and project design progress across ETP, STP and ZLD.</p>
+        </div>
+        <div class="edb-actions">
+            <a class="edb-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index">EPC Hub</a>
+            <a class="edb-btn" asp-area="Epc" asp-controller="Enquiry" asp-action="Create">New enquiry</a>
+            <a class="edb-btn is-primary" asp-area="Epc" asp-controller="Project" asp-action="Create">New project</a>
+        </div>
+    </div>
+
+    <div class="edb-kpis">
+        <div class="edb-kpi">
+            <div class="edb-kpi__label">Projects</div>
+            <div class="edb-kpi__value">@Model.ProjectCount</div>
+            <div class="edb-kpi__note">@Model.SiteLayoutCount with site layout</div>
+        </div>
+        <div class="edb-kpi">
+            <div class="edb-kpi__label">Open enquiries</div>
+            <div class="edb-kpi__value">@Model.OpenEnquiryCount</div>
+            <div class="edb-kpi__note">of @Model.EnquiryCount total</div>
+        </div>
+        <div class="edb-kpi">
+            <div class="edb-kpi__label">Proposals</div>
+            <div class="edb-kpi__value">@Model.ProposalCount</div>
+            <div class="edb-kpi__note">@Model.ApprovedProposalCount approved</div>
+        </div>
+        <div class="edb-kpi is-money">
+            <div class="edb-kpi__label">Pipeline value</div>
+            <div class="edb-kpi__value">@Money(Model.PipelineValue)</div>
+            <div class="edb-kpi__note">Excludes rejected and revised</div>
+        </div>
+        <div class="edb-kpi is-money">
+            <div class="edb-kpi__label">Approved value</div>
+            <div class="edb-kpi__value">@Money(Model.ApprovedValue)</div>
+            <div class="edb-kpi__note">Approved proposals</div>
+        </div>
+        <div class="edb-kpi">
+            <div class="edb-kpi__label">P&amp;ID in progress</div>
+            <div class="edb-kpi__value">@Model.OpenPidCount</div>
+            <div class="edb-kpi__note">Not yet approved</div>
+        </div>
+    </div>
+
+    <div class="edb-grid">
+        <section class="edb-card">
+            <div class="edb-card__head">
+                <h2 class="edb-card__title">Plant mix</h2>
+                <a class="edb-card__link" asp-area="Epc" asp-controller="Hub" asp-action="Index">Open hub</a>
+            </div>
+            <div class="edb-card__body">
+                <div class="edb-plants">
+                    @foreach (var p in Model.Plants)
+                    {
+                        var pct = (int)Math.Round(p.ProjectCount * 100.0 / totalProjects);
+                        <a class="edb-plant" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="@p.PlantType">
+                            <div class="edb-plant__code">@p.Code</div>
+                            <div class="edb-plant__count">@p.ProjectCount</div>
+                            <div class="edb-plant__flow">@p.FlowM3PerDay.ToString("N0", inr) m&sup3;/day</div>
+                            <div class="edb-plant__bar"><span style="width:@(pct)%"></span></div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="edb-card">
+            <div class="edb-card__head">
+                <h2 class="edb-card__title">Enquiry status</h2>
+                <a class="edb-card__link" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">View all</a>
+            </div>
+            <div class="edb-card__body">
+                <div class="edb-bars">
+                    @foreach (var s in Model.EnquiryStatuses)
+                    {
+                        <div class="edb-bar">
+                            <span>@s.Label</span>
+                            <span class="edb-bar__track"><span class="edb-bar__fill" style="width:@((int)Math.Round(s.Count * 100.0 / maxEnq))%"></span></span>
+                            <span class="edb-bar__n">@s.Count</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="edb-card">
+            <div class="edb-card__head">
+                <h2 class="edb-card__title">Proposal status</h2>
+                <a class="edb-card__link" asp-area="Epc" asp-controller="Proposal" asp-action="Index">View all</a>
+            </div>
+            <div class="edb-card__body">
+                <div class="edb-bars">
+                    @foreach (var s in Model.ProposalStatuses)
+                    {
+                        <div class="edb-bar">
+                            <span>@s.Label</span>
+                            <span class="edb-bar__track"><span class="edb-bar__fill is-green" style="width:@((int)Math.Round(s.Count * 100.0 / maxPro))%"></span></span>
+                            <span class="edb-bar__n">@s.Count</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="edb-card">
+        <div class="edb-card__head">
+            <h2 class="edb-card__title">Project progress</h2>
+            <a class="edb-card__link" asp-area="Epc" asp-controller="Hub" asp-action="Index">All projects</a>
+        </div>
+        @if (Model.RecentProjects.Count == 0)
+        {
+            <div class="edb-empty">No projects yet.</div>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+                <table class="edb-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Plant</th>
+                            <th class="edb-num">Flow (m&sup3;/day)</th>
+                            <th>Stage</th>
+                            <th>Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.RecentProjects)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-area="Epc" asp-controller="Project" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                                    <span class="edb-sub2">@p.ProjectCode &middot; @p.ClientName</span>
+                                </td>
+                                <td><span class="edb-chip is-info">@p.PlantCode</span></td>
+                                <td class="edb-num">@p.FlowM3PerDay.ToString("N0", inr)</td>
+                                <td>@p.Stage</td>
+                                <td>
+                                    <div class="edb-steps" title="@p.Stage">
+                                        @for (var i = 0; i < stages.Length; i++)
+                                        {
+                                            <i class="@(i <= p.StageIndex ? "on" : string.Empty)" title="@stages[i]"></i>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div class="edb-grid">
+        <section class="edb-card">
+            <div class="edb-card__head">
+                <h2 class="edb-card__title">Recent enquiries</h2>
+                <a class="edb-card__link" asp-area="Epc" asp-controller="Enquiry" asp-action="Index">View all</a>
+            </div>
+            @if (Model.RecentEnquiries.Count == 0)
+            {
+                <div class="edb-empty">No enquiries yet.</div>
+            }
+            else
+            {
+                <div style="overflow-x:auto">
+                    <table class="edb-table">
+                        <tbody>
+                            @foreach (var e in Model.RecentEnquiries)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-area="Epc" asp-controller="Enquiry" asp-action="Details" asp-route-id="@e.Id">@e.EnquiryNo</a>
+                                        <span class="edb-sub2">@e.ProjectName &middot; @e.ClientName</span>
+                                    </td>
+                                    <td class="edb-num"><span class="edb-chip @Tone(e.StatusName)">@e.StatusName</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="edb-card">
+            <div class="edb-card__head">
+                <h2 class="edb-card__title">Recent proposals</h2>
+                <a class="edb-card__link" asp-area="Epc" asp-controller="Proposal" asp-action="Index">View all</a>
+            </div>
+            @if (Model.RecentProposals.Count == 0)
+            {
+                <div class="edb-empty">No proposals yet.</div>
+            }
+            else
+            {
+                <div style="overflow-x:auto">
+                    <table class="edb-table">
+                        <tbody>
+                            @foreach (var p in Model.RecentProposals)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-area="Epc" asp-controller="Proposal" asp-action="Details" asp-route-id="@p.Id">@p.ProposalNo v@(p.VersionNo)</a>
+                                        <span class="edb-sub2">@p.ProjectName &middot; @p.ClientName</span>
+                                    </td>
+                                    <td class="edb-num">
+                                        @p.CurrencyCode @p.TotalCost.ToString("N0", inr)
+                                        <span class="edb-sub2"><span class="edb-chip @Tone(p.StatusName)">@p.StatusName</span></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+</div>

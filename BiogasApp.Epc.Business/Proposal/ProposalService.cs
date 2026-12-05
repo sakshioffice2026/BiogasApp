@@ -66,7 +66,7 @@ public sealed class ProposalService : IProposalService
         await _proposals.AddAsync(proposal, cancellationToken);
         await _proposals.SaveChangesAsync(cancellationToken);
 
-        await CalculateIntoAsync(proposal.Id, project.PlantType, basis, cancellationToken);
+        await CalculateNewAsync(proposal, project.PlantType, basis, cancellationToken);
 
         return await LoadDtoAsync(proposal.Id, cancellationToken);
     }
@@ -88,7 +88,7 @@ public sealed class ProposalService : IProposalService
         await _proposals.AddAsync(proposal, cancellationToken);
         await _proposals.SaveChangesAsync(cancellationToken);
 
-        await CalculateIntoAsync(proposal.Id, enquiry.PlantType, basis, cancellationToken);
+        await CalculateNewAsync(proposal, enquiry.PlantType, basis, cancellationToken);
 
         if (enquiry.Status is EnquiryStatus.Draft or EnquiryStatus.Submitted)
         {
@@ -384,7 +384,43 @@ public sealed class ProposalService : IProposalService
         };
     }
 
+    private async Task CalculateNewAsync(Proposal proposal, PlantType plantType, StreamBasis basis, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CalculateIntoAsync(proposal.Id, plantType, basis, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            try
+            {
+                _proposals.Remove(proposal);
+                await _proposals.SaveChangesAsync(CancellationToken.None);
+            }
+            catch
+            {
+                // The original calculation error is the one to report.
+            }
+
+            throw;
+        }
+    }
+
     private async Task CalculateIntoAsync(long proposalId, PlantType plantType, StreamBasis basis, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CalculateCoreAsync(proposalId, plantType, basis, cancellationToken);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException(
+                "The calculation could not be completed. Check the stream values (flow, COD, BOD, TSS, TDS) and the design rules. " + ex.Message,
+                ex);
+        }
+    }
+
+    private async Task CalculateCoreAsync(long proposalId, PlantType plantType, StreamBasis basis, CancellationToken cancellationToken)
     {
         var pack = _resolver.Resolve(plantType);
         var design = await _designBasisLoader.LoadAsync(plantType, cancellationToken);

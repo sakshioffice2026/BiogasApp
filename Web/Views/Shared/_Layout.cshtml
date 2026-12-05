@@ -50,6 +50,8 @@
     var showBioEnquiries = hasBiogas && Can(BiogasApp.Utilities.Permissions.EnquiriesView);
     var showReports = (hasBiogas || hasEpc) && Can(BiogasApp.Utilities.Permissions.ReportsView);
     var showEpcDesign = hasEpc && Can(BiogasApp.Utilities.Permissions.DesignView);
+    var showEpcEnquiries = hasEpc && Can(BiogasApp.Utilities.Permissions.EnquiriesView);
+    var showEpcProposals = hasEpc && Can(BiogasApp.Utilities.Permissions.ProposalsView);
     var epcPickTarget = (isEpc && ctrl == "hub" && action == "projects")
         ? Context.Request.Query["target"].ToString().ToLowerInvariant()
         : null;
@@ -244,8 +246,8 @@
 
     <style>
         /* ================= Enterprise shell (ent-*) =================
-                                                           Navy sidebar, white compact header, slate canvas.
-                                                           Scoped to ent-* so existing bp-* page styles keep working. */
+                                                                   Navy sidebar, white compact header, slate canvas.
+                                                                   Scoped to ent-* so existing bp-* page styles keep working. */
         :root {
             --ent-bg: #F8FAFC;
             --ent-surface: #FFFFFF;
@@ -1264,7 +1266,7 @@
         <aside class="ent-sidebar" id="entSidebar">
             <div class="ent-side__top">
                 <a class="ent-brand"
-                   asp-area="" asp-controller="Dashboard" asp-action="Index"
+                   asp-area="@(hasBiogas ? "" : "Epc")" asp-controller="Dashboard" asp-action="Index"
                    aria-label="BiogasApp home">
                     <svg class="ent-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                         <defs><linearGradient id="bioLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#059669" /><stop offset="100%" stop-color="#2563EB" /></linearGradient></defs>
@@ -1302,6 +1304,13 @@
                     }
                     @if (showEpcHub)
                     {
+                        <li>
+                            <a class="ent-link @Act(On("epc", "dashboard"))" title="EPC Dashboard"
+                               asp-area="Epc" asp-controller="Dashboard" asp-action="Index"
+                               aria-current="@Cur(On("epc", "dashboard"))">
+                                @Icon("dashboard")<span class="ent-link__label">EPC Dashboard</span>
+                            </a>
+                        </li>
                         <li>
                             <a class="ent-link @Act(On("epc", "hub") && !isEpcPicker)" title="EPC Hub"
                                asp-area="Epc" asp-controller="Hub" asp-action="Index"
@@ -1368,13 +1377,41 @@
                         </li>
                     }
 
+                    @if (showEpcEnquiries || showEpcProposals)
+                    {
+                        <li class="ent-nav__group" role="presentation">EPC</li>
+                        @if (showEpcEnquiries)
+                        {
+                            <li>
+                                <a class="ent-link @Act(On("epc", "enquiry"))" title="Enquiries"
+                                   asp-area="Epc" asp-controller="Enquiry" asp-action="Index"
+                                   aria-current="@Cur(On("epc", "enquiry"))">
+                                    @Icon("enquiry")<span class="ent-link__label">Enquiries</span>
+                                </a>
+                            </li>
+                        }
+                        @if (showEpcProposals)
+                        {
+                            <li>
+                                <a class="ent-link @Act(On("epc", "proposal"))" title="Proposals"
+                                   asp-area="Epc" asp-controller="Proposal" asp-action="Index"
+                                   aria-current="@Cur(On("epc", "proposal"))">
+                                    @Icon("proposal")<span class="ent-link__label">Proposals</span>
+                                </a>
+                            </li>
+                        }
+                    }
+
                     @if (showEpcDesign)
                     {
                         var epcSiteOn = On("epc", "site") || (isEpcPicker && (epcPickTarget == "" || epcPickTarget == "site"));
                         var epcLayoutOn = On("epc", "layout") || (isEpcPicker && epcPickTarget == "layout");
                         var epcDrawingOn = On("epc", "drawing", "pid") || (isEpcPicker && (epcPickTarget == "drawing" || epcPickTarget == "pid"));
 
-                        <li class="ent-nav__group" role="presentation">EPC</li>
+                        @if (!(showEpcEnquiries || showEpcProposals))
+                        {
+                            <li class="ent-nav__group" role="presentation">EPC</li>
+                        }
                         <li>
                             <a class="ent-link @Act(epcSiteOn)" title="Site assessments"
                                asp-area="Epc" asp-controller="Hub" asp-action="Projects" asp-route-target="site"

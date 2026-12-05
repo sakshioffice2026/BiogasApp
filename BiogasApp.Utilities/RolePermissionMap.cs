@@ -34,6 +34,8 @@ public static class RolePermissionMap
                 Permissions.ProjectsEdit,
                 Permissions.DesignView,
                 Permissions.DesignEdit,
+                Permissions.EnquiriesView,
+                Permissions.ProposalsView,
                 Permissions.ReportsView
             }
         };

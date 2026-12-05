@@ -228,8 +228,9 @@ public class AccountController : Controller
 
         if (!hasBiogas && hasEpc)
         {
-            return RedirectToAction("Index", "Hub", new { area = "Epc" });
+            return RedirectToAction("Index", "Dashboard", new { area = "Epc" });
         }
+
 
         return RedirectToAction("Index", "Project");
     }

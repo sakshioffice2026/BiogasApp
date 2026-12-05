@@ -24,7 +24,8 @@ public static class MbbrSizer
             design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_FREEBOARD", "FreeboardM"), 0.5),
             design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_O2_PER_COD", "OxygenPerKgCod"), 1.0),
             design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_OTE", "OxygenTransferEfficiency"), 0.18),
-            design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_BLOWER_EFF", "BlowerEfficiency"), 0.65));
+            design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_BLOWER_EFF", "BlowerEfficiency"), 0.65),
+            design.Rule(DesignBasis.RuleKey("Mbbr", "MBBR_MIN_HRT", "MinHrtHours"), 2.0));
 
     public static SizedEquipment Size(
         string tag,
@@ -38,18 +39,27 @@ public static class MbbrSizer
         double freeboardM = 0.5,
         double oxygenPerKgCod = 1.0,
         double oxygenTransferEfficiency = 0.18,
-        double blowerEfficiency = 0.65)
+        double blowerEfficiency = 0.65,
+        double minHrtHours = 2.0)
     {
         if (flowM3PerDay <= 0) throw new ArgumentOutOfRangeException(nameof(flowM3PerDay));
+        if (minHrtHours <= 0) throw new ArgumentOutOfRangeException(nameof(minHrtHours));
         if (codInMgL <= 0) throw new ArgumentOutOfRangeException(nameof(codInMgL));
         if (surfaceLoadGCodPerM2PerDay <= 0) throw new ArgumentOutOfRangeException(nameof(surfaceLoadGCodPerM2PerDay));
         if (mediaSurfaceAreaM2PerM3 <= 0) throw new ArgumentOutOfRangeException(nameof(mediaSurfaceAreaM2PerM3));
         if (mediaFillFraction <= 0 || mediaFillFraction > 0.67) throw new ArgumentOutOfRangeException(nameof(mediaFillFraction));
 
         var codRemovedKgPerDay = flowM3PerDay * Math.Max(codInMgL - codOutMgL, 0) / 1000.0;
-        var requiredMediaAreaM2 = codRemovedKgPerDay * 1000.0 / surfaceLoadGCodPerM2PerDay;
-        var mediaVolumeM3 = requiredMediaAreaM2 / mediaSurfaceAreaM2PerM3;
-        var reactorVolumeM3 = mediaVolumeM3 / mediaFillFraction;
+        var loadAreaM2 = codRemovedKgPerDay * 1000.0 / surfaceLoadGCodPerM2PerDay;
+        var loadMediaVolumeM3 = loadAreaM2 / mediaSurfaceAreaM2PerM3;
+        var loadReactorVolumeM3 = loadMediaVolumeM3 / mediaFillFraction;
+
+        // When the inlet COD is at or below the outlet target, no COD needs removing and the
+        // load-based volume is zero. A minimum hydraulic retention time keeps the reactor sized.
+        var minHrtVolumeM3 = flowM3PerDay * minHrtHours / 24.0;
+        var reactorVolumeM3 = Math.Max(loadReactorVolumeM3, minHrtVolumeM3);
+        var mediaVolumeM3 = reactorVolumeM3 * mediaFillFraction;
+        var requiredMediaAreaM2 = mediaVolumeM3 * mediaSurfaceAreaM2PerM3;
         var hrtHours = reactorVolumeM3 / flowM3PerDay * 24.0;
 
         var (length, width) = TankGeometry.Rectangular(reactorVolumeM3, waterDepthM);
@@ -78,6 +88,7 @@ public static class MbbrSizer
             ["MediaVolumeM3"] = Math.Round(mediaVolumeM3, 2),
             ["VolumeM3"] = Math.Round(reactorVolumeM3, 2),
             ["HrtHours"] = Math.Round(hrtHours, 2),
+            ["MinHrtHours"] = minHrtHours,
             ["LengthM"] = length,
             ["WidthM"] = width,
             ["WaterDepthM"] = waterDepthM,
