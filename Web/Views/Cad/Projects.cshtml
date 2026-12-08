@@ -34,7 +34,7 @@
                        asp-controller="Layout" asp-action="Editor" asp-route-projectId="@p.Id">Layout editor</a>
                     @if (runId.HasValue)
                     {
-                        <a class="btn btn-sm btn-outline-primary"
+                        <a class="btn btn-sm btn-outline-secondary"
                            asp-controller="Pid" asp-action="Index"
                            asp-route-projectId="@p.Id" asp-route-runId="@runId.Value">P&amp;ID</a>
                         <a class="btn btn-sm btn-primary"

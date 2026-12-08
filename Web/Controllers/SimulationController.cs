@@ -191,7 +191,7 @@ public class SimulationController : Controller
             {
                 var scenarioRun = await SaveAndRunScenarioAsync(project, model, cancellationToken);
                 TempData["Success"] = $"Simulation v{scenarioRun.RunVersion} completed for scenario \"{model.FeedScenarioName.Trim()}\".";
-                return RedirectToAction(nameof(Dashboard), new { runId = scenarioRun.Id });
+                return RedirectToAction(nameof(Results), new { runId = scenarioRun.Id });
             }
 
             var mix = model.Rows.Select(r => new ProjectFeedstockMix
@@ -227,7 +227,7 @@ public class SimulationController : Controller
             }
 
             TempData["Success"] = $"Simulation v{version} completed.";
-            return RedirectToAction(nameof(Dashboard), new { runId = run.Id });
+            return RedirectToAction(nameof(Results), new { runId = run.Id });
         }
         catch (ArgumentException ex)
         {
@@ -317,7 +317,7 @@ public class SimulationController : Controller
         {
             var run = await RunScenarioAsync(project, scenario, cancellationToken);
             TempData["Success"] = $"Simulation v{run.RunVersion} completed for scenario \"{scenario.Name}\".";
-            return RedirectToAction(nameof(Dashboard), new { runId = run.Id });
+            return RedirectToAction(nameof(Results), new { runId = run.Id });
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {

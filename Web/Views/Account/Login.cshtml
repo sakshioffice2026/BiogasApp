@@ -4,6 +4,38 @@
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <style>
+        .ac-shell.bp-glass {
+            background: radial-gradient(circle at 1px 1px, rgba(37, 99, 235, .14) 1px, transparent 0) 0 0 / 22px 22px, linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 45%, #ECFEFF 100%);
+        }
+
+        .ac-panel {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--bp-line);
+            background: linear-gradient(160deg, #FFFFFF 0%, #EFF6FF 100%);
+        }
+
+            .ac-panel::before {
+                content: "";
+                position: absolute;
+                inset: 0 0 auto 0;
+                height: 5px;
+                background: linear-gradient(90deg, var(--bp-emerald), var(--bp-cyan), var(--bp-indigo));
+            }
+
+            .ac-panel::after {
+                content: "";
+                position: absolute;
+                top: -70px;
+                right: -70px;
+                width: 200px;
+                height: 200px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(14, 165, 233, .18), transparent 70%);
+                pointer-events: none;
+            }
+    </style>
 }
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
@@ -13,7 +45,7 @@
 <div class="ac-shell bp-glass">
     <aside class="ac-brand" aria-label="About BiogasApp">
         <p class="ac-brand__kicker">Biogas plant engineering</p>
-        <h2 class="ac-brand__title">From feedstock to finished plant design.</h2>
+        <h2 class="ac-brand__title">From feedstock to <span class="bp-gradient-text">finished plant design.</span></h2>
         <ol class="ac-pipe" role="list">
             <li class="ac-pipe__node" style="--ac-i:0">
                 <span class="ac-pipe__dot" aria-hidden="true"><svg class="bp-ico" viewBox="0 0 24 24" focusable="false"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c3-4 6-7 10-9" /></svg></span>
@@ -31,12 +63,27 @@
                 <span class="ac-pipe__dot" aria-hidden="true"><svg class="bp-ico" viewBox="0 0 24 24" focusable="false"><path d="M3 17 17 3l4 4L7 21H3v-4zM13 7l4 4" /></svg></span>
                 <span class="ac-pipe__text"><strong>CAD drawings</strong><small>Ready for build</small></span>
             </li>
+            <li class="ac-pipe__node" style="--ac-i:4">
+                <span class="ac-pipe__dot" aria-hidden="true"><svg class="bp-ico" viewBox="0 0 24 24" focusable="false"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM12 8v5M12 16h.01" /></svg></span>
+                <span class="ac-pipe__text"><strong>P&amp;ID and HAZOP</strong><small>Safety review of every node</small></span>
+            </li>
+            <li class="ac-pipe__node" style="--ac-i:5">
+                <span class="ac-pipe__dot" aria-hidden="true"><svg class="bp-ico" viewBox="0 0 24 24" focusable="false"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /></svg></span>
+                <span class="ac-pipe__text"><strong>EPC water plants</strong><small>ETP, STP and ZLD sizing</small></span>
+            </li>
         </ol>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px">
+            <span class="bp-chip bp-chip--simulated">Biogas and CBG</span>
+            <span class="bp-chip bp-chip--approved">EPC</span>
+            <span class="bp-chip bp-chip--archived">P&amp;ID</span>
+            <span class="bp-chip bp-chip--simulated">HAZOP</span>
+        </div>
     </aside>
 
     <section class="ac-panel" aria-labelledby="ac-title">
+        <span class="bp-chip bp-chip--approved" style="margin-bottom:12px">Secure sign in</span>
         <h1 class="ac-title" id="ac-title">Welcome back</h1>
-        <p class="bp-muted">Sign in to continue your projects.</p>
+        <p class="bp-muted">Sign in to continue your projects, simulations and drawings.</p>
 
         <form asp-action="Login" method="post" class="ac-form" data-ac-form>
             <div asp-validation-summary="ModelOnly" class="bp-toast bp-toast--error" role="alert"></div>
@@ -71,5 +118,6 @@
         </form>
 
         <p class="ac-switch">New to BiogasApp? <a asp-action="Register">Create an account</a></p>
+        <p class="bp-muted" style="font-size:.85rem;margin-top:16px">Drawings and studies are drafts for review by a qualified engineer.</p>
     </section>
 </div>

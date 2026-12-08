@@ -1351,7 +1351,7 @@
                         </li>
                     }
 
-                    @if (showAssessments || showBioEnquiries)
+                    @if (showAssessments || showBioEnquiries || showDrawings)
                     {
                         <li class="ent-nav__group" role="presentation">Biogas</li>
                     }
@@ -1373,6 +1373,16 @@
                                asp-area="" asp-controller="Enquiry" asp-action="Index"
                                aria-current="@Cur(On("", "enquiry"))">
                                 @Icon("enquiry")<span class="ent-link__label">Enquiries</span>
+                            </a>
+                        </li>
+                    }
+                    @if (showDrawings)
+                    {
+                        <li>
+                            <a class="ent-link @Act(On("", "hazop"))" title="HAZOP"
+                               asp-area="" asp-controller="Cad" asp-action="Projects" asp-route-target="hazop"
+                               aria-current="@Cur(On("", "hazop"))">
+                                @Icon("assessment")<span class="ent-link__label">HAZOP</span>
                             </a>
                         </li>
                     }

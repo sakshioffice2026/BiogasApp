@@ -126,10 +126,10 @@
             color: var(--ent-blue);
         }
 
-        .db-kpi__mid strong {
-            font-size: 24px;
-            color: var(--ent-navy);
-        }
+            .db-kpi__mid strong {
+                font-size: 24px;
+                color: var(--ent-navy);
+            }
 
         .db-kpi p {
             margin: 4px 0 0;
@@ -143,9 +143,9 @@
             gap: 20px;
         }
 
-        .db-split.is-wide {
-            grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-        }
+            .db-split.is-wide {
+                grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+            }
 
         .db-stack {
             display: grid;
@@ -161,11 +161,11 @@
             margin-bottom: 14px;
         }
 
-        .db-head a {
-            font-size: 12.5px;
-            font-weight: 600;
-            text-decoration: none;
-        }
+            .db-head a {
+                font-size: 12.5px;
+                font-weight: 600;
+                text-decoration: none;
+            }
 
         .db-row {
             font-size: 12.5px;
@@ -181,11 +181,11 @@
             background: #E2E8F0;
         }
 
-        .db-bar i {
-            display: block;
-            height: 100%;
-            border-radius: 999px;
-        }
+            .db-bar i {
+                display: block;
+                height: 100%;
+                border-radius: 999px;
+            }
 
         .db-mix {
             padding: 10px;
@@ -205,8 +205,49 @@
         .db-actions {
             display: grid;
             grid-template-columns: 1fr 1fr;
+            align-content: start;
             gap: 8px;
         }
+
+        .db-pair {
+            display: grid;
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            align-items: stretch;
+            gap: 20px;
+        }
+
+            .db-pair.is-single {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+        .db-compact {
+            padding: 14px 16px;
+        }
+
+            .db-compact .db-head {
+                margin-bottom: 8px;
+            }
+
+            .db-compact .db-sub {
+                font-size: 11.5px;
+            }
+
+            .db-compact .db-stack {
+                gap: 6px;
+            }
+
+            .db-compact .db-mix {
+                padding: 6px 10px;
+            }
+
+            .db-compact .db-row {
+                font-size: 12px;
+            }
+
+            .db-compact .db-bar {
+                height: 5px;
+                margin-top: 3px;
+            }
 
         .db-health {
             list-style: none;
@@ -225,29 +266,29 @@
             font-weight: 600;
         }
 
-        .db-type.is-etp {
-            border-color: #A7F3D0;
-            background: #ECFDF5;
-            color: #065F46;
-        }
+            .db-type.is-etp {
+                border-color: #A7F3D0;
+                background: #ECFDF5;
+                color: #065F46;
+            }
 
-        .db-type.is-stp {
-            border-color: #BFDBFE;
-            background: #EFF6FF;
-            color: #1E40AF;
-        }
+            .db-type.is-stp {
+                border-color: #BFDBFE;
+                background: #EFF6FF;
+                color: #1E40AF;
+            }
 
-        .db-type.is-zld {
-            border-color: #CBD5E1;
-            background: #F1F5F9;
-            color: #1E293B;
-        }
+            .db-type.is-zld {
+                border-color: #CBD5E1;
+                background: #F1F5F9;
+                color: #1E293B;
+            }
 
-        .db-type.is-bio {
-            border-color: #FDE68A;
-            background: #FFFBEB;
-            color: #92400E;
-        }
+            .db-type.is-bio {
+                border-color: #FDE68A;
+                background: #FFFBEB;
+                color: #92400E;
+            }
 
         @@media (max-width: 1199.98px) {
             .db-kpis {
@@ -256,6 +297,7 @@
         }
 
         @@media (max-width: 991.98px) {
+            .db-pair,
             .db-split,
             .db-split.is-wide {
                 grid-template-columns: minmax(0, 1fr);
@@ -334,30 +376,53 @@
         </article>
     </section>
 
-    @if (hasEpc)
-    {
-        <section class="db-card">
-            <div class="db-head">
-                <div>
-                    <h2 class="ent-card__title">Plant-Type Distribution</h2>
-                    <p class="db-sub">Portfolio split by treatment and biogas</p>
-                </div>
-                <a asp-area="Epc" asp-controller="Hub" asp-action="Index">View ETP/STP/ZLD &rarr;</a>
-            </div>
-            <div class="db-stack">
-                @foreach (var item in distribution)
-                {
-                    <div class="db-mix">
-                        <div class="db-row">
-                            <span><span class="db-swatch" style="background:@item.Tone" aria-hidden="true"></span>@item.Label</span>
-                            <strong>@item.Value plants (@Share(item.Value)%)</strong>
-                        </div>
-                        <div class="db-bar"><i style="width:@(Share(item.Value))%;background:@item.Tone"></i></div>
+    <div class="db-pair@(hasEpc ? string.Empty : " is-single")">
+        @if (hasEpc)
+        {
+            <section class="db-card db-compact">
+                <div class="db-head">
+                    <div>
+                        <h2 class="ent-card__title">Plant-Type Distribution</h2>
+                        <p class="db-sub">Portfolio split by treatment and biogas</p>
                     </div>
+                    <a asp-area="Epc" asp-controller="Hub" asp-action="Index">View ETP/STP/ZLD &rarr;</a>
+                </div>
+                <div class="db-stack">
+                    @foreach (var item in distribution)
+                    {
+                        <div class="db-mix">
+                            <div class="db-row">
+                                <span><span class="db-swatch" style="background:@item.Tone" aria-hidden="true"></span>@item.Label</span>
+                                <strong>@item.Value plants (@Share(item.Value)%)</strong>
+                            </div>
+                            <div class="db-bar"><i style="width:@(Share(item.Value))%;background:@item.Tone"></i></div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="db-card">
+            <div class="db-head"><h2 class="ent-card__title">Quick Actions</h2></div>
+            <div class="db-actions">
+                @if (hasEpc)
+                {
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="1">+ ETP Workspace</a>
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="2">+ STP Workspace</a>
+                    <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="3">+ ZLD Workspace</a>
                 }
+                @if (Model.FeaturedProjectId.HasValue)
+                {
+                    <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID</a>
+                }
+                else
+                {
+                    <a class="ent-btn is-primary" asp-controller="Cad" asp-action="Projects">Open Drawings</a>
+                }
+                <a class="ent-btn" asp-controller="Project" asp-action="Create">+ Biogas project</a>
+                <a class="ent-btn" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
             </div>
         </section>
-    }
     </div>
 
     <div class="db-split is-wide">
@@ -417,28 +482,6 @@
         </section>
 
         <div class="db-stack">
-            <section class="db-card">
-                <div class="db-head"><h2 class="ent-card__title">Quick Actions</h2></div>
-                <div class="db-actions">
-                    @if (hasEpc)
-                    {
-                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="1">+ ETP Workspace</a>
-                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="2">+ STP Workspace</a>
-                        <a class="ent-btn" asp-area="Epc" asp-controller="Hub" asp-action="Index" asp-route-plantType="3">+ ZLD Workspace</a>
-                    }
-                    @if (Model.FeaturedProjectId.HasValue)
-                    {
-                        <a class="ent-btn is-primary" asp-controller="Pid" asp-action="Index" asp-route-projectId="@Model.FeaturedProjectId" asp-route-runId="@Model.FeaturedRunId">Open P&amp;ID</a>
-                    }
-                    else
-                    {
-                        <a class="ent-btn is-primary" asp-controller="Cad" asp-action="Projects">Open Drawings</a>
-                    }
-                    <a class="ent-btn" asp-controller="Project" asp-action="Create">+ Biogas project</a>
-                    <a class="ent-btn" asp-controller="Feedstock" asp-action="Index">Feedstock catalog</a>
-                </div>
-            </section>
-
             <section class="db-card">
                 <div class="db-head"><h2 class="ent-card__title">System Health</h2></div>
                 <ul class="db-health">
@@ -573,7 +616,7 @@
                                 <tr>
                                     <td>@x.DrawingNo &middot; Rev @x.RevisionNo</td>
                                     <td>@x.ProjectName</td>
-                                    <td>@(x.UpdatedAt.HasValue ? x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</td>
+                                    <td>@(x.UpdatedAt.HasValue? x.UpdatedAt.Value.ToString("dd MMM, HH:mm") : "")</td>
                                     <td class="is-num"><a class="ent-btn is-sm" asp-controller="Pid" asp-action="Editor" asp-route-id="@x.PidDiagramId">Review</a></td>
                                 </tr>
                             }

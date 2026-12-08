@@ -1,4 +1,4 @@
-@using System.Globalization
+﻿@using System.Globalization
 @model BiogasApp.Model.DTOs.SimulationResultDto
 @{
     ViewData["Title"] = $"Results v{Model.Version}";
@@ -75,7 +75,15 @@
 
 <div class="sx-page sx-page--results">
     <partial name="_SimulationHeader" model="headerModel" />
-
+    <div class="d-flex justify-content-start mb-4">
+    <a class="btn btn-primary btn-lg"
+       asp-controller="Simulation"
+       asp-action="Dashboard"
+       asp-route-runId="@Model.SimulationRunId">
+        Continue to Next Step
+        <i class="bi bi-arrow-right ms-2"></i>
+    </a>
+</div>
     <section class="sx-brief bp-card" aria-labelledby="sx-brief-title">
         <h2 class="sm-card-title" id="sx-brief-title">In short</h2>
         <p class="sx-brief__lead">
@@ -173,7 +181,7 @@
         <partial name="_ThermalCard" model="Model.Thermal" />
 
         <partial name="_UpgradingCard" model="Model.Upgrading" />
-
+        <a href="d:\biogasapp\web\views\simulation\results.cshtml">d:\biogasapp\web\views\simulation\results.cshtml</a>
         <div class="sx-grid__full">
             <partial name="_DigestateCard" model="digestateModel" />
         </div>
@@ -182,5 +190,6 @@
             <h2 class="sm-card-title" id="sm-eq-title">Sized equipment</h2>
             <partial name="_EquipmentTable" model="equipmentModel" />
         </section>
+
     </div>
 </div>
